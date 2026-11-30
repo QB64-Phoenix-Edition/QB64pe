@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+' B02: Repeated DECLARE, conflicting parameter type
+DECLARE SUB Test (Value AS INTEGER)
+DECLARE SUB Test (Value AS LONG)
+PRINT "B02 MAIN"
+SYSTEM
+SUB Test (Value AS INTEGER)
+END SUB
