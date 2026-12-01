@@ -1371,7 +1371,7 @@ static inline void scancodedown(uint8_t scancode) {
     if (!scancode)
         return;
     // Avoid duplicate entries from key repeats
-    if (auto const *last = port60h_buffer.PeekBack()) {
+    if (auto last = port60h_buffer.PeekBack()) {
         if (*last == scancode)
             return;
     }
@@ -1382,7 +1382,7 @@ static inline void scancodeup(uint8_t scancode) {
     if (!scancode)
         return;
     uint8_t releaseCode = scancode + kScancodeReleaseBias;
-    if (auto const *last = port60h_buffer.PeekBack()) {
+    if (auto last = port60h_buffer.PeekBack()) {
         if (*last == releaseCode)
             return;
     }
