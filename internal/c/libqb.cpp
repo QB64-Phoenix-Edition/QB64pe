@@ -23630,10 +23630,6 @@ int32 func__mapunicode(int32 ascii_code) {
     return (codepage437_to_unicode16[ascii_code]);
 }
 
-int32 addone(int32 x) {
-    return x + 1;
-} // for testing purposes only
-
 qbs *func__os() {
 #ifdef QB64_WINDOWS
 #    define QB64_OS_SYSTEM_STR "[WINDOWS]"

@@ -1,5 +1,11 @@
 //-----------------------------------------------------------------------------------------------------
 // FreeType PSF Driver for QB64-PE by a740g
+//
+// References:
+// - https://wiki.osdev.org/PC_Screen_Font
+// - https://en.wikipedia.org/wiki/PC_Screen_Font
+// - https://nicksretrocave.org/programming/psfv/
+// - https://aeb.win.tue.nl/linux/kbd/font-formats-1.html
 //-----------------------------------------------------------------------------------------------------
 
 #include "sg_psf.h"
