@@ -23,6 +23,7 @@ DECLARE SUB AnyPair (a AS STRING, b AS ANY)
 DECLARE FUNCTION AnyRepeat& (v AS ANY)
 DECLARE FUNCTION AnyRepeat& (other AS ANY)
 DECLARE SUB AnyRecordArray (v() AS ANY)
+DECLARE FUNCTION UnusedAny& (v AS INTEGER)
 DECLARE FUNCTION UnusedAny& (v AS ANY)
 DIM a(1 TO 2) AS LONG, b(1 TO 2, 1 TO 2) AS LONG
 DIM n AS LONG, txt AS STRING, fixedText AS STRING * 4
@@ -84,6 +85,9 @@ END FUNCTION
 SUB AnyRecordArray (v() AS InputRecord)
     v(1).Value = v(1).Value + 1
 END SUB
+FUNCTION UnusedAny& (v AS INTEGER)
+    UnusedAny& = v
+END FUNCTION
 SUB VerifyDeclareCase (ok AS LONG, caseName AS STRING)
     IF NOT ok THEN PRINT "FAIL "; caseName: SYSTEM
 END SUB

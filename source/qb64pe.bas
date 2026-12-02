@@ -5436,7 +5436,7 @@ DO
 
             IF secondelement$ = "SUB" OR secondelement$ = "FUNCTION" THEN
                 IF subfuncn <> 0 THEN a$ = "Illegal in procedure or DEF FN": GOTO errmes
-                basicDeclareIndex = BasicDeclareValidate&(getelement$(ca$, 3))
+                basicDeclareIndex = BasicDeclareValidate&(ca$)
                 IF Error_Happened THEN GOTO errmes
                 l$ = BasicDeclareLayout$(ca$, basicDeclareIndex)
                 IF Error_Happened THEN GOTO errmes
@@ -24633,10 +24633,11 @@ FUNCTION BasicDeclareAnyArg% (declType AS LONG, sourceType AS LONG, sourceText A
     BasicDeclareAnyArg% = -1
 END FUNCTION
 
-FUNCTION BasicDeclareValidate& (declToken AS STRING)
+FUNCTION BasicDeclareValidate& (tokens AS STRING)
     DIM declName AS STRING, declSymbol AS STRING, declMismatch AS STRING
     DIM declFlags AS LONG, declEntry AS LONG, declRef AS LONG
-    declName = declToken
+    DIM declPos AS LONG, declNeedsBody AS LONG
+    declName = getelement$(tokens, 3)
     declSymbol = removesymbol$(declName)
     IF Error_Happened THEN EXIT FUNCTION
     declName = UCASE$(declName)
@@ -24648,6 +24649,28 @@ FUNCTION BasicDeclareValidate& (declToken AS STRING)
         Give_Error "Name already in use (" + declName + ")": EXIT FUNCTION
     END IF
     declRef = basicDeclareContracts(declEntry).definition
+
+    ' AS ANY is a forward-reference wildcard, not an external ABI contract.
+    ' Resolution has already seen all active BASIC definitions, including includes.
+    ' An unresolved declaration or a DECLARE LIBRARY entry cannot supply a BASIC body.
+    IF declRef = 0 THEN
+        declNeedsBody = -1
+    ELSE
+        declNeedsBody = (ids(declRef).ccall <> 0)
+    END IF
+    IF declNeedsBody THEN
+        ' Inspect this declaration's original tokens, not the merged contract: another
+        ' declaration may have replaced every wildcard with a concrete parameter type.
+        ' Diagnose the actual AS ANY source line on pass two, in the IDE as well as CLI.
+        FOR declPos = 4 TO numelements(tokens) - 1
+            IF UCASE$(getelement$(tokens, declPos)) = "AS" THEN
+                IF UCASE$(getelement$(tokens, declPos + 1)) = "ANY" THEN
+                    Give_Error "AS ANY requires a matching BASIC SUB or FUNCTION (legacy external libraries are not supported)": EXIT FUNCTION
+                END IF
+            END IF
+        NEXT
+    END IF
+
     IF declRef <> 0 THEN
         IF ids(declRef).internal_subfunc <> 0 AND declName <> "_GL" THEN
             Give_Error "Duplicate definition": EXIT FUNCTION
@@ -24655,8 +24678,9 @@ FUNCTION BasicDeclareValidate& (declToken AS STRING)
         declMismatch = BasicDeclareMismatch$(basicDeclareContracts(declEntry), ids(declRef))
         IF LEN(declMismatch) THEN Give_Error declMismatch: EXIT FUNCTION
     END IF
-    ' A missing definition is legal in a standalone syntax pass. Strict
-    ' compilation still diagnoses a call to an unresolved declaration.
+    ' Concrete unresolved declarations remain legal in standalone syntax passes.
+    ' Strict compilation still diagnoses calls to these declarations. Resolved
+    ' ANY parameters use the actual procedure ID and its ordinary type checks.
     BasicDeclareValidate& = declEntry
 END FUNCTION
 
