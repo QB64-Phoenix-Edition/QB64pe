@@ -100,6 +100,9 @@ namespace Unicode {
         std::size_t uniqueCodepointCount_ = 0;
     };
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
     /// @brief Converts between CP437, UTF-8, UTF-16 and an internal UTF-32 buffer using <codecvt>.
     ///
     /// Conversions are all-or-nothing: if any part of the input is malformed, the whole
@@ -222,6 +225,8 @@ namespace Unicode {
         UTF16LEConverter utf16LEConverter_;
         UTF16BEConverter utf16BEConverter_;
     };
+
+#pragma GCC diagnostic pop
 } // namespace Unicode
 
 void sub__mapunicode(char32_t unicode_code, int32_t ascii_code);

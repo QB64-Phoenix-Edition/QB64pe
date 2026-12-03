@@ -28,9 +28,7 @@ FONT_OBJS := $(patsubst %.cpp,$(PATH_INTERNAL_C)/parts/video/font/%.o,$(FONT_SRC
 
 FONT_LIB := $(PATH_INTERNAL_C)/parts/video/font/font.a
 
-FONT_PSF_SRCS := sg_psf/sg_psf.c
-
-FONT_PSF_OBJS := $(patsubst %.c,$(PATH_INTERNAL_C)/parts/video/font/%.o,$(FONT_PSF_SRCS))
+FONT_PSF_OBJS := $(PATH_INTERNAL_C)/parts/video/font/sg_psf/sg_psf.o
 
 FONT_STUB_SRCS := stub_font.cpp
 
@@ -42,8 +40,8 @@ $(PATH_INTERNAL_C)/parts/video/font/freetype/%.o: $(PATH_INTERNAL_C)/parts/video
 $(PATH_INTERNAL_C)/parts/video/font/%.o: $(PATH_INTERNAL_C)/parts/video/font/%.cpp
 	$(CXX) -O3 $(CXXFLAGS) $(FREETYPE_INCLUDE) -DDEPENDENCY_CONSOLE_ONLY -w $< -c -o $@
 
-$(PATH_INTERNAL_C)/parts/video/font/%.o: $(PATH_INTERNAL_C)/parts/video/font/%.c
-	$(CC) -O3 $(CFLAGS) $(FREETYPE_INCLUDE) -DFT2_BUILD_LIBRARY -w $< -c -o $@
+$(PATH_INTERNAL_C)/parts/video/font/sg_psf/%.o: $(PATH_INTERNAL_C)/parts/video/font/sg_psf/%.cpp
+	$(CXX) -O3 $(CXXFLAGS) $(FREETYPE_INCLUDE) -DFT2_BUILD_LIBRARY -w $< -c -o $@
 
 $(FREETYPE_LIB): $(FREETYPE_OBJS)
 	$(AR) rcs $@ $(FREETYPE_OBJS)
