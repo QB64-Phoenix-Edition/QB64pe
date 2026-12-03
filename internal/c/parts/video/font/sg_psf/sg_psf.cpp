@@ -20,6 +20,9 @@
 #include <freetype/internal/ftobjs.h>
 #include <freetype/internal/ftstream.h>
 
+#undef FT_ERR_PREFIX
+#define FT_ERR_PREFIX FT_Err_
+
 #undef FT_COMPONENT
 #define FT_COMPONENT psf
 
