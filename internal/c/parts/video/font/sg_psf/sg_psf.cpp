@@ -297,7 +297,7 @@ FT_CALLBACK_DEF(FT_Error) psf_face_init(FT_Stream stream, FT_Face ft_face, FT_In
                                 cp = ((FT_UInt32)(c & 0x0F) << 12) | ((p[0] & 0x3F) << 6) | (p[1] & 0x3F);
                                 p += 2;
                                 ok = cp >= 0x800 && (cp < 0xD800 || cp > 0xDFFF);
-                            } else if ((c & 0xF8) == 0xF0 && p + 2 < end && (p[0] & 0xC0) == 0x80 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) {
+                            } else if ((c & 0xF8) == 0xF0 && (end - p) >= 3 && (p[0] & 0xC0) == 0x80 && (p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) {
                                 p += 3;
                             }
 

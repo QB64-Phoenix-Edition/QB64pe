@@ -774,7 +774,7 @@ int32_t FontPrintWidthUTF32(int32_t fh, const char32_t *codepoint, int32_t codep
 /// @param codepoints The number of codepoints
 /// @return Length in pixels
 int32_t FontPrintWidthASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoints) {
-    static Unicode::Transcoder utf32;
+    static thread_local Unicode::Transcoder utf32;
 
     if (codepoints > 0) {
         // IMAGE_DEBUG_CHECK(IS_VALID_FONT_HANDLE(fh));
@@ -880,7 +880,7 @@ bool FontRenderTextUTF32(int32_t fh, const char32_t *codepoint, int32_t codepoin
 /// @param out_y A pointer to the output height of the rendered text in pixels
 /// @return success = 1, failure = 0
 bool FontRenderTextASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoints, int32_t options, uint8_t **out_data, int32_t *out_x, int32_t *out_y) {
-    static Unicode::Transcoder utf32;
+    static thread_local Unicode::Transcoder utf32;
 
     if (codepoints > 0) {
         // IMAGE_DEBUG_CHECK(IS_VALID_FONT_HANDLE(fh));
@@ -1194,14 +1194,11 @@ void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_
         for (size_t i = 0; i < codepoints; i++) {
             auto cp = str32[i];
 
-            if (cp > 127 && cp <= 65535) {
-                if (auto glyph = Unicode::CodePage437::Get().FromCodepoint(cp)) {
+            if (cp > 127) {
+                if (auto glyph = Unicode::CodePage437::FromDefaultCodepoint(cp))
                     cp = *glyph;
-                } else {
-                    cp = 32;
-                }
-            } else if (cp > 65535) {
-                cp = 32;
+                else
+                    cp = '?';
             }
 
             if (max_width && pen.x + 8 > start_x + max_width)

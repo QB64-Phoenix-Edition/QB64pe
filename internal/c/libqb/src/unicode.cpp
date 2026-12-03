@@ -7,6 +7,29 @@ namespace Unicode {
         return instance;
     }
 
+    const CodePage437::Table &CodePage437::DefaultMapping() noexcept {
+        return DefaultTable;
+    }
+
+    std::optional<uint8_t> CodePage437::FromDefaultCodepoint(char32_t cp) noexcept {
+        static const auto reverseIndex = [] {
+            std::array<ReverseEntry, GlyphCount> entries{};
+            for (std::size_t i = 0; i < GlyphCount; ++i)
+                entries[i] = {DefaultTable[i], static_cast<uint8_t>(i)};
+
+            std::sort(entries.begin(), entries.end(),
+                      [](const ReverseEntry &a, const ReverseEntry &b) { return a.codepoint != b.codepoint ? a.codepoint < b.codepoint : a.glyph < b.glyph; });
+            return entries;
+        }();
+
+        const auto it =
+            std::lower_bound(reverseIndex.begin(), reverseIndex.end(), cp, [](const ReverseEntry &entry, char32_t value) { return entry.codepoint < value; });
+        if (it != reverseIndex.end() && it->codepoint == cp)
+            return it->glyph;
+
+        return std::nullopt;
+    }
+
     CodePage437::CodePage437() : glyphToCodepoint_(DefaultTable) {
         RebuildReverseIndex();
     }

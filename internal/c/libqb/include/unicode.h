@@ -59,6 +59,9 @@ namespace Unicode {
         /// @brief The standard CP437 mapping.
         [[nodiscard]] static const Table &DefaultMapping() noexcept;
 
+        /// @brief Unicode codepoint -> glyph in the fixed CP437 mapping used by built-in fonts.
+        [[nodiscard]] static std::optional<uint8_t> FromDefaultCodepoint(char32_t cp) noexcept;
+
         CodePage437(const CodePage437 &) = delete;
         CodePage437 &operator=(const CodePage437 &) = delete;
         CodePage437(CodePage437 &&) = delete;
