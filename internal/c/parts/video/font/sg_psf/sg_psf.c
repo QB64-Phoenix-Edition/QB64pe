@@ -9,6 +9,7 @@
 //-----------------------------------------------------------------------------------------------------
 
 #include "sg_psf.h"
+#include "unicode.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -18,8 +19,6 @@
 #include <freetype/internal/ftmemory.h>
 #include <freetype/internal/ftobjs.h>
 #include <freetype/internal/ftstream.h>
-
-extern FT_Short codepage437_to_unicode16[];
 
 #undef FT_COMPONENT
 #define FT_COMPONENT psf
@@ -228,7 +227,7 @@ FT_CALLBACK_DEF(FT_Error) psf_face_init(FT_Stream stream, FT_Face ft_face, FT_In
 
     if (!has_table) {
         for (i = 0; i < face->num_file_glyphs && i < 256; i++) {
-            FT_UInt32 cp = codepage437_to_unicode16[i];
+            FT_UInt32 cp = Unicode::CodePage437::DefaultTable[i];
             if (cp != 0 && face->unicode_map[cp] == 0) {
                 face->unicode_map[cp] = (FT_UShort)(i + 1);
             }

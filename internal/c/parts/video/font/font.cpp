@@ -16,6 +16,7 @@
 #include "rounding.h"
 #include "sg_psf/sg_psf.h"
 #include "unicode.h"
+
 #include <codecvt>
 #include <cstdio>
 #include <locale>
@@ -773,7 +774,7 @@ int32_t FontPrintWidthUTF32(int32_t fh, const char32_t *codepoint, int32_t codep
 /// @param codepoints The number of codepoints
 /// @return Length in pixels
 int32_t FontPrintWidthASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoints) {
-    static Unicode utf32;
+    static Unicode::Transcoder utf32;
 
     if (codepoints > 0) {
         // IMAGE_DEBUG_CHECK(IS_VALID_FONT_HANDLE(fh));

@@ -10,7 +10,9 @@
 #include "logging.h"
 #include "main-thread.h"
 #include "ring-buffer.h"
+#include "unicode.h"
 #include "window.h"
+
 #include <cstdlib>
 #include <cstring>
 #include <vector>
@@ -890,7 +892,7 @@ static inline bool keyboard_is_altgr_combo() {
 
 static constexpr inline uint32_t unicode_to_cp437(uint32_t x) {
     for (int32_t i = 0; i <= 255; i++) {
-        if (x == codepage437_to_unicode16[i])
+        if (x == Unicode::CodePage437::DefaultTable[i])
             return i;
     }
 
