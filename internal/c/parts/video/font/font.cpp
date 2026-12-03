@@ -1193,8 +1193,16 @@ void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_
 
         for (size_t i = 0; i < codepoints; i++) {
             auto cp = str32[i];
-            if (cp > 255)
-                cp = 32; // our built-in fonts only has ASCII glyphs
+
+            if (cp > 127 && cp <= 65535) {
+                if (auto glyph = Unicode::CodePage437::Get().FromCodepoint(cp)) {
+                    cp = *glyph;
+                } else {
+                    cp = 32;
+                }
+            } else if (cp > 65535) {
+                cp = 32;
+            }
 
             if (max_width && pen.x + 8 > start_x + max_width)
                 break;
