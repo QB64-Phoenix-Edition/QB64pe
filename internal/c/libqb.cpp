@@ -25430,27 +25430,23 @@ void GLUT_DISPLAY_REQUEST() {
     static int32 rerender_prev_hardware_frame = 0;
     rerender_prev_hardware_frame = 0;
 
-    // if no new software frame, only proceed if there is _GL content to render
-    if (last_rendered_hardware_display_frame_order == last_hardware_display_frame_order) {
-        if (i == last_i) {
-            if (full_screen_set == -1) {    // no pending full-screen changes
-                if (os_resize_event == 0) { // no resize events
-#    ifndef DEPENDENCY_GL // we aren't using SUB _GL
-                    in_GLUT_DISPLAY_REQUEST = 0;
-                    return;
+    // Skip a truly idle frame, but allow geometry and damage events to
+    // repaint the last presentation. When replaying it, keep the previous
+    // hardware layer too, without repeating resource or offscreen mutations.
+    if (last_rendered_hardware_display_frame_order == last_hardware_display_frame_order && i == last_i) {
+        if (full_screen_set == -1 && os_resize_event == 0) {
+#    ifndef DEPENDENCY_GL
+            in_GLUT_DISPLAY_REQUEST = 0;
+            return;
 #    endif
-                    if (displayorder_glrender == 0) {
-                        in_GLUT_DISPLAY_REQUEST = 0;
-                        return;
-                    }
-                    if (first_command_prev_order) {
-                        rerender_prev_hardware_frame = 1;
-                        // reset next command to prev hardware frame's handle
-                        // (if any)
-                        last_hardware_command_rendered = first_command_prev_order;
-                    }
-                }
+            if (displayorder_glrender == 0) {
+                in_GLUT_DISPLAY_REQUEST = 0;
+                return;
             }
+        }
+        if (first_command_prev_order) {
+            rerender_prev_hardware_frame = 1;
+            last_hardware_command_rendered = first_command_prev_order;
         }
     }
 

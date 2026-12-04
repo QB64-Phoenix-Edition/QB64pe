@@ -268,6 +268,7 @@ void GLUTEmu_WindowSetMousePassthrough(bool passthrough);
 bool GLUTEmu_WindowAllowsMousePassthrough();
 void GLUTEmu_WindowResize(int width, int height);
 std::pair<int, int> GLUTEmu_WindowGetSize();
+bool GLUTEmu_WindowUsesDpiScaledClient();
 std::pair<float, float> GLUTEmu_WindowGetContentScale();
 std::pair<int, int> GLUTEmu_WindowGetFramebufferSize();
 void GLUTEmu_WindowMove(int x, int y);
@@ -280,6 +281,9 @@ void GLUTEmu_WindowSetMaximumSizeLimits(int maxWidth, int maxHeight);
 void GLUTEmu_WindowSetShouldClose(bool shouldClose);
 void GLUTEmu_WindowSwapBuffers();
 void GLUTEmu_WindowRefresh();
+// True inside an expose/damage refresh, not an ordinary idle refresh.
+// This permits repainting an unchanged frame without forcing work every idle tick.
+bool GLUTEmu_WindowIsDamageRefresh();
 const void *GLUTEmu_WindowGetNativeHandle(int32_t type);
 void GLUTEmu_WindowSetCloseFunction(GLUTEmu_CallbackWindowClose func);
 void GLUTEmu_WindowSetResizedFunction(GLUTEmu_CallbackWindowResized func);
