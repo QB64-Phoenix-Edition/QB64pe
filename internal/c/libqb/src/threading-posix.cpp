@@ -91,7 +91,30 @@ void libqb_thread_start(struct libqb_thread *t, void (*start_func)(void *), void
     arg->wrapper = start_func;
     arg->arg = start_func_arg;
 
-    pthread_create(&t->thread, NULL, thread_wrapper, (void *)arg);
+    // The BASIC program runs on a thread started here (QBMAIN), not on the process main thread.
+    // With default attributes macOS gives a secondary thread 512 KB, and libqb_check_stack()
+    // keeps 256 KB of that in reserve, so a program only had 256 KB of stack. Linux usually gives
+    // 8 MB, and Windows gives the executable's 1 MB reserve. Ask for at least 8 MB on every POSIX
+    // platform, and keep the platform default when it is already larger. The reservation is
+    // virtual memory; pages are only committed as the stack grows.
+    static constexpr size_t LIBQB_THREAD_MIN_STACK_SIZE = 8u * 1024u * 1024u;
+
+    pthread_attr_t attributes;
+    pthread_attr_t *attributes_used = NULL;
+
+    if (pthread_attr_init(&attributes) == 0) {
+        size_t stack_size = 0;
+
+        if (pthread_attr_getstacksize(&attributes, &stack_size) == 0 && stack_size < LIBQB_THREAD_MIN_STACK_SIZE)
+            pthread_attr_setstacksize(&attributes, LIBQB_THREAD_MIN_STACK_SIZE);
+
+        attributes_used = &attributes;
+    }
+
+    pthread_create(&t->thread, attributes_used, thread_wrapper, (void *)arg);
+
+    if (attributes_used)
+        pthread_attr_destroy(attributes_used);
 }
 
 void libqb_thread_join(struct libqb_thread *t) {
