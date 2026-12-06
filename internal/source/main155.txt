@@ -1,110 +1,460 @@
-#line 4 "utilities/strings.bas"
-qbs* FUNC_STRREMOVE(qbs*_FUNC_STRREMOVE_STRING_MYSTRING,qbs*_FUNC_STRREMOVE_STRING_WHATTOREMOVE){
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
+void SUB_PARSEARRAYCOPYDESTINATIONSTARTS(qbs*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_DST_START_LIST,int32*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_DST_DIMS,int32*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COMPILE_COORDS,qbs*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_FIRST_COORD){
+#line 562 "utilities/arrcpy.bm"
 qbs *tqbs;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 ptrszint tmp_long;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 int32 tmp_fileno;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 #include "data155.txt"
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 mem_lock *sf_mem_lock;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 new_mem_lock();
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 sf_mem_lock=mem_lock_tmp;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 sf_mem_lock->type=3;
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 libqb_check_stack();
-#line 4 "utilities/strings.bas"
+#line 562 "utilities/arrcpy.bm"
 if (is_error_pending()) goto exit_subfunc;
-#line 5 "utilities/strings.bas"
+#line 563 "utilities/arrcpy.bm"
 do{
-#line 5 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,5,"strings.bas");}while(r);
-#line 6 "utilities/strings.bas"
+#line 563 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,563,"arrcpy.bm");}while(r);
+#line 564 "utilities/arrcpy.bm"
 do{
-#line 6 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,6,"strings.bas");}while(r);
-#line 8 "utilities/strings.bas"
+#line 564 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,564,"arrcpy.bm");}while(r);
+#line 566 "utilities/arrcpy.bm"
 do{
-#line 8 "utilities/strings.bas"
-qbs_set(_FUNC_STRREMOVE_STRING_A,_FUNC_STRREMOVE_STRING_MYSTRING);
-#line 8 "utilities/strings.bas"
+#line 566 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_TOKENS=FUNC_NUMELEMENTS(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_DST_START_LIST);
+#line 566 "utilities/arrcpy.bm"
 qbs_cleanup(qbs_tmp_base,0);
-#line 8 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,8,"strings.bas");}while(r);
-#line 9 "utilities/strings.bas"
+#line 566 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,566,"arrcpy.bm");}while(r);
+#line 567 "utilities/arrcpy.bm"
+S_155_4:;
+#line 567 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_TOKENS<= 0 ))||is_error_pending()){
+#line 567 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,567,"arrcpy.bm");if(r)goto S_155_4;}
+#line 567 "utilities/arrcpy.bm"
 do{
-#line 9 "utilities/strings.bas"
-qbs_set(_FUNC_STRREMOVE_STRING_B,qbs_lcase(_FUNC_STRREMOVE_STRING_WHATTOREMOVE));
-#line 9 "utilities/strings.bas"
+#line 567 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination requires one start coordinate per dimension",66));
+#line 567 "utilities/arrcpy.bm"
 qbs_cleanup(qbs_tmp_base,0);
-#line 9 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,9,"strings.bas");}while(r);
-#line 10 "utilities/strings.bas"
+#line 567 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,567,"arrcpy.bm");}while(r);
+#line 567 "utilities/arrcpy.bm"
 do{
-#line 10 "utilities/strings.bas"
-*_FUNC_STRREMOVE_LONG_I=func_instr(NULL,qbs_lcase(_FUNC_STRREMOVE_STRING_A),_FUNC_STRREMOVE_STRING_B,0);
-#line 10 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 10 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,10,"strings.bas");}while(r);
-#line 11 "utilities/strings.bas"
-S_155_6:;
-#line 11 "utilities/strings.bas"
-while((*_FUNC_STRREMOVE_LONG_I)||is_error_pending()){
-#line 11 "utilities/strings.bas"
-if(qbevent){evnt(30077,11,"strings.bas");if(r)goto S_155_6;}
-#line 12 "utilities/strings.bas"
-do{
-#line 12 "utilities/strings.bas"
-qbs_set(_FUNC_STRREMOVE_STRING_A,qbs_add(qbs_left(_FUNC_STRREMOVE_STRING_A,*_FUNC_STRREMOVE_LONG_I- 1 ),qbs_right(_FUNC_STRREMOVE_STRING_A,_FUNC_STRREMOVE_STRING_A->len-*_FUNC_STRREMOVE_LONG_I-_FUNC_STRREMOVE_STRING_B->len+ 1 )));
-#line 12 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 12 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,12,"strings.bas");}while(r);
-#line 13 "utilities/strings.bas"
-do{
-#line 13 "utilities/strings.bas"
-*_FUNC_STRREMOVE_LONG_I=func_instr(NULL,qbs_lcase(_FUNC_STRREMOVE_STRING_A),_FUNC_STRREMOVE_STRING_B,0);
-#line 13 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 13 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,13,"strings.bas");}while(r);
-#line 14 "utilities/strings.bas"
-dl_continue_155_3:;
-#line 14 "utilities/strings.bas"
+#line 567 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 567 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,567,"arrcpy.bm");}while(r);
+#line 567 "utilities/arrcpy.bm"
 }
-#line 14 "utilities/strings.bas"
-dl_exit_155_3:;
-#line 15 "utilities/strings.bas"
+#line 569 "utilities/arrcpy.bm"
 do{
-#line 15 "utilities/strings.bas"
-qbs_set(_FUNC_STRREMOVE_STRING_STRREMOVE,_FUNC_STRREMOVE_STRING_A);
-#line 15 "utilities/strings.bas"
+#line 569 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH= 0 ;
+#line 569 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,569,"arrcpy.bm");}while(r);
+#line 570 "utilities/arrcpy.bm"
+do{
+#line 570 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_BEGIN= 1 ;
+#line 570 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,570,"arrcpy.bm");}while(r);
+#line 571 "utilities/arrcpy.bm"
+do{
+#line 571 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_COUNT= 0 ;
+#line 571 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,571,"arrcpy.bm");}while(r);
+#line 572 "utilities/arrcpy.bm"
+do{
+#line 572 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_new_txt_len("",0));
+#line 572 "utilities/arrcpy.bm"
 qbs_cleanup(qbs_tmp_base,0);
-#line 15 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,15,"strings.bas");}while(r);
-#line 16 "utilities/strings.bas"
+#line 572 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,572,"arrcpy.bm");}while(r);
+#line 573 "utilities/arrcpy.bm"
+do{
+#line 573 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_FIRST_COORD,qbs_new_txt_len("",0));
+#line 573 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 573 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,573,"arrcpy.bm");}while(r);
+#line 575 "utilities/arrcpy.bm"
+S_155_13:;
+#line 575 "utilities/arrcpy.bm"
+fornext_value155_5= 1 ;
+#line 575 "utilities/arrcpy.bm"
+fornext_finalvalue155_5=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_TOKENS+ 1 ;
+#line 575 "utilities/arrcpy.bm"
+fornext_step155_5= 1 ;
+#line 575 "utilities/arrcpy.bm"
+if (fornext_step155_5<0) fornext_step_negative155_5=1; else fornext_step_negative155_5=0;
+#line 575 "utilities/arrcpy.bm"
+if (is_error_pending()) goto fornext_error155_5;
+#line 575 "utilities/arrcpy.bm"
+goto fornext_entrylabel155_5;
+#line 575 "utilities/arrcpy.bm"
+while(1){
+#line 575 "utilities/arrcpy.bm"
+fornext_value155_5=fornext_step155_5+(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT);
+#line 575 "utilities/arrcpy.bm"
+fornext_entrylabel155_5:
+#line 575 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT=fornext_value155_5;
+#line 575 "utilities/arrcpy.bm"
+if (fornext_step_negative155_5){
+#line 575 "utilities/arrcpy.bm"
+if (fornext_value155_5<fornext_finalvalue155_5) break;
+#line 575 "utilities/arrcpy.bm"
+}else{
+#line 575 "utilities/arrcpy.bm"
+if (fornext_value155_5>fornext_finalvalue155_5) break;
+#line 575 "utilities/arrcpy.bm"
+}
+#line 575 "utilities/arrcpy.bm"
+fornext_error155_5:;
+#line 575 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,575,"arrcpy.bm");if(r)goto S_155_13;}
+#line 576 "utilities/arrcpy.bm"
+do{
+#line 576 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_CUT= 0 ;
+#line 576 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,576,"arrcpy.bm");}while(r);
+#line 577 "utilities/arrcpy.bm"
+S_155_15:;
+#line 577 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT>*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_TOKENS))||is_error_pending()){
+#line 577 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,577,"arrcpy.bm");if(r)goto S_155_15;}
+#line 578 "utilities/arrcpy.bm"
+do{
+#line 578 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_CUT= -1 ;
+#line 578 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,578,"arrcpy.bm");}while(r);
+#line 579 "utilities/arrcpy.bm"
+}else{
+#line 580 "utilities/arrcpy.bm"
+do{
+#line 580 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_TOKEN,FUNC_GETELEMENT(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_DST_START_LIST,_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT));
+#line 580 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 580 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,580,"arrcpy.bm");}while(r);
+#line 581 "utilities/arrcpy.bm"
+S_155_19:;
+#line 581 "utilities/arrcpy.bm"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_TOKEN,qbs_new_txt_len("(",1))))||is_error_pending()){
+#line 581 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,581,"arrcpy.bm");if(r)goto S_155_19;}
+#line 582 "utilities/arrcpy.bm"
+do{
+#line 582 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH+ 1 ;
+#line 582 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,582,"arrcpy.bm");}while(r);
+#line 583 "utilities/arrcpy.bm"
+S_155_21:;
+#line 583 "utilities/arrcpy.bm"
+}else{
+#line 583 "utilities/arrcpy.bm"
+if (qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_TOKEN,qbs_new_txt_len(")",1)))){
+#line 583 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,583,"arrcpy.bm");if(r)goto S_155_21;}
+#line 584 "utilities/arrcpy.bm"
+do{
+#line 584 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH- 1 ;
+#line 584 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,584,"arrcpy.bm");}while(r);
+#line 585 "utilities/arrcpy.bm"
+S_155_23:;
+#line 585 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH< 0 ))||is_error_pending()){
+#line 585 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,585,"arrcpy.bm");if(r)goto S_155_23;}
+#line 585 "utilities/arrcpy.bm"
+do{
+#line 585 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination coordinate expression has unmatched parentheses",70));
+#line 585 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 585 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,585,"arrcpy.bm");}while(r);
+#line 585 "utilities/arrcpy.bm"
+do{
+#line 585 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 585 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,585,"arrcpy.bm");}while(r);
+#line 585 "utilities/arrcpy.bm"
+}
+#line 586 "utilities/arrcpy.bm"
+S_155_27:;
+#line 586 "utilities/arrcpy.bm"
+}else{
+#line 586 "utilities/arrcpy.bm"
+if (qbs_cleanup(qbs_tmp_base,(-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH== 0 ))&(qbs_equal(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_TOKEN,qbs_new_txt_len(",",1))))){
+#line 586 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,586,"arrcpy.bm");if(r)goto S_155_27;}
+#line 587 "utilities/arrcpy.bm"
+do{
+#line 587 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_CUT= -1 ;
+#line 587 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,587,"arrcpy.bm");}while(r);
+#line 588 "utilities/arrcpy.bm"
+}
+#line 588 "utilities/arrcpy.bm"
+}
+#line 588 "utilities/arrcpy.bm"
+}
+#line 589 "utilities/arrcpy.bm"
+}
+#line 591 "utilities/arrcpy.bm"
+S_155_31:;
+#line 591 "utilities/arrcpy.bm"
+if ((*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_CUT)||is_error_pending()){
+#line 591 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,591,"arrcpy.bm");if(r)goto S_155_31;}
+#line 592 "utilities/arrcpy.bm"
+S_155_32:;
+#line 592 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT<=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_BEGIN))||is_error_pending()){
+#line 592 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,592,"arrcpy.bm");if(r)goto S_155_32;}
+#line 592 "utilities/arrcpy.bm"
+do{
+#line 592 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination coordinate expression cannot be empty",60));
+#line 592 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 592 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,592,"arrcpy.bm");}while(r);
+#line 592 "utilities/arrcpy.bm"
+do{
+#line 592 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 592 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,592,"arrcpy.bm");}while(r);
+#line 592 "utilities/arrcpy.bm"
+}
+#line 593 "utilities/arrcpy.bm"
+do{
+#line 593 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_EXPR,FUNC_GETELEMENTS(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_DST_START_LIST,_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_BEGIN,&(pass155_6=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT- 1 )));
+#line 593 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 593 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,593,"arrcpy.bm");}while(r);
+#line 594 "utilities/arrcpy.bm"
+S_155_37:;
+#line 594 "utilities/arrcpy.bm"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_EXPR,qbs_new_txt_len("",0))))||is_error_pending()){
+#line 594 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,594,"arrcpy.bm");if(r)goto S_155_37;}
+#line 594 "utilities/arrcpy.bm"
+do{
+#line 594 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination coordinate expression cannot be empty",60));
+#line 594 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 594 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,594,"arrcpy.bm");}while(r);
+#line 594 "utilities/arrcpy.bm"
+do{
+#line 594 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 594 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,594,"arrcpy.bm");}while(r);
+#line 594 "utilities/arrcpy.bm"
+}
+#line 596 "utilities/arrcpy.bm"
+do{
+#line 596 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_COUNT=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_COUNT+ 1 ;
+#line 596 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,596,"arrcpy.bm");}while(r);
+#line 597 "utilities/arrcpy.bm"
+S_155_42:;
+#line 597 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_COUNT== 1 ))||is_error_pending()){
+#line 597 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,597,"arrcpy.bm");if(r)goto S_155_42;}
+#line 597 "utilities/arrcpy.bm"
+do{
+#line 597 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_FIRST_COORD,_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_EXPR);
+#line 597 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 597 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,597,"arrcpy.bm");}while(r);
+#line 597 "utilities/arrcpy.bm"
+}
+#line 599 "utilities/arrcpy.bm"
+S_155_45:;
+#line 599 "utilities/arrcpy.bm"
+if ((*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COMPILE_COORDS)||is_error_pending()){
+#line 599 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,599,"arrcpy.bm");if(r)goto S_155_45;}
+#line 600 "utilities/arrcpy.bm"
+do{
+#line 600 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_WORK,FUNC_FIXOPERATIONORDER(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_EXPR));
+#line 600 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 600 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,600,"arrcpy.bm");}while(r);
+#line 601 "utilities/arrcpy.bm"
+S_155_47:;
+#line 601 "utilities/arrcpy.bm"
+if ((*__LONG_ERROR_HAPPENED)||is_error_pending()){
+#line 601 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,601,"arrcpy.bm");if(r)goto S_155_47;}
+#line 601 "utilities/arrcpy.bm"
+do{
+#line 601 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 601 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,601,"arrcpy.bm");}while(r);
+#line 601 "utilities/arrcpy.bm"
+}
+#line 602 "utilities/arrcpy.bm"
+do{
+#line 602 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_CODE,FUNC_EVALUATETOTYP(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_WORK,&(pass155_7= 64 )));
+#line 602 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 602 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,602,"arrcpy.bm");}while(r);
+#line 603 "utilities/arrcpy.bm"
+S_155_51:;
+#line 603 "utilities/arrcpy.bm"
+if ((*__LONG_ERROR_HAPPENED)||is_error_pending()){
+#line 603 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,603,"arrcpy.bm");if(r)goto S_155_51;}
+#line 603 "utilities/arrcpy.bm"
+do{
+#line 603 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 603 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,603,"arrcpy.bm");}while(r);
+#line 603 "utilities/arrcpy.bm"
+}
+#line 604 "utilities/arrcpy.bm"
+S_155_54:;
+#line 604 "utilities/arrcpy.bm"
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_new_txt_len("",0))))||is_error_pending()){
+#line 604 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,604,"arrcpy.bm");if(r)goto S_155_54;}
+#line 604 "utilities/arrcpy.bm"
+do{
+#line 604 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_add(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_new_txt_len(",",1)));
+#line 604 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 604 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,604,"arrcpy.bm");}while(r);
+#line 604 "utilities/arrcpy.bm"
+}
+#line 605 "utilities/arrcpy.bm"
+do{
+#line 605 "utilities/arrcpy.bm"
+qbs_set(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_add(qbs_add(qbs_add(_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_INIT,qbs_new_txt_len("(int64)(",8)),_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_STRING_COORD_CODE),qbs_new_txt_len(")",1)));
+#line 605 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 605 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,605,"arrcpy.bm");}while(r);
+#line 606 "utilities/arrcpy.bm"
+}
+#line 608 "utilities/arrcpy.bm"
+do{
+#line 608 "utilities/arrcpy.bm"
+*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_BEGIN=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_AT+ 1 ;
+#line 608 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,608,"arrcpy.bm");}while(r);
+#line 609 "utilities/arrcpy.bm"
+}
+#line 610 "utilities/arrcpy.bm"
+fornext_continue_155_4:;
+#line 610 "utilities/arrcpy.bm"
+}
+#line 610 "utilities/arrcpy.bm"
+fornext_exit_155_4:;
+#line 612 "utilities/arrcpy.bm"
+S_155_62:;
+#line 612 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_DEPTH!= 0 ))||is_error_pending()){
+#line 612 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,612,"arrcpy.bm");if(r)goto S_155_62;}
+#line 612 "utilities/arrcpy.bm"
+do{
+#line 612 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination coordinate expression has unmatched parentheses",70));
+#line 612 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 612 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,612,"arrcpy.bm");}while(r);
+#line 612 "utilities/arrcpy.bm"
+do{
+#line 612 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 612 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,612,"arrcpy.bm");}while(r);
+#line 612 "utilities/arrcpy.bm"
+}
+#line 613 "utilities/arrcpy.bm"
+S_155_66:;
+#line 613 "utilities/arrcpy.bm"
+if ((-(*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_COORD_COUNT!=*_SUB_PARSEARRAYCOPYDESTINATIONSTARTS_LONG_DST_DIMS))||is_error_pending()){
+#line 613 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,613,"arrcpy.bm");if(r)goto S_155_66;}
+#line 613 "utilities/arrcpy.bm"
+do{
+#line 613 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy destination start coordinate count must match destination dimensions",79));
+#line 613 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 613 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,613,"arrcpy.bm");}while(r);
+#line 613 "utilities/arrcpy.bm"
+do{
+#line 613 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 613 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,613,"arrcpy.bm");}while(r);
+#line 613 "utilities/arrcpy.bm"
+}
+#line 614 "utilities/arrcpy.bm"
 exit_subfunc:;
-#line 16 "utilities/strings.bas"
+#line 614 "utilities/arrcpy.bm"
 free_mem_lock(sf_mem_lock);
-#line 16 "utilities/strings.bas"
+#line 614 "utilities/arrcpy.bm"
 #include "free155.txt"
-#line 16 "utilities/strings.bas"
+#line 614 "utilities/arrcpy.bm"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 16 "utilities/strings.bas"
+#line 614 "utilities/arrcpy.bm"
 cmem_sp=tmp_cmem_sp;
-#line 16 "utilities/strings.bas"
-qbs_maketmp(_FUNC_STRREMOVE_STRING_STRREMOVE);return _FUNC_STRREMOVE_STRING_STRREMOVE;
-#line 16 "utilities/strings.bas"
+#line 614 "utilities/arrcpy.bm"
 }
