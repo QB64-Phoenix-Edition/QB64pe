@@ -10,7 +10,9 @@
 #include "logging.h"
 #include "main-thread.h"
 #include "ring-buffer.h"
+#include "unicode.h"
 #include "window.h"
+
 #include <cstdlib>
 #include <cstring>
 #include <vector>
@@ -888,11 +890,9 @@ static inline bool keyboard_is_altgr_combo() {
     return (keyheld(VK + QBVK_LALT) == 0) && (keyheld(VK + QBVK_RCTRL) == 0) && keyheld(VK + QBVK_RALT);
 }
 
-static constexpr inline uint32_t unicode_to_cp437(uint32_t x) {
-    for (int32_t i = 0; i <= 255; i++) {
-        if (x == codepage437_to_unicode16[i])
-            return i;
-    }
+static inline uint32_t unicode_to_cp437(uint32_t x) {
+    if (auto glyph = Unicode::CodePage437::Get().FromCodepoint(static_cast<char32_t>(x)))
+        return *glyph;
 
     return 0;
 }
@@ -1371,7 +1371,7 @@ static inline void scancodedown(uint8_t scancode) {
     if (!scancode)
         return;
     // Avoid duplicate entries from key repeats
-    if (auto const *last = port60h_buffer.PeekBack()) {
+    if (auto last = port60h_buffer.PeekBack()) {
         if (*last == scancode)
             return;
     }
@@ -1382,7 +1382,7 @@ static inline void scancodeup(uint8_t scancode) {
     if (!scancode)
         return;
     uint8_t releaseCode = scancode + kScancodeReleaseBias;
-    if (auto const *last = port60h_buffer.PeekBack()) {
+    if (auto last = port60h_buffer.PeekBack()) {
         if (*last == releaseCode)
             return;
     }

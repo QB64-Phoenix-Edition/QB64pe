@@ -1,128 +1,58 @@
-#line 78 "utilities/file.bas"
-int32 FUNC_FILEHASEXTENSION(qbs*_FUNC_FILEHASEXTENSION_STRING_F){
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
+int32 FUNC_READCONFIGSETTING(qbs*_FUNC_READCONFIGSETTING_STRING_SECTION,qbs*_FUNC_READCONFIGSETTING_STRING_ITEM,qbs*_FUNC_READCONFIGSETTING_STRING_VALUE){
+#line 88 "utilities/strings.bas"
 qbs *tqbs;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 ptrszint tmp_long;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 int32 tmp_fileno;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 #include "data172.txt"
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 mem_lock *sf_mem_lock;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 new_mem_lock();
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 sf_mem_lock->type=3;
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 libqb_check_stack();
-#line 78 "utilities/file.bas"
+#line 88 "utilities/strings.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 79 "utilities/file.bas"
-S_172_1:;
-#line 79 "utilities/file.bas"
-fornext_value172_3=_FUNC_FILEHASEXTENSION_STRING_F->len;
-#line 79 "utilities/file.bas"
-fornext_finalvalue172_3= 1 ;
-#line 79 "utilities/file.bas"
-fornext_step172_3= -1 ;
-#line 79 "utilities/file.bas"
-if (fornext_step172_3<0) fornext_step_negative172_3=1; else fornext_step_negative172_3=0;
-#line 79 "utilities/file.bas"
-if (is_error_pending()) goto fornext_error172_3;
-#line 79 "utilities/file.bas"
-goto fornext_entrylabel172_3;
-#line 79 "utilities/file.bas"
-while(1){
-#line 79 "utilities/file.bas"
-fornext_value172_3=fornext_step172_3+(*_FUNC_FILEHASEXTENSION_LONG_I);
-#line 79 "utilities/file.bas"
-fornext_entrylabel172_3:
-#line 79 "utilities/file.bas"
-*_FUNC_FILEHASEXTENSION_LONG_I=fornext_value172_3;
-#line 79 "utilities/file.bas"
+#line 89 "utilities/strings.bas"
+do{
+#line 89 "utilities/strings.bas"
+qbs_set(_FUNC_READCONFIGSETTING_STRING_VALUE,FUNC_READSETTING(__STRING_CONFIGFILE,_FUNC_READCONFIGSETTING_STRING_SECTION,_FUNC_READCONFIGSETTING_STRING_ITEM));
+#line 89 "utilities/strings.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 79 "utilities/file.bas"
-if (fornext_step_negative172_3){
-#line 79 "utilities/file.bas"
-if (fornext_value172_3<fornext_finalvalue172_3) break;
-#line 79 "utilities/file.bas"
-}else{
-#line 79 "utilities/file.bas"
-if (fornext_value172_3>fornext_finalvalue172_3) break;
-#line 79 "utilities/file.bas"
-}
-#line 79 "utilities/file.bas"
-fornext_error172_3:;
-#line 79 "utilities/file.bas"
-if(qbevent){evnt(30078,79,"file.bas");if(r)goto S_172_1;}
-#line 80 "utilities/file.bas"
+#line 89 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,89,"strings.bas");}while(r);
+#line 90 "utilities/strings.bas"
 do{
-#line 80 "utilities/file.bas"
-*_FUNC_FILEHASEXTENSION_LONG_A=qbs_asc(_FUNC_FILEHASEXTENSION_STRING_F,*_FUNC_FILEHASEXTENSION_LONG_I);
-#line 80 "utilities/file.bas"
+#line 90 "utilities/strings.bas"
+*_FUNC_READCONFIGSETTING_LONG_READCONFIGSETTING=(-(_FUNC_READCONFIGSETTING_STRING_VALUE->len> 0 ));
+#line 90 "utilities/strings.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 80 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,80,"file.bas");}while(r);
-#line 81 "utilities/file.bas"
-S_172_3:;
-#line 81 "utilities/file.bas"
-if (((-(*_FUNC_FILEHASEXTENSION_LONG_A== 47 ))|(-(*_FUNC_FILEHASEXTENSION_LONG_A== 92 )))||is_error_pending()){
-#line 81 "utilities/file.bas"
-if(qbevent){evnt(30078,81,"file.bas");if(r)goto S_172_3;}
-#line 81 "utilities/file.bas"
-do{
-#line 81 "utilities/file.bas"
-goto fornext_exit_172_2;
-#line 81 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,81,"file.bas");}while(r);
-#line 81 "utilities/file.bas"
-}
-#line 82 "utilities/file.bas"
-S_172_6:;
-#line 82 "utilities/file.bas"
-if ((-(*_FUNC_FILEHASEXTENSION_LONG_A== 46 ))||is_error_pending()){
-#line 82 "utilities/file.bas"
-if(qbevent){evnt(30078,82,"file.bas");if(r)goto S_172_6;}
-#line 82 "utilities/file.bas"
-do{
-#line 82 "utilities/file.bas"
-*_FUNC_FILEHASEXTENSION_LONG_FILEHASEXTENSION= -1 ;
-#line 82 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,82,"file.bas");}while(r);
-#line 82 "utilities/file.bas"
-do{
-#line 82 "utilities/file.bas"
-goto exit_subfunc;
-#line 82 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,82,"file.bas");}while(r);
-#line 82 "utilities/file.bas"
-}
-#line 83 "utilities/file.bas"
-fornext_continue_172_2:;
-#line 83 "utilities/file.bas"
-}
-#line 83 "utilities/file.bas"
-fornext_exit_172_2:;
-#line 84 "utilities/file.bas"
+#line 90 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,90,"strings.bas");}while(r);
+#line 91 "utilities/strings.bas"
 exit_subfunc:;
-#line 84 "utilities/file.bas"
+#line 91 "utilities/strings.bas"
 free_mem_lock(sf_mem_lock);
-#line 84 "utilities/file.bas"
+#line 91 "utilities/strings.bas"
 #include "free172.txt"
-#line 84 "utilities/file.bas"
+#line 91 "utilities/strings.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 84 "utilities/file.bas"
+#line 91 "utilities/strings.bas"
 cmem_sp=tmp_cmem_sp;
-#line 84 "utilities/file.bas"
-return *_FUNC_FILEHASEXTENSION_LONG_FILEHASEXTENSION;
-#line 84 "utilities/file.bas"
+#line 91 "utilities/strings.bas"
+return *_FUNC_READCONFIGSETTING_LONG_READCONFIGSETTING;
+#line 91 "utilities/strings.bas"
 }

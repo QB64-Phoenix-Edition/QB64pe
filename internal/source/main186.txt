@@ -1,136 +1,138 @@
-#line 33 "utilities/elements.bas"
-qbs* FUNC_GETNEXTELEMENT(qbs*_FUNC_GETNEXTELEMENT_STRING_A,int32*_FUNC_GETNEXTELEMENT_LONG_INDEX,int32*_FUNC_GETNEXTELEMENT_LONG_STRINDEX){
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
+qbs* FUNC_REMOVEDOUBLESLASHES(qbs*_FUNC_REMOVEDOUBLESLASHES_STRING_F2){
+#line 142 "utilities/file.bas"
 qbs *tqbs;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 ptrszint tmp_long;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 int32 tmp_fileno;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 #include "data186.txt"
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 mem_lock *sf_mem_lock;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 new_mem_lock();
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 sf_mem_lock->type=3;
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 libqb_check_stack();
-#line 33 "utilities/elements.bas"
+#line 142 "utilities/file.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 34 "utilities/elements.bas"
+#line 143 "utilities/file.bas"
 do{
-#line 34 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,34,"elements.bas");}while(r);
-#line 36 "utilities/elements.bas"
+#line 143 "utilities/file.bas"
+qbs_set(_FUNC_REMOVEDOUBLESLASHES_STRING_F,_FUNC_REMOVEDOUBLESLASHES_STRING_F2);
+#line 143 "utilities/file.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 143 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,143,"file.bas");}while(r);
+#line 145 "utilities/file.bas"
 S_186_2:;
-#line 36 "utilities/elements.bas"
-if ((-(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX== 0 ))||is_error_pending()){
-#line 36 "utilities/elements.bas"
-if(qbevent){evnt(30080,36,"elements.bas");if(r)goto S_186_2;}
-#line 36 "utilities/elements.bas"
+#line 145 "utilities/file.bas"
 do{
-#line 36 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX= 1 ;
-#line 36 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,36,"elements.bas");}while(r);
-#line 36 "utilities/elements.bas"
+#line 145 "utilities/file.bas"
+if(qbevent){evnt(30466,145,"file.bas");if(r)goto S_186_2;}
+#line 146 "utilities/file.bas"
+do{
+#line 146 "utilities/file.bas"
+*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP=func_instr(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP+ 1 ,_FUNC_REMOVEDOUBLESLASHES_STRING_F,qbs_new_txt_len("//",2),0|1);
+#line 146 "utilities/file.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 146 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,146,"file.bas");}while(r);
+#line 147 "utilities/file.bas"
+S_186_4:;
+#line 147 "utilities/file.bas"
+if ((-(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP> 0 ))||is_error_pending()){
+#line 147 "utilities/file.bas"
+if(qbevent){evnt(30466,147,"file.bas");if(r)goto S_186_4;}
+#line 147 "utilities/file.bas"
+do{
+#line 147 "utilities/file.bas"
+qbs_set(_FUNC_REMOVEDOUBLESLASHES_STRING_F,qbs_add(qbs_left(_FUNC_REMOVEDOUBLESLASHES_STRING_F,*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP- 1 ),func_mid(_FUNC_REMOVEDOUBLESLASHES_STRING_F,*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP+ 1 ,NULL,0)));
+#line 147 "utilities/file.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 147 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,147,"file.bas");}while(r);
+#line 147 "utilities/file.bas"
 }
-#line 38 "utilities/elements.bas"
+#line 148 "utilities/file.bas"
+S_186_7:;
+#line 148 "utilities/file.bas"
+dl_continue_186_2:;
+#line 148 "utilities/file.bas"
+}while((!(-(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP== 0 )))&&(!is_error_pending()));
+#line 148 "utilities/file.bas"
+dl_exit_186_2:;
+#line 148 "utilities/file.bas"
+if(qbevent){evnt(30466,148,"file.bas");if(r)goto S_186_7;}
+#line 149 "utilities/file.bas"
+S_186_8:;
+#line 149 "utilities/file.bas"
 do{
-#line 38 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_I=func_instr(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,_FUNC_GETNEXTELEMENT_STRING_A,__STRING1_SP,0|1);
-#line 38 "utilities/elements.bas"
+#line 149 "utilities/file.bas"
+if(qbevent){evnt(30466,149,"file.bas");if(r)goto S_186_8;}
+#line 150 "utilities/file.bas"
+do{
+#line 150 "utilities/file.bas"
+*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP=func_instr(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP+ 1 ,_FUNC_REMOVEDOUBLESLASHES_STRING_F,qbs_new_txt_len("\\\\",2),0|1);
+#line 150 "utilities/file.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 38 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,38,"elements.bas");}while(r);
-#line 40 "utilities/elements.bas"
-S_186_6:;
-#line 40 "utilities/elements.bas"
-if ((*_FUNC_GETNEXTELEMENT_LONG_I)||is_error_pending()){
-#line 40 "utilities/elements.bas"
-if(qbevent){evnt(30080,40,"elements.bas");if(r)goto S_186_6;}
-#line 41 "utilities/elements.bas"
-do{
-#line 41 "utilities/elements.bas"
-qbs_set(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT,func_mid(_FUNC_GETNEXTELEMENT_STRING_A,*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,*_FUNC_GETNEXTELEMENT_LONG_I-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,0|1));
-#line 41 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 41 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,41,"elements.bas");}while(r);
-#line 42 "utilities/elements.bas"
-do{
-#line 42 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX=*_FUNC_GETNEXTELEMENT_LONG_I+ 1 ;
-#line 42 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,42,"elements.bas");}while(r);
-#line 43 "utilities/elements.bas"
-do{
-#line 43 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_INDEX=*_FUNC_GETNEXTELEMENT_LONG_INDEX+ 1 ;
-#line 43 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,43,"elements.bas");}while(r);
-#line 44 "utilities/elements.bas"
+#line 150 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,150,"file.bas");}while(r);
+#line 151 "utilities/file.bas"
 S_186_10:;
-#line 44 "utilities/elements.bas"
-}else{
-#line 44 "utilities/elements.bas"
-if (qbs_cleanup(qbs_tmp_base,-(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX!=(_FUNC_GETNEXTELEMENT_STRING_A->len+ 1 )))){
-#line 44 "utilities/elements.bas"
-if(qbevent){evnt(30080,44,"elements.bas");if(r)goto S_186_10;}
-#line 45 "utilities/elements.bas"
+#line 151 "utilities/file.bas"
+if ((-(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP> 0 ))||is_error_pending()){
+#line 151 "utilities/file.bas"
+if(qbevent){evnt(30466,151,"file.bas");if(r)goto S_186_10;}
+#line 151 "utilities/file.bas"
 do{
-#line 45 "utilities/elements.bas"
-qbs_set(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT,func_mid(_FUNC_GETNEXTELEMENT_STRING_A,*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,NULL,0));
-#line 45 "utilities/elements.bas"
+#line 151 "utilities/file.bas"
+qbs_set(_FUNC_REMOVEDOUBLESLASHES_STRING_F,qbs_add(qbs_left(_FUNC_REMOVEDOUBLESLASHES_STRING_F,*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP- 1 ),func_mid(_FUNC_REMOVEDOUBLESLASHES_STRING_F,*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP+ 1 ,NULL,0)));
+#line 151 "utilities/file.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 45 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,45,"elements.bas");}while(r);
-#line 46 "utilities/elements.bas"
+#line 151 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,151,"file.bas");}while(r);
+#line 151 "utilities/file.bas"
+}
+#line 152 "utilities/file.bas"
+S_186_13:;
+#line 152 "utilities/file.bas"
+dl_continue_186_3:;
+#line 152 "utilities/file.bas"
+}while((!(-(*_FUNC_REMOVEDOUBLESLASHES_INTEGER_SP== 0 )))&&(!is_error_pending()));
+#line 152 "utilities/file.bas"
+dl_exit_186_3:;
+#line 152 "utilities/file.bas"
+if(qbevent){evnt(30466,152,"file.bas");if(r)goto S_186_13;}
+#line 154 "utilities/file.bas"
 do{
-#line 46 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX=_FUNC_GETNEXTELEMENT_STRING_A->len+ 1 ;
-#line 46 "utilities/elements.bas"
+#line 154 "utilities/file.bas"
+qbs_set(_FUNC_REMOVEDOUBLESLASHES_STRING_REMOVEDOUBLESLASHES,_FUNC_REMOVEDOUBLESLASHES_STRING_F);
+#line 154 "utilities/file.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 46 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,46,"elements.bas");}while(r);
-#line 47 "utilities/elements.bas"
-do{
-#line 47 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_INDEX=*_FUNC_GETNEXTELEMENT_LONG_INDEX+ 1 ;
-#line 47 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,47,"elements.bas");}while(r);
-#line 48 "utilities/elements.bas"
-}else{
-#line 49 "utilities/elements.bas"
-do{
-#line 49 "utilities/elements.bas"
-*_FUNC_GETNEXTELEMENT_LONG_INDEX= -1 ;
-#line 49 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,49,"elements.bas");}while(r);
-#line 50 "utilities/elements.bas"
-}
-#line 50 "utilities/elements.bas"
-}
-#line 51 "utilities/elements.bas"
+#line 154 "utilities/file.bas"
+if(!qbevent)break;evnt(30466,154,"file.bas");}while(r);
+#line 155 "utilities/file.bas"
 exit_subfunc:;
-#line 51 "utilities/elements.bas"
+#line 155 "utilities/file.bas"
 free_mem_lock(sf_mem_lock);
-#line 51 "utilities/elements.bas"
+#line 155 "utilities/file.bas"
 #include "free186.txt"
-#line 51 "utilities/elements.bas"
+#line 155 "utilities/file.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 51 "utilities/elements.bas"
+#line 155 "utilities/file.bas"
 cmem_sp=tmp_cmem_sp;
-#line 51 "utilities/elements.bas"
-qbs_maketmp(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT);return _FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT;
-#line 51 "utilities/elements.bas"
+#line 155 "utilities/file.bas"
+qbs_maketmp(_FUNC_REMOVEDOUBLESLASHES_STRING_REMOVEDOUBLESLASHES);return _FUNC_REMOVEDOUBLESLASHES_STRING_REMOVEDOUBLESLASHES;
+#line 155 "utilities/file.bas"
 }

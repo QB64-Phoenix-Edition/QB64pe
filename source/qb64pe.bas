@@ -560,9 +560,33 @@ TYPE idstruct
     sfarg AS INTEGER 'argument/parameter # within call (1=first)
 
     hr_syntax AS STRING
+    basicDeclareOnly AS LONG 'nonzero only for a syntax-check-only procedure ID
 END TYPE
 
 DIM SHARED id AS idstruct
+
+' Ordinary DECLARE statements are contracts, not procedure definitions. Keep
+' their canonical types in a separate hash namespace. Only IDE/check/format
+' passes may register unresolved contracts as temporary callable IDs, after
+' all real procedure IDs have been assigned. Never emit an executable with
+' an unresolved call, and never use ANY as a runtime parameter type.
+CONST HASHFLAG_BASICDECLARE = 32768
+TYPE BasicDeclareContract
+    name AS STRING
+    kind AS INTEGER
+    args AS INTEGER
+    arg AS STRING
+    argsize AS STRING
+    ret AS LONG
+    retSymbol AS STRING
+    definition AS LONG
+    displayName AS STRING
+    header AS STRING
+END TYPE
+DIM SHARED basicDeclareMissing AS STRING
+DIM SHARED basicDeclareMissingLine AS LONG
+DIM SHARED basicDeclareCount AS LONG
+REDIM SHARED basicDeclareContracts(1 TO 64) AS BasicDeclareContract
 
 DIM SHARED idn AS LONG
 DIM SHARED ids_max AS LONG
@@ -890,6 +914,13 @@ IF C = 5 THEN 'end of program reached
 END IF
 
 IF C = 9 THEN 'run
+    ' The IDE's successful syntax pass is not proof that all declared routines
+    ' have bodies. Refuse both Run and Make before entering the C++ build.
+    IF LEN(basicDeclareMissing) THEN
+        idemessage$ = basicDeclareMissing
+        ideerrorline = basicDeclareMissingLine
+        GOTO ideerror
+    END IF
 
     IF idecompiled = 0 THEN 'exe needs to be compiled
         file$ = c$
@@ -1527,6 +1558,10 @@ reallinenumber = 0
 wholeline$ = ""
 linefragment$ = ""
 idn = 0
+basicDeclareCount = 0
+basicDeclareMissing = ""
+basicDeclareMissingLine = 0
+REDIM basicDeclareContracts(1 TO 64) AS BasicDeclareContract
 arrayprocessinghappened = 0
 stringprocessinghappened = 0
 inputfunctioncalled = 0
@@ -2133,6 +2168,11 @@ DO
                         thirdelement$ = getelement(a$, 3)
                         '========================================
 
+                        'Reset per statement, including entries reached through the
+                        'DECLARE LIBRARY jump below. Ordinary DECLARE must not leak
+                        'into the following real definition or library prototype.
+                        basicDeclareStatement = 0
+
                         IF n = 2 AND firstelement$ = "END" AND (secondelement$ = "SUB" OR secondelement$ = "FUNCTION") THEN
                             subfuncn = 0
                         END IF
@@ -2736,6 +2776,20 @@ DO
                                 IF secondelement$ = "CUSTOMTYPE" OR secondelement$ = "DYNAMIC" THEN indirectlibrary = 1
                                 GOTO finishedlinepp
                             END IF
+                            IF secondelement$ = "SUB" OR secondelement$ = "FUNCTION" THEN
+                                IF subfuncn <> 0 THEN a$ = "Illegal in procedure or DEF FN": GOTO errmes
+                                basicDeclareStatement = 1
+                                'STATIC is a definition modifier, never part of an ordinary contract.
+                                IF getelement$(a$, n) = "STATIC" THEN a$ = "STATIC is not allowed in DECLARE SUB/FUNCTION": GOTO errmes
+                                'Reuse the definition parser with DECLARE removed.
+                                'DEFxxx is resolved now, at this source position;
+                                'later default-type changes cannot rewrite a contract.
+                                a$ = getelements$(a$, 2, n)
+                                ca$ = getelements$(ca$, 2, n)
+                                n = n - 1
+                                GOTO declaresubfunc
+                            END IF
+                            a$ = "Expected DECLARE SUB, FUNCTION or LIBRARY": GOTO errmes
                         END IF
 
                         'SUB/FUNCTION
@@ -2747,7 +2801,7 @@ DO
                         IF firstelement$ = "SUB" THEN sf = 2
                         IF sf THEN
 
-                            IF declaringlibrary = 0 THEN
+                            IF declaringlibrary = 0 AND basicDeclareStatement = 0 THEN
                                 subfuncnlast = subfuncnlast + 1
                                 subfuncn = subfuncnlast
                             END IF
@@ -2832,6 +2886,7 @@ DO
                             ' shared return-clause parser removes AS type first,
                             ' leaving the legacy terminal STATIC token for the
                             ' existing header parser to discard here.
+                            IF basicDeclareStatement AND getelement$(a$, n) = "STATIC" THEN a$ = "STATIC is not allowed in DECLARE SUB/FUNCTION": GOTO errmes
                             e$ = getelement$(a$, n): IF e$ = "STATIC" THEN a$ = LEFT$(a$, LEN(a$) - 7): ca$ = LEFT$(ca$, LEN(ca$) - 7): n = n - 1
 
                             params = 0
@@ -2901,6 +2956,7 @@ DO
                                             IF t2$ = "" THEN t2$ = e$ ELSE t2$ = t2$ + " " + e$
                                             gotaa:
                                         NEXT i2
+                                        IF basicDeclareStatement AND m = 1 THEN a$ = "Syntax error - check your brackets": GOTO errmes
 
                                         params = params + 1: IF params > 100 THEN a$ = "SUB/FUNCTION exceeds 100 parameter limit": GOTO errmes
 
@@ -2916,7 +2972,12 @@ DO
                                         END IF
 
                                         paramsize = 0
-                                        IF array = 1 THEN
+                                        IF basicDeclareStatement AND t2$ = "ANY" THEN
+                                            ' Contract-only wildcard: preserve scalar/array shape.
+                                            ' Neither 0 nor ISARRAY alone is a real parameter type.
+                                            t = 0
+                                            IF array THEN t = ISARRAY
+                                        ELSEIF array = 1 THEN
                                             t = typname2typ(t2$)
                                             IF Error_Happened THEN GOTO errmes
                                             IF t = 0 THEN a$ = "Illegal SUB/FUNCTION parameter": GOTO errmes
@@ -2926,11 +2987,13 @@ DO
                                             'The existing recompile list is retained only for resolving
                                             'an unknown number of ordinary array dimensions. UDT layout
                                             'mode is canonical and never comes from this list.
-                                            FOR i10 = 0 TO sflistn
-                                                IF sfidlist(i10) = idn + 1 THEN
-                                                    IF sfarglist(i10) = params THEN argnelereq = sfelelist(i10)
-                                                END IF
-                                            NEXT
+                                            IF basicDeclareStatement = 0 THEN
+                                                FOR i10 = 0 TO sflistn
+                                                    IF sfidlist(i10) = idn + 1 THEN
+                                                        IF sfarglist(i10) = params THEN argnelereq = sfelelist(i10)
+                                                    END IF
+                                                NEXT
+                                            END IF
                                         ELSE
                                             t = typname2typ(t2$)
                                             IF Error_Happened THEN GOTO errmes
@@ -3014,7 +3077,7 @@ DO
                                     IF (id.ret AND ISSTRING) = 0 THEN id.ret = id.ret - ISPOINTER
                                 END IF
 
-                                IF declaringlibrary = 0 THEN
+                                IF declaringlibrary = 0 AND basicDeclareStatement = 0 THEN
                                     pwl$ = StrReplace$(cwholeline$, CHR$(13), " "): pwl$ = StrReplace$(pwl$, "( ", "(")
                                     pwl$ = StrReplace$(pwl$, " ,", ","): pwl$ = StrReplace$(pwl$, " )", ")")
                                     pwl$ = MID$(pwl$, INSTR(UCASE$(pwl$), "FUNCTION") + 9 + LEN(n$))
@@ -3039,12 +3102,16 @@ DO
                                     id.hr_syntax = pwl$
                                 END IF
 
-                                IF UCASE$(LEFT$(n$, 5)) <> "_IKW_" THEN IdeUserSyntaxRegister 1, cwholeline$
-                                IF UCASE$(LEFT$(n$, 5)) = "_IKW_" THEN
-                                    reginternalsubfunc = 1: id.n = MID$(n$, 5): id.callname = "FUNC_" + UCASE$(MID$(n$, 5))
-                                    id.hr_syntax = UCASE$(MID$(n$, 5)) + _IIF(symbol$ = "$", "$", "") + MID$(id.hr_syntax, LEN(n$) + LEN(symbol$) + 1)
+                                IF basicDeclareStatement THEN
+                                    BasicDeclareAdd id, cwholeline$
+                                ELSE
+                                    IF UCASE$(LEFT$(n$, 5)) <> "_IKW_" THEN IdeUserSyntaxRegister 1, cwholeline$
+                                    IF UCASE$(LEFT$(n$, 5)) = "_IKW_" THEN
+                                        reginternalsubfunc = 1: id.n = MID$(n$, 5): id.callname = "FUNC_" + UCASE$(MID$(n$, 5))
+                                        id.hr_syntax = UCASE$(MID$(n$, 5)) + _IIF(symbol$ = "$", "$", "") + MID$(id.hr_syntax, LEN(n$) + LEN(symbol$) + 1)
+                                    END IF
+                                    regid
                                 END IF
-                                regid
                                 reginternalsubfunc = 0
 
                                 IF Error_Happened THEN GOTO errmes
@@ -3065,7 +3132,7 @@ DO
                                 id.nelereq = nelereq$
                                 id.dynudtargmode = dynudtargmode$
 
-                                IF declaringlibrary = 0 THEN
+                                IF declaringlibrary = 0 AND basicDeclareStatement = 0 THEN
                                     pwl$ = StrReplace$(cwholeline$, CHR$(13), " "): pwl$ = StrReplace$(pwl$, "( ", "(")
                                     pwl$ = StrReplace$(pwl$, " ,", ","): pwl$ = StrReplace$(pwl$, " )", ")")
                                     pwl$ = MID$(pwl$, INSTR(UCASE$(pwl$), "SUB") + 4 + LEN(n$))
@@ -3079,10 +3146,14 @@ DO
                                     id.hr_syntax = pwl$
                                 END IF
 
-                                IF UCASE$(LEFT$(n$, 5)) <> "_IKW_" THEN IdeUserSyntaxRegister 2, cwholeline$
-                                IF UCASE$(LEFT$(n$, 5)) = "_IKW_" THEN reginternalsubfunc = 1: id.n = MID$(n$, 5): id.callname = "SUB_" + UCASE$(MID$(n$, 5)): id.hr_syntax = UCASE$(MID$(n$, 5)) + MID$(id.hr_syntax, LEN(n$) + 1)
-                                IF UCASE$(n$) = "_GL" AND params = 0 AND UseGL = 0 THEN reginternalsubfunc = 1: UseGL = 1: id.n = "_GL": SetDependency DEPENDENCY_GL
-                                regid
+                                IF basicDeclareStatement THEN
+                                    BasicDeclareAdd id, cwholeline$
+                                ELSE
+                                    IF UCASE$(LEFT$(n$, 5)) <> "_IKW_" THEN IdeUserSyntaxRegister 2, cwholeline$
+                                    IF UCASE$(LEFT$(n$, 5)) = "_IKW_" THEN reginternalsubfunc = 1: id.n = MID$(n$, 5): id.callname = "SUB_" + UCASE$(MID$(n$, 5)): id.hr_syntax = UCASE$(MID$(n$, 5)) + MID$(id.hr_syntax, LEN(n$) + 1)
+                                    IF UCASE$(n$) = "_GL" AND params = 0 AND UseGL = 0 THEN reginternalsubfunc = 1: UseGL = 1: id.n = "_GL": SetDependency DEPENDENCY_GL
+                                    regid
+                                END IF
                                 reginternalsubfunc = 0
 
                                 IF Error_Happened THEN GOTO errmes
@@ -3262,6 +3333,10 @@ lineinput3index = 1 'reset input line
 
 'ide specific
 ide3:
+'All real definitions are registered, including those read from include files.
+'Validate on the second pass at the DECLARE source location, not here.
+BasicDeclareResolve
+IF Error_Happened THEN GOTO errmes
 IdeUserSyntaxCommit 'prepass complete: user SUB/FUNCTION hints are up to date
 
 addmetainclude$ = "" 'reset stray meta-includes
@@ -4478,7 +4553,7 @@ DO
         GOTO finishednonexec
     END IF
 
-    'skip DECLARE SUB/FUNCTION
+    'Ordinary DECLARE is non-executable, but its signature is a checked contract.
     IF n >= 1 THEN
         IF firstelement$ = "DECLARE" THEN
 
@@ -5359,7 +5434,16 @@ DO
                 GOTO finishednonexec
             END IF
 
-            GOTO finishednonexec 'note: no layout required
+            IF secondelement$ = "SUB" OR secondelement$ = "FUNCTION" THEN
+                IF subfuncn <> 0 THEN a$ = "Illegal in procedure or DEF FN": GOTO errmes
+                basicDeclareIndex = BasicDeclareValidate&(ca$)
+                IF Error_Happened THEN GOTO errmes
+                l$ = BasicDeclareLayout$(ca$, basicDeclareIndex)
+                IF Error_Happened THEN GOTO errmes
+                layoutdone = 1: IF LEN(layout$) THEN layout$ = layout$ + sp + l$ ELSE layout$ = l$
+                GOTO finishednonexec
+            END IF
+            a$ = "Expected DECLARE SUB, FUNCTION or LIBRARY": GOTO errmes
         END IF
     END IF
 
@@ -11765,6 +11849,7 @@ DO
                 id2 = id
 
                 targetid = currentid
+                IF id2.basicDeclareOnly THEN BasicDeclareNoteCall id2.basicDeclareOnly
 
                 IF RTRIM$(id2.callname) = "sub_stub" THEN a$ = "Command not implemented": GOTO errmes
 
@@ -12189,6 +12274,11 @@ DO
                         e$ = evaluate(e2$, sourcetyp)
                         IF allow_bare_member_array THEN udt_allow_bare_array = 0
                         IF Error_Happened THEN GOTO errmes
+                        IF id2.basicDeclareOnly AND BasicDeclareIsAny%(targettyp) THEN
+                            IF BasicDeclareAnyArg%(targettyp, sourcetyp, separgs2(i)) = 0 THEN GOTO errmes
+                            e$ = "0" 'syntax-only placeholder, never executable
+                            GOTO sete
+                        END IF
 
                         ' The source spelling memberName() is mandatory only when evaluate()
                         ' actually resolved the dotted operand to a final UDT member whose metadata
@@ -12316,7 +12406,7 @@ DO
                                         source_dims = id.arrayelements
                                     END IF
 
-                                    IF source_dims > 0 THEN
+                                    IF source_dims > 0 AND id2.basicDeclareOnly = 0 THEN
                                         IF nelereq = 0 THEN
                                             nelereq = source_dims
                                             MID$(id2.nelereq, i, 1) = CHR$(nelereq)
@@ -13111,7 +13201,7 @@ FOR i = 1 TO idn
 
     IF Debug THEN PRINT #9, "checking id named:"; id.n
 
-    IF id.subfunc THEN
+    IF id.subfunc AND id.basicDeclareOnly = 0 THEN
         FOR i2 = 1 TO id.args
             t = CVL(MID$(id.arg, i2 * 4 - 3, 4))
             IF t > 0 THEN
@@ -21059,6 +21149,7 @@ FUNCTION evaluatefunc$ (a2$, args AS LONG, typ AS LONG)
         typ = typ OR ISPOINTER
     END IF
     targetid = currentid
+    IF id2.basicDeclareOnly THEN BasicDeclareNoteCall id2.basicDeclareOnly
 
     IF RTRIM$(id2.callname) = "func_stub" THEN Give_Error "Command not implemented": EXIT FUNCTION
     IF RTRIM$(id2.callname) = "func_input" AND args = 1 AND inputfunctioncalled = 0 THEN
@@ -21573,6 +21664,11 @@ FUNCTION evaluatefunc$ (a2$, args AS LONG, typ AS LONG)
                 e$ = evaluate(e$, sourcetyp)
                 IF allow_bare_member_array THEN udt_allow_bare_array = 0
                 IF Error_Happened THEN EXIT FUNCTION
+                IF id2.basicDeclareOnly AND BasicDeclareIsAny%(targettyp) THEN
+                    IF BasicDeclareAnyArg%(targettyp, sourcetyp, e2$) = 0 THEN EXIT FUNCTION
+                    e$ = "0" 'syntax-only placeholder, never executable
+                    GOTO dontevaluate
+                END IF
 
                 ' Check the original spelling only when the encoded UDT reference identifies
                 ' the final member itself as an array.  ISARRAY alone is insufficient because
@@ -22587,7 +22683,7 @@ FUNCTION evaluatefunc$ (a2$, args AS LONG, typ AS LONG)
                                 source_dims = id.arrayelements
                             END IF
 
-                            IF source_dims > 0 THEN
+                            IF source_dims > 0 AND id2.basicDeclareOnly = 0 THEN
                                 IF nelereq = 0 THEN
                                     nelereq = source_dims
                                     MID$(id2.nelereq, curarg, 1) = CHR$(nelereq)
@@ -24379,6 +24475,271 @@ FUNCTION evaluatetotyp$ (a2$, targettyp AS LONG)
     evaluatetotyp$ = e$
 END FUNCTION
 
+'Compare the same canonical type codes produced by the ordinary definition
+'prepass. Parameter names and all array-rank metadata are intentionally absent:
+'QB4.5 accepts A(), A(1) and A(2) across otherwise matching declarations, even
+'against an explicitly dimensioned definition. Scalar/array shape, UDT identity,
+'signedness, numeric width and any supported fixed-string size remain significant.
+FUNCTION BasicDeclareMismatch$ (expected AS BasicDeclareContract, actual AS idstruct)
+    IF expected.kind <> actual.subfunc THEN BasicDeclareMismatch$ = "Duplicate definition": EXIT FUNCTION
+    IF expected.kind = 1 THEN
+        IF expected.ret <> actual.ret THEN BasicDeclareMismatch$ = "Duplicate definition": EXIT FUNCTION
+        'Fixed-length return spellings include the size in the canonical symbol.
+        IF expected.ret AND ISFIXEDLENGTH THEN
+            IF expected.retSymbol <> RTRIM$(actual.mayhave) THEN BasicDeclareMismatch$ = "Duplicate definition": EXIT FUNCTION
+        END IF
+    END IF
+    IF expected.args <> actual.args THEN BasicDeclareMismatch$ = "Argument-count mismatch": EXIT FUNCTION
+    DIM declPos AS LONG, expectedType AS LONG, actualType AS LONG
+    FOR declPos = 1 TO expected.args * 4 STEP 4
+        expectedType = CVL(MID$(expected.arg, declPos, 4))
+        actualType = CVL(MID$(actual.arg, declPos, 4))
+        IF (expectedType AND ISARRAY) <> (actualType AND ISARRAY) THEN BasicDeclareMismatch$ = "Parameter type mismatch": EXIT FUNCTION
+        ' ANY suppresses only the element/scalar type and fixed-size comparison.
+        IF BasicDeclareIsAny%(expectedType) = 0 AND BasicDeclareIsAny%(actualType) = 0 THEN
+            IF expectedType <> actualType OR MID$(expected.argsize, declPos, 4) <> MID$(actual.argsize, declPos, 4) THEN BasicDeclareMismatch$ = "Parameter type mismatch": EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION BasicDeclareIsAny% (declType AS LONG)
+    BasicDeclareIsAny% = (declType = 0 OR declType = ISARRAY)
+END FUNCTION
+
+SUB BasicDeclareAdd (signature AS idstruct, declHeader AS STRING)
+    DIM declName AS STRING, declMismatch AS STRING
+    DIM declArgs AS STRING, declSizes AS STRING
+    DIM declFlags AS LONG, declRef AS LONG, declPos AS LONG, declType AS LONG
+    declName = RTRIM$(signature.n)
+    autoIncForceUScore = 1
+    IF UCASE$(declName) <> "_GL" THEN
+        IF validname(declName) = 0 THEN Give_Error "Invalid name": EXIT SUB
+    END IF
+    declName = UCASE$(declName)
+    IF HashFind(declName, HASHFLAG_RESERVED + HASHFLAG_CONSTANT, declFlags, declRef) THEN
+        Give_Error "Name already in use (" + declName + ")": EXIT SUB
+    END IF
+    IF HashFind(declName, HASHFLAG_BASICDECLARE, declFlags, declRef) THEN
+        declMismatch = BasicDeclareMismatch$(basicDeclareContracts(declRef), signature)
+        IF LEN(declMismatch) THEN Give_Error declMismatch: EXIT SUB
+        ' A wildcard cannot erase a concrete constraint from another declaration.
+        ' Merge only previously unknown slots, independent of declaration order.
+        declArgs = basicDeclareContracts(declRef).arg
+        declSizes = basicDeclareContracts(declRef).argsize
+        FOR declPos = 1 TO signature.args * 4 STEP 4
+            declType = CVL(MID$(declArgs, declPos, 4))
+            IF BasicDeclareIsAny%(declType) THEN
+                MID$(declArgs, declPos, 4) = MID$(signature.arg, declPos, 4)
+                MID$(declSizes, declPos, 4) = MID$(signature.argsize, declPos, 4)
+            END IF
+        NEXT
+        basicDeclareContracts(declRef).arg = declArgs
+        basicDeclareContracts(declRef).argsize = declSizes
+        EXIT SUB
+    END IF
+
+    basicDeclareCount = basicDeclareCount + 1
+    IF basicDeclareCount > UBOUND(basicDeclareContracts) THEN
+        REDIM _PRESERVE basicDeclareContracts(1 TO UBOUND(basicDeclareContracts) * 2) AS BasicDeclareContract
+    END IF
+    basicDeclareContracts(basicDeclareCount).name = declName
+    basicDeclareContracts(basicDeclareCount).displayName = RTRIM$(signature.n)
+    basicDeclareContracts(basicDeclareCount).header = declHeader
+    basicDeclareContracts(basicDeclareCount).kind = signature.subfunc
+    basicDeclareContracts(basicDeclareCount).args = signature.args
+    basicDeclareContracts(basicDeclareCount).arg = LEFT$(signature.arg, signature.args * 4)
+    basicDeclareContracts(basicDeclareCount).argsize = LEFT$(signature.argsize, signature.args * 4)
+    basicDeclareContracts(basicDeclareCount).ret = signature.ret
+    basicDeclareContracts(basicDeclareCount).retSymbol = RTRIM$(signature.mayhave)
+    basicDeclareContracts(basicDeclareCount).definition = 0
+    HashAdd declName, HASHFLAG_BASICDECLARE, basicDeclareCount
+
+    IF idemode THEN
+        IF INSTR(listOfCustomKeywords$, "@" + declName + "@") = 0 THEN listOfCustomKeywords$ = listOfCustomKeywords$ + "@" + declName + "@"
+    END IF
+END SUB
+
+SUB BasicDeclareResolve
+    DIM declEntry AS LONG, declResult AS LONG, declFlags AS LONG, declRef AS LONG
+    FOR declEntry = 1 TO basicDeclareCount
+        basicDeclareContracts(declEntry).definition = 0
+        declResult = HashFind(basicDeclareContracts(declEntry).name, HASHFLAG_SUB + HASHFLAG_FUNCTION, declFlags, declRef)
+        DO WHILE declResult
+            'Prefer a user definition over a same-base internal string function.
+            'Keep an internal candidate only so validation can report its conflict.
+            'As in regid(), a numeric user procedure can coexist with an internal
+            'function whose name requires $. That internal function is not its
+            'implementation (for example an unused DECLARE FUNCTION MID#).
+            IF ids(declRef).internal_subfunc = 0 OR RTRIM$(ids(declRef).musthave) <> "$" OR (basicDeclareContracts(declEntry).ret AND ISSTRING) <> 0 THEN
+                basicDeclareContracts(declEntry).definition = declRef
+            END IF
+            IF ids(declRef).internal_subfunc = 0 THEN EXIT DO
+            IF declResult = 2 THEN declResult = HashFindCont(declFlags, declRef) ELSE declResult = 0
+        LOOP
+        IF basicDeclareContracts(declEntry).definition = 0 THEN
+            IdeUserSyntaxRegister basicDeclareContracts(declEntry).kind, basicDeclareContracts(declEntry).header
+            IF idemode OR FormatMode THEN
+                BasicDeclareForward declEntry
+                IF Error_Happened THEN EXIT SUB
+            END IF
+        END IF
+    NEXT
+END SUB
+
+' Register only after real definitions and before the second pass. This ID is
+' deliberately not stored in .definition, and no SUB/FUNCTION body or C ABI
+' prototype is invented. The ordinary parser still handles the call and result.
+SUB BasicDeclareForward (declEntry AS LONG)
+    DIM declPos AS LONG, declType AS LONG
+    clearid
+    id.n = basicDeclareContracts(declEntry).displayName
+    id.subfunc = basicDeclareContracts(declEntry).kind
+    id.args = basicDeclareContracts(declEntry).args
+    id.arg = basicDeclareContracts(declEntry).arg
+    id.argsize = basicDeclareContracts(declEntry).argsize
+    id.ret = basicDeclareContracts(declEntry).ret
+    id.mayhave = basicDeclareContracts(declEntry).retSymbol
+    id.nele = STRING$(100, 0)
+    id.nelereq = STRING$(100, 0)
+    id.dynudtargmode = STRING$(100, 0)
+    FOR declPos = 1 TO id.args
+        declType = CVL(MID$(id.arg, declPos * 4 - 3, 4))
+        IF declType AND ISUDT THEN MID$(id.dynudtargmode, declPos, 1) = CHR$(GetUDTCanonMode&(declType AND UDTMASK))
+    NEXT
+    IF id.subfunc = 1 THEN id.callname = "FUNC_" + basicDeclareContracts(declEntry).name ELSE id.callname = "SUB_" + basicDeclareContracts(declEntry).name
+    id.basicDeclareOnly = declEntry
+    regid
+END SUB
+
+SUB BasicDeclareNoteCall (declEntry AS LONG)
+    IF declEntry = 0 OR LEN(basicDeclareMissing) THEN EXIT SUB
+    basicDeclareMissing = "Subprogram not defined (" + basicDeclareContracts(declEntry).displayName + ")"
+    basicDeclareMissingLine = linenumber
+    IF inclevel > 0 AND LEN(incerror$) THEN basicDeclareMissing = basicDeclareMissing + CHR$(1) + incerror$
+END SUB
+
+' An unknown parameter type still requires a syntactically valid expression
+' of the declared shape. Do not infer an ABI, copy an argument or bind a rank.
+FUNCTION BasicDeclareAnyArg% (declType AS LONG, sourceType AS LONG, sourceText AS STRING)
+    DIM wholeArray AS LONG
+    wholeArray = 0
+    ' Compare each flag separately: BASIC AND is bitwise, and the masks are disjoint.
+    IF (sourceType AND ISREFERENCE) <> 0 AND (sourceType AND ISARRAY) <> 0 THEN wholeArray = HasFinalEmptyArrayBrackets%(sourceText)
+    IF declType AND ISARRAY THEN
+        IF wholeArray = 0 THEN Give_Error "Expected arrayname()": EXIT FUNCTION
+    ELSE
+        IF wholeArray THEN Give_Error "Whole array cannot be passed to a scalar parameter": EXIT FUNCTION
+    END IF
+    BasicDeclareAnyArg% = -1
+END FUNCTION
+
+FUNCTION BasicDeclareValidate& (tokens AS STRING)
+    DIM declName AS STRING, declSymbol AS STRING, declMismatch AS STRING
+    DIM declFlags AS LONG, declEntry AS LONG, declRef AS LONG
+    DIM declPos AS LONG, declNeedsBody AS LONG
+    declName = getelement$(tokens, 3)
+    declSymbol = removesymbol$(declName)
+    IF Error_Happened THEN EXIT FUNCTION
+    declName = UCASE$(declName)
+    IF HashFind(declName, HASHFLAG_BASICDECLARE, declFlags, declEntry) = 0 THEN
+        Give_Error "Unregistered DECLARE SUB/FUNCTION encountered": EXIT FUNCTION
+    END IF
+    'A later CONST must not take over an earlier declaration's name.
+    IF HashFind(declName, HASHFLAG_RESERVED + HASHFLAG_CONSTANT, declFlags, declRef) THEN
+        Give_Error "Name already in use (" + declName + ")": EXIT FUNCTION
+    END IF
+    declRef = basicDeclareContracts(declEntry).definition
+
+    ' AS ANY is a forward-reference wildcard, not an external ABI contract.
+    ' Resolution has already seen all active BASIC definitions, including includes.
+    ' An unresolved declaration or a DECLARE LIBRARY entry cannot supply a BASIC body.
+    IF declRef = 0 THEN
+        declNeedsBody = -1
+    ELSE
+        declNeedsBody = (ids(declRef).ccall <> 0)
+    END IF
+    IF declNeedsBody THEN
+        ' Inspect this declaration's original tokens, not the merged contract: another
+        ' declaration may have replaced every wildcard with a concrete parameter type.
+        ' Diagnose the actual AS ANY source line on pass two, in the IDE as well as CLI.
+        FOR declPos = 4 TO numelements(tokens) - 1
+            IF UCASE$(getelement$(tokens, declPos)) = "AS" THEN
+                IF UCASE$(getelement$(tokens, declPos + 1)) = "ANY" THEN
+                    Give_Error "AS ANY requires a matching BASIC SUB or FUNCTION (legacy external libraries are not supported)": EXIT FUNCTION
+                END IF
+            END IF
+        NEXT
+    END IF
+
+    IF declRef <> 0 THEN
+        IF ids(declRef).internal_subfunc <> 0 AND declName <> "_GL" THEN
+            Give_Error "Duplicate definition": EXIT FUNCTION
+        END IF
+        declMismatch = BasicDeclareMismatch$(basicDeclareContracts(declEntry), ids(declRef))
+        IF LEN(declMismatch) THEN Give_Error declMismatch: EXIT FUNCTION
+    END IF
+    ' Concrete unresolved declarations remain legal in standalone syntax passes.
+    ' Strict compilation still diagnoses calls to these declarations. Resolved
+    ' ANY parameters use the actual procedure ID and its ordinary type checks.
+    BasicDeclareValidate& = declEntry
+END FUNCTION
+
+FUNCTION BasicDeclareLayout$ (tokens AS STRING, declEntry AS LONG)
+    DIM declResult AS STRING, declToken AS STRING, declUpper AS STRING, declTypeTokens AS STRING
+    DIM declName AS STRING, declSymbol AS STRING
+    DIM declPos AS LONG, declCount AS LONG, declTypeEnd AS LONG, declArgIndex AS LONG, declType AS LONG, declRef AS LONG, declDepth AS LONG
+    declCount = numelements(tokens)
+    declToken = getelement$(tokens, 3)
+    declName = declToken
+    declSymbol = removesymbol$(declName)
+    IF Error_Happened THEN EXIT FUNCTION
+    declRef = basicDeclareContracts(declEntry).definition
+    IF declRef <> 0 THEN declName = RTRIM$(ids(declRef).cn)
+    declResult = SCase$("Declare") + sp + SCase2$(getelement$(tokens, 2)) + sp + declName + declSymbol
+    declArgIndex = 1
+    declPos = 4
+    DO WHILE declPos <= declCount
+        declToken = getelement$(tokens, declPos)
+        declUpper = UCASE$(declToken)
+        SELECT CASE declUpper
+            CASE "AS"
+                declTypeEnd = declPos + 1
+                DO WHILE declTypeEnd < declCount
+                    declUpper = UCASE$(getelement$(tokens, declTypeEnd + 1))
+                    IF declUpper = "," OR declUpper = ")" THEN EXIT DO
+                    declTypeEnd = declTypeEnd + 1
+                LOOP
+                'AS outside the parameter list belongs to the FUNCTION result.
+                'Never read the parameter table for a return-only or zero-arg header.
+                IF declDepth = 0 THEN
+                    declType = basicDeclareContracts(declEntry).ret
+                ELSE
+                    declType = CVL(MID$(basicDeclareContracts(declEntry).arg, declArgIndex * 4 - 3, 4))
+                END IF
+                IF declDepth > 0 AND UCASE$(getelements$(tokens, declPos + 1, declTypeEnd)) = "ANY" THEN
+                    declTypeTokens = SCase$("Any")
+                ELSEIF declType AND ISUDT THEN
+                    declTypeTokens = RTRIM$(udtxcname(declType AND UDTMASK))
+                ELSE
+                    declTypeTokens = SCase2$(getelements$(tokens, declPos + 1, declTypeEnd))
+                END IF
+                declResult = declResult + sp + SCase$("As") + sp + declTypeTokens
+                declPos = declTypeEnd
+            CASE "("
+                declDepth = declDepth + 1
+                IF declPos = 4 THEN declResult = declResult + sp + "(" ELSE declResult = declResult + sp2 + "("
+            CASE ")", ","
+                declResult = declResult + sp2 + declToken
+                IF declToken = "," AND declDepth = 1 THEN declArgIndex = declArgIndex + 1
+                IF declToken = ")" THEN declDepth = declDepth - 1
+            CASE ELSE
+                IF RIGHT$(declResult, 1) = "(" THEN declResult = declResult + sp2 + declToken ELSE declResult = declResult + sp + declToken
+        END SELECT
+        declPos = declPos + 1
+    LOOP
+    BasicDeclareLayout$ = declResult
+END FUNCTION
+
 FUNCTION findid& (n2$)
     n$ = UCASE$(n2$) 'case insensitive
 
@@ -24536,6 +24897,25 @@ FUNCTION findid& (n2$)
     noid:
     findid& = 0
     currentid = -1
+    'A declared-only function must not fall through into implicit array/variable
+    'creation. Likewise, CALL and bare SUB calls require a real implementation.
+    'The private contract hash bit is deliberately absent from normal ID scans.
+    IF basicDeclareCount > 0 AND prepass = 0 THEN
+        IF HashFind(n$, HASHFLAG_BASICDECLARE, unrequired, i) THEN
+            'findid() also performs speculative/exhaustive searches. A lookup
+            'with a different suffix is not a use of this contract, especially
+            'when a numeric user name coexists with an internal $ function.
+            declareLookupMatches = -1
+            IF scpassed THEN
+                IF basicDeclareContracts(i).kind = 2 THEN
+                    declareLookupMatches = 0
+                ELSE
+                    IF RTRIM$(sc$) <> basicDeclareContracts(i).retSymbol THEN declareLookupMatches = 0
+                END IF
+            END IF
+            IF declareLookupMatches AND basicDeclareContracts(i).definition = 0 THEN Give_Error "Subprogram not defined"
+        END IF
+    END IF
 END FUNCTION
 
 FUNCTION FindArray (secure$)
@@ -26971,6 +27351,14 @@ SUB regid
     END IF
 
     n$ = RTRIM$(id.n)
+
+    'Declarations reserve procedure names even when no definition is present.
+    'Do not allow a DIM or an implicit variable to silently replace a contract.
+    IF (id.t <> 0 OR id.arraytype <> 0) AND reginternalvariable = 0 AND basicDeclareCount > 0 THEN
+        IF HashFind(n$, HASHFLAG_BASICDECLARE, declareFlags, declareRef) THEN
+            Give_Error "Name already in use (" + n$ + ")": EXIT SUB
+        END IF
+    END IF
 
     IF reginternalsubfunc = 0 THEN
         autoIncForceUScore = 1

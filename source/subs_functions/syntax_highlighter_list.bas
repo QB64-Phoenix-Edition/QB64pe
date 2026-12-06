@@ -1,4 +1,4 @@
-DIM SHARED listOfKeywords$, listOfCustomKeywords$, customKeywordsLength AS LONG
+Dim Shared listOfKeywords$, listOfCustomKeywords$, customKeywordsLength As Long
 
 ' Metacommands alphabetical (1st line = QB64, 2nd line = QB4.5, 3rd line = OpenGL)
 listOfKeywords$ = "@" +_
@@ -9,7 +9,7 @@ listOfKeywords$ = "@" +_
 ' [A] - Keywords alphabetical (1st line = QB64, 2nd line = QB4.5, 3rd line = OpenGL)
 listOfKeywords$ = listOfKeywords$ +_
 "_ACCEPTFILEDROP@_ACOS@_ACOSH@_ADLER32@_ALL@_ALLOWFULLSCREEN@_ALPHA@_ALPHA32@_ANDALSO@_ANTICLOCKWISE@_ARCCOT@_ARCCSC@_ARCSEC@_ARRAYCOPY@_ASIN@_ASINH@_ASSERT@_ATAN2@_ATANH@_AUTO@_AUTODISPLAY@_AXIS@_BACKGROUNDCOLOR@" +_
-"ABS@ABSOLUTE@ACCESS@ALIAS@AND@APPEND@AS@ASC@ATN@" +_
+"ABS@ABSOLUTE@ACCESS@ALIAS@AND@ANY@APPEND@AS@ASC@ATN@" +_
 "_GLACCUM@_GLALPHAFUNC@_GLARETEXTURESRESIDENT@_GLARRAYELEMENT@"
 
 ' [B] - Keywords alphabetical (1st line = QB64, 2nd line = QB4.5, 3rd line = OpenGL)

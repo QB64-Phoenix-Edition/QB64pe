@@ -1,138 +1,96 @@
-#line 18 "utilities/strings.bas"
-qbs* FUNC_STRREPLACE(qbs*_FUNC_STRREPLACE_STRING_MYSTRING,qbs*_FUNC_STRREPLACE_STRING_FIND,qbs*_FUNC_STRREPLACE_STRING_REPLACEWITH){
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
+void SUB_CHECKARRAYCOPYWHOLEPAIR(int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_TYPE,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_SIZE,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_DIMS,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_TYPE,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_SIZE,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_DIMS,int32*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_ELEMENT_BYTES){
+#line 621 "utilities/arrcpy.bm"
 qbs *tqbs;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 ptrszint tmp_long;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 int32 tmp_fileno;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 #include "data156.txt"
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 mem_lock *sf_mem_lock;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 new_mem_lock();
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 sf_mem_lock=mem_lock_tmp;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 sf_mem_lock->type=3;
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 libqb_check_stack();
-#line 18 "utilities/strings.bas"
+#line 621 "utilities/arrcpy.bm"
 if (is_error_pending()) goto exit_subfunc;
-#line 19 "utilities/strings.bas"
+#line 622 "utilities/arrcpy.bm"
 do{
-#line 19 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,19,"strings.bas");}while(r);
-#line 20 "utilities/strings.bas"
+#line 622 "utilities/arrcpy.bm"
+*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_ELEMENT_BYTES= 0 ;
+#line 622 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,622,"arrcpy.bm");}while(r);
+#line 623 "utilities/arrcpy.bm"
+S_156_2:;
+#line 623 "utilities/arrcpy.bm"
+if (((-(*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_DIMS<= 0 ))|(-(*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_DIMS<= 0 )))||is_error_pending()){
+#line 623 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,623,"arrcpy.bm");if(r)goto S_156_2;}
+#line 624 "utilities/arrcpy.bm"
 do{
-#line 20 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,20,"strings.bas");}while(r);
-#line 21 "utilities/strings.bas"
-S_156_3:;
-#line 21 "utilities/strings.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(_FUNC_STRREPLACE_STRING_MYSTRING->len== 0 )))||is_error_pending()){
-#line 21 "utilities/strings.bas"
-if(qbevent){evnt(30077,21,"strings.bas");if(r)goto S_156_3;}
-#line 21 "utilities/strings.bas"
+#line 624 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy cannot determine the array dimensions",48));
+#line 624 "utilities/arrcpy.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 624 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,624,"arrcpy.bm");}while(r);
+#line 624 "utilities/arrcpy.bm"
 do{
-#line 21 "utilities/strings.bas"
+#line 624 "utilities/arrcpy.bm"
 goto exit_subfunc;
-#line 21 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,21,"strings.bas");}while(r);
-#line 21 "utilities/strings.bas"
+#line 624 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,624,"arrcpy.bm");}while(r);
+#line 625 "utilities/arrcpy.bm"
 }
-#line 22 "utilities/strings.bas"
+#line 626 "utilities/arrcpy.bm"
+S_156_6:;
+#line 626 "utilities/arrcpy.bm"
+if ((-(*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_DIMS!=*_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_DIMS))||is_error_pending()){
+#line 626 "utilities/arrcpy.bm"
+if(qbevent){evnt(30464,626,"arrcpy.bm");if(r)goto S_156_6;}
+#line 627 "utilities/arrcpy.bm"
 do{
-#line 22 "utilities/strings.bas"
-qbs_set(_FUNC_STRREPLACE_STRING_A,_FUNC_STRREPLACE_STRING_MYSTRING);
-#line 22 "utilities/strings.bas"
+#line 627 "utilities/arrcpy.bm"
+SUB_GIVE_ERROR(qbs_new_txt_len("_ArrayCopy whole-array source and destination must have the same number of dimensions",85));
+#line 627 "utilities/arrcpy.bm"
 qbs_cleanup(qbs_tmp_base,0);
-#line 22 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,22,"strings.bas");}while(r);
-#line 23 "utilities/strings.bas"
+#line 627 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,627,"arrcpy.bm");}while(r);
+#line 627 "utilities/arrcpy.bm"
 do{
-#line 23 "utilities/strings.bas"
-qbs_set(_FUNC_STRREPLACE_STRING_B,qbs_lcase(_FUNC_STRREPLACE_STRING_FIND));
-#line 23 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 23 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,23,"strings.bas");}while(r);
-#line 24 "utilities/strings.bas"
-do{
-#line 24 "utilities/strings.bas"
-*_FUNC_STRREPLACE_LONG_BASEI= 1 ;
-#line 24 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,24,"strings.bas");}while(r);
-#line 25 "utilities/strings.bas"
-do{
-#line 25 "utilities/strings.bas"
-*_FUNC_STRREPLACE_LONG_I=func_instr(*_FUNC_STRREPLACE_LONG_BASEI,qbs_lcase(_FUNC_STRREPLACE_STRING_A),_FUNC_STRREPLACE_STRING_B,0|1);
-#line 25 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 25 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,25,"strings.bas");}while(r);
-#line 26 "utilities/strings.bas"
-S_156_10:;
-#line 26 "utilities/strings.bas"
-while((*_FUNC_STRREPLACE_LONG_I)||is_error_pending()){
-#line 26 "utilities/strings.bas"
-if(qbevent){evnt(30077,26,"strings.bas");if(r)goto S_156_10;}
-#line 27 "utilities/strings.bas"
-do{
-#line 27 "utilities/strings.bas"
-qbs_set(_FUNC_STRREPLACE_STRING_A,qbs_add(qbs_add(qbs_left(_FUNC_STRREPLACE_STRING_A,*_FUNC_STRREPLACE_LONG_I- 1 ),_FUNC_STRREPLACE_STRING_REPLACEWITH),qbs_right(_FUNC_STRREPLACE_STRING_A,_FUNC_STRREPLACE_STRING_A->len-*_FUNC_STRREPLACE_LONG_I-_FUNC_STRREPLACE_STRING_B->len+ 1 )));
-#line 27 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 27 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,27,"strings.bas");}while(r);
-#line 28 "utilities/strings.bas"
-do{
-#line 28 "utilities/strings.bas"
-*_FUNC_STRREPLACE_LONG_BASEI=*_FUNC_STRREPLACE_LONG_I+_FUNC_STRREPLACE_STRING_REPLACEWITH->len;
-#line 28 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 28 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,28,"strings.bas");}while(r);
-#line 29 "utilities/strings.bas"
-do{
-#line 29 "utilities/strings.bas"
-*_FUNC_STRREPLACE_LONG_I=func_instr(*_FUNC_STRREPLACE_LONG_BASEI,qbs_lcase(_FUNC_STRREPLACE_STRING_A),_FUNC_STRREPLACE_STRING_B,0|1);
-#line 29 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 29 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,29,"strings.bas");}while(r);
-#line 30 "utilities/strings.bas"
-dl_continue_156_5:;
-#line 30 "utilities/strings.bas"
+#line 627 "utilities/arrcpy.bm"
+goto exit_subfunc;
+#line 627 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,627,"arrcpy.bm");}while(r);
+#line 628 "utilities/arrcpy.bm"
 }
-#line 30 "utilities/strings.bas"
-dl_exit_156_5:;
-#line 31 "utilities/strings.bas"
+#line 630 "utilities/arrcpy.bm"
 do{
-#line 31 "utilities/strings.bas"
-qbs_set(_FUNC_STRREPLACE_STRING_STRREPLACE,_FUNC_STRREPLACE_STRING_A);
-#line 31 "utilities/strings.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 31 "utilities/strings.bas"
-if(!qbevent)break;evnt(30077,31,"strings.bas");}while(r);
-#line 32 "utilities/strings.bas"
+#line 630 "utilities/arrcpy.bm"
+SUB_CHECKARRAYCOPYELEMENTPAIR(_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_TYPE,_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_SRC_SIZE,_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_TYPE,_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_DST_SIZE,_SUB_CHECKARRAYCOPYWHOLEPAIR_LONG_ELEMENT_BYTES);
+#line 630 "utilities/arrcpy.bm"
+if(!qbevent)break;evnt(30464,630,"arrcpy.bm");}while(r);
+#line 631 "utilities/arrcpy.bm"
 exit_subfunc:;
-#line 32 "utilities/strings.bas"
+#line 631 "utilities/arrcpy.bm"
 free_mem_lock(sf_mem_lock);
-#line 32 "utilities/strings.bas"
+#line 631 "utilities/arrcpy.bm"
 #include "free156.txt"
-#line 32 "utilities/strings.bas"
+#line 631 "utilities/arrcpy.bm"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 32 "utilities/strings.bas"
+#line 631 "utilities/arrcpy.bm"
 cmem_sp=tmp_cmem_sp;
-#line 32 "utilities/strings.bas"
-qbs_maketmp(_FUNC_STRREPLACE_STRING_STRREPLACE);return _FUNC_STRREPLACE_STRING_STRREPLACE;
-#line 32 "utilities/strings.bas"
+#line 631 "utilities/arrcpy.bm"
 }

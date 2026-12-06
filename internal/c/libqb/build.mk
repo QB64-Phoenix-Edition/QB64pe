@@ -18,6 +18,7 @@ libqb-objs-y += $(PATH_LIBQB)/src/console.o
 libqb-objs-y += $(PATH_LIBQB)/src/key-events.o
 libqb-objs-y += $(PATH_LIBQB)/src/memblock.o
 libqb-objs-y += $(PATH_LIBQB)/src/shell.o
+libqb-objs-y += $(PATH_LIBQB)/src/unicode.o
 libqb-objs-y += $(PATH_LIBQB)/src/qbs.o
 libqb-objs-y += $(PATH_LIBQB)/src/qbs_str.o
 libqb-objs-y += $(PATH_LIBQB)/src/qbs__tostr.o
