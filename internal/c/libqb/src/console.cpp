@@ -30,17 +30,21 @@ struct ConsoleInputEvent {
     uint32_t mouseButtons = 0;
 };
 
-// This ia a temporary solutions for now until we can get the TermEmu library working properly on all platforms.
+// This is a temporary solution for now until we can get the TermEmu library working properly on all platforms.
 static RingBuffer<int32_t, 8192, true> g_consoleKeyQueue;             // A ring buffer that holds key scan codes.
 static RingBuffer<ConsoleInputEvent, 8192, true> g_consoleInputQueue; // Ordered key/mouse events from the OS.
-static int32_t g_consoleMouseX = 0;                                   // The current X position of the mouse in the console window.
-static int32_t g_consoleMouseY = 0;                                   // The current Y position of the mouse in the console window.
-static uint32_t g_consoleMouseButtons = 0;                            // The current state of the mouse buttons in the console window.
-static int32_t g_consoleMousePrevX = 0;                               // Previous X position used to compute movement.
-static int32_t g_consoleMousePrevY = 0;                               // Previous Y position used to compute movement.
-static int32_t g_consoleMouseMovementX = 0;                           // Relative X movement from the last console mouse event.
-static int32_t g_consoleMouseMovementY = 0;                           // Relative Y movement from the last console mouse event.
-static bool g_consoleMouseHasPrev = false;                            // Whether a previous console mouse position exists.
+#ifdef QB64_WINDOWS
+static ConsoleInputEvent g_consolePendingMouseMove{};
+static bool g_consoleHasPendingMouseMove = false;
+#endif
+static int32_t g_consoleMouseX = 0;         // The current X position of the mouse in the console window.
+static int32_t g_consoleMouseY = 0;         // The current Y position of the mouse in the console window.
+static uint32_t g_consoleMouseButtons = 0;  // The current state of the mouse buttons in the console window.
+static int32_t g_consoleMousePrevX = 0;     // Previous X position used to compute movement.
+static int32_t g_consoleMousePrevY = 0;     // Previous Y position used to compute movement.
+static int32_t g_consoleMouseMovementX = 0; // Relative X movement from the last console mouse event.
+static int32_t g_consoleMouseMovementY = 0; // Relative Y movement from the last console mouse event.
+static bool g_consoleMouseHasPrev = false;  // Whether a previous console mouse position exists.
 
 int32_t console_active = 1;
 extern int32_t console_image;
@@ -153,6 +157,13 @@ int32_t func__getconsoleinput() {
     fdwMode = (dwMode | ENABLE_WINDOW_INPUT | ENABLE_MOUSE_INPUT | ENABLE_EXTENDED_FLAGS) & ~(ENABLE_QUICK_EDIT_MODE);
     SetConsoleMode(hStdin, fdwMode);
 
+    auto flushPendingMouseMove = []() {
+        if (g_consoleHasPendingMouseMove) {
+            g_consoleInputQueue.Push(g_consolePendingMouseMove);
+            g_consoleHasPendingMouseMove = false;
+        }
+    };
+
     // Drain all pending OS console input into the internal queues so that  rapid mouse clicks / movements are not overwritten in the single-call global state
     // and so the OS input buffer cannot overflow.
     DWORD numEvents = 0;
@@ -165,6 +176,7 @@ int32_t func__getconsoleinput() {
                 const INPUT_RECORD &record = buffer[i];
                 switch (record.EventType) {
                 case KEY_EVENT: { // keyboard input
+                    flushPendingMouseMove();
                     ConsoleInputEvent evt{};
                     evt.type = ConsoleInputEvent::Type::Keyboard;
                     evt.scanCode = record.Event.KeyEvent.wVirtualScanCode * (record.Event.KeyEvent.bKeyDown ? 1 : -1);
@@ -177,18 +189,23 @@ int32_t func__getconsoleinput() {
                     const int32_t mouseY = record.Event.MouseEvent.dwMousePosition.Y - cl_bufinfo.srWindow.Top + 1;
 
                     // Merge consecutive mouse-move events that have the same button state and are not wheel events (high word of dwButtonState is zero).
-                    ConsoleInputEvent *last = g_consoleInputQueue.PeekBack();
-                    if (last && last->type == ConsoleInputEvent::Type::Mouse && last->mouseButtons == buttons && (buttons & 0xFFFF0000u) == 0) {
-                        // Overwrite the previous move event's position; keep button state.
-                        last->mouseX = mouseX;
-                        last->mouseY = mouseY;
+                    if (g_consoleHasPendingMouseMove && g_consolePendingMouseMove.mouseButtons == buttons && (buttons & 0xFFFF0000u) == 0) {
+                        // Keep only the latest position while preserving the button state.
+                        g_consolePendingMouseMove.mouseX = mouseX;
+                        g_consolePendingMouseMove.mouseY = mouseY;
                     } else {
+                        flushPendingMouseMove();
                         ConsoleInputEvent evt{};
                         evt.type = ConsoleInputEvent::Type::Mouse;
                         evt.mouseX = mouseX;
                         evt.mouseY = mouseY;
                         evt.mouseButtons = buttons;
-                        g_consoleInputQueue.Push(evt);
+                        if ((buttons & 0xFFFF0000u) == 0) {
+                            g_consolePendingMouseMove = evt;
+                            g_consoleHasPendingMouseMove = true;
+                        } else {
+                            g_consoleInputQueue.Push(evt);
+                        }
                     }
                     break;
                 }
@@ -198,7 +215,13 @@ int32_t func__getconsoleinput() {
     }
 
     ConsoleInputEvent evt{};
-    if (g_consoleInputQueue.Pop(evt)) {
+    bool hasEvent = g_consoleInputQueue.Pop(evt);
+    if (!hasEvent && g_consoleHasPendingMouseMove) {
+        evt = g_consolePendingMouseMove;
+        g_consoleHasPendingMouseMove = false;
+        hasEvent = true;
+    }
+    if (hasEvent) {
         if (evt.type == ConsoleInputEvent::Type::Keyboard) { // keyboard input
             g_consoleKeyQueue.Push(evt.scanCode);
             return 1;

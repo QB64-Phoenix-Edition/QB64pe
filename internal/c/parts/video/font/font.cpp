@@ -14,7 +14,9 @@
 #include "image.h"
 #include "mutex.h"
 #include "rounding.h"
+#include "sg_psf/sg_psf.h"
 #include "unicode.h"
+
 #include <codecvt>
 #include <cstdio>
 #include <locale>
@@ -24,6 +26,7 @@
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_MODULE_H
 
 // Note: QB64 expects invalid font handles to be zero
 #define IS_VALID_FONT_HANDLE(_h_) ((_h_) > INVALID_FONT_HANDLE && (_h_) < fontManager.fonts.size() && fontManager.fonts[_h_]->isUsed)
@@ -382,6 +385,12 @@ struct FontManager {
         }
 
         image_log_info("FreeType library v%i.%i.%i initialized", FREETYPE_MAJOR, FREETYPE_MINOR, FREETYPE_PATCH);
+
+        if (FT_Add_Module(library, reinterpret_cast<const FT_Module_Class *>(&psf_driver_class))) {
+            image_log_warn("Failed to add PSF driver");
+        } else {
+            image_log_info("PSF driver added successfully");
+        }
 
         m = libqb_mutex_new();
 
@@ -765,14 +774,14 @@ int32_t FontPrintWidthUTF32(int32_t fh, const char32_t *codepoint, int32_t codep
 /// @param codepoints The number of codepoints
 /// @return Length in pixels
 int32_t FontPrintWidthASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoints) {
-    static Unicode utf32;
+    static thread_local Unicode::Transcoder utf32;
 
     if (codepoints > 0) {
         // IMAGE_DEBUG_CHECK(IS_VALID_FONT_HANDLE(fh));
 
         // Attempt to convert the string to UTF32 and get the actual width in pixels
-        auto count = utf32.ConvertCP437(codepoint, codepoints);
-        return FontPrintWidthUTF32(fh, utf32.GetString().data(), count);
+        utf32.DecodeCP437(std::span<const uint8_t>(codepoint, codepoints));
+        return FontPrintWidthUTF32(fh, utf32.Codepoints().data(), utf32.Codepoints().size());
     }
 
     return 0;
@@ -871,14 +880,14 @@ bool FontRenderTextUTF32(int32_t fh, const char32_t *codepoint, int32_t codepoin
 /// @param out_y A pointer to the output height of the rendered text in pixels
 /// @return success = 1, failure = 0
 bool FontRenderTextASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoints, int32_t options, uint8_t **out_data, int32_t *out_x, int32_t *out_y) {
-    static Unicode utf32;
+    static thread_local Unicode::Transcoder utf32;
 
     if (codepoints > 0) {
         // IMAGE_DEBUG_CHECK(IS_VALID_FONT_HANDLE(fh));
 
         // Attempt to convert the string to UTF32 and forward to FontRenderTextUTF32()
-        auto count = utf32.ConvertCP437(codepoint, codepoints);
-        return FontRenderTextUTF32(fh, utf32.GetString().data(), count, options, out_data, out_x, out_y);
+        utf32.DecodeCP437(std::span<const uint8_t>(codepoint, codepoints));
+        return FontRenderTextUTF32(fh, utf32.Codepoints().data(), utf32.Codepoints().size(), options, out_data, out_x, out_y);
     }
 
     return false;
@@ -927,7 +936,7 @@ int32_t func__UFontHeight(int32_t qb64_fh, int32_t passed) {
 /// @param passed Optional arguments flag
 /// @return The width in pixels
 int32_t func__UPrintWidth(const qbs *text, int32_t utf_encoding, int32_t qb64_fh, int32_t passed) {
-    static Unicode utf32;
+    static Unicode::Transcoder utf32;
     libqb_mutex_guard lock(fontManager.m);
 
     if (is_error_pending() || !text->len)
@@ -964,21 +973,23 @@ int32_t func__UPrintWidth(const qbs *text, int32_t utf_encoding, int32_t qb64_fh
         break;
 
     case 16: // UTF-16: conversion required
-        codepoints = utf32.ConvertUTF16(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF16(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     case 8: // UTF-8: conversion required
-        codepoints = utf32.ConvertUTF8(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF8(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     default: // ASCII: conversion required
-        codepoints = utf32.ConvertCP437(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        utf32.DecodeCP437(std::span<const uint8_t>(text->chr, text->len));
+        str32 = utf32.Codepoints().data();
+        codepoints = utf32.Codepoints().size();
     }
 
     if (qb64_fh < 32)
@@ -1036,7 +1047,7 @@ int32_t func__ULineSpacing(int32_t qb64_fh, int32_t passed) {
 /// @param passed Optional arguments flag
 void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_t max_width, int32_t utf_encoding, int32_t qb64_fh, int32_t dst_img,
                        int32_t passed) {
-    static Unicode utf32;
+    static Unicode::Transcoder utf32;
     libqb_mutex_guard lock(fontManager.m);
 
     if (is_error_pending() || !text->len)
@@ -1103,23 +1114,25 @@ void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_
 
     case 16: // UTF-16: conversion required
         // image_log_trace("UTF-16 string. Converting to UTF32");
-        codepoints = utf32.ConvertUTF16(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF16(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     case 8: // UTF-8: conversion required
         // image_log_trace("UTF-8 string. Converting to UTF32");
-        codepoints = utf32.ConvertUTF8(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF8(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     default: // ASCII: conversion required
         // image_log_trace("ASCII string. Converting to UTF32");
-        codepoints = utf32.ConvertCP437(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        utf32.DecodeCP437(std::span<const uint8_t>(text->chr, text->len));
+        str32 = utf32.Codepoints().data();
+        codepoints = utf32.Codepoints().size();
     }
 
     if (!codepoints) {
@@ -1180,8 +1193,13 @@ void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_
 
         for (size_t i = 0; i < codepoints; i++) {
             auto cp = str32[i];
-            if (cp > 255)
-                cp = 32; // our built-in fonts only has ASCII glyphs
+
+            if (cp > 127) {
+                if (auto glyph = Unicode::CodePage437::FromDefaultCodepoint(cp))
+                    cp = *glyph;
+                else
+                    cp = '?';
+            }
 
             if (max_width && pen.x + 8 > start_x + max_width)
                 break;
@@ -1378,7 +1396,7 @@ void sub__UPrintString(int32_t start_x, int32_t start_y, const qbs *text, int32_
 /// @param passed Optional arguments flag
 /// @return Total codepoints in `text`
 int32_t func__UCharPos(const qbs *text, void *arr, int32_t utf_encoding, int32_t qb64_fh, int32_t passed) {
-    static Unicode utf32;
+    static Unicode::Transcoder utf32;
     libqb_mutex_guard lock(fontManager.m);
 
     if (is_error_pending() || !text->len)
@@ -1422,21 +1440,23 @@ int32_t func__UCharPos(const qbs *text, void *arr, int32_t utf_encoding, int32_t
         break;
 
     case 16: // UTF-16: conversion required
-        codepoints = utf32.ConvertUTF16(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF16(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     case 8: // UTF-8: conversion required
-        codepoints = utf32.ConvertUTF8(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        if (utf32.DecodeUTF8(std::span<const uint8_t>(text->chr, text->len))) {
+            str32 = utf32.Codepoints().data();
+            codepoints = utf32.Codepoints().size();
+        }
         break;
 
     default: // ASCII: conversion required
-        codepoints = utf32.ConvertCP437(text->chr, text->len);
-        if (codepoints)
-            str32 = utf32.GetString().data();
+        utf32.DecodeCP437(std::span<const uint8_t>(text->chr, text->len));
+        str32 = utf32.Codepoints().data();
+        codepoints = utf32.Codepoints().size();
     }
 
     // Simply return the codepoint count if we do not have any array

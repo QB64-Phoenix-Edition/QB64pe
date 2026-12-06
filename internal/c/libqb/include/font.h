@@ -19,9 +19,6 @@
 // Font render options
 #define FONT_RENDER_MONOCHROME 1
 
-/// @brief CP437 to UTF-16 LUT
-extern uint16_t codepage437_to_unicode16[];
-
 uint8_t *FontLoadFileToMemory(const char *file_path_name, int32_t *out_bytes);
 int32_t FontLoad(const uint8_t *content_original, int32_t content_bytes, int32_t default_pixel_height, int32_t which_font, int32_t &options);
 void FontFree(int32_t fh);
