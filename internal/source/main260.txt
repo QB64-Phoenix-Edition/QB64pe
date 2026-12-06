@@ -1,114 +1,168 @@
-#line 293 "utilities/s-buffer/simplebuffer.bm"
-qbs* FUNC_READBUFRAWDATA(int32*_FUNC_READBUFRAWDATA_LONG_HANDLE,int32*_FUNC_READBUFRAWDATA_LONG_SIZE){
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
+int8 FUNC_INIARRAYSORT(ptrszint*_FUNC_INIARRAYSORT_ARRAY_STRING_ARR){
+#line 973 "utilities/ini-manager/ini.bm"
 qbs *tqbs;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 ptrszint tmp_long;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 int32 tmp_fileno;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 #include "data260.txt"
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 mem_lock *sf_mem_lock;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 new_mem_lock();
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 sf_mem_lock=mem_lock_tmp;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 sf_mem_lock->type=3;
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 libqb_check_stack();
-#line 293 "utilities/s-buffer/simplebuffer.bm"
+#line 973 "utilities/ini-manager/ini.bm"
 if (is_error_pending()) goto exit_subfunc;
-#line 295 "utilities/s-buffer/simplebuffer.bm"
+#line 974 "utilities/ini-manager/ini.bm"
 do{
-#line 295 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,295,"simplebuffer.bm");}while(r);
-#line 297 "utilities/s-buffer/simplebuffer.bm"
+#line 974 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,974,"ini.bm");}while(r);
+#line 976 "utilities/ini-manager/ini.bm"
 S_260_2:;
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-if ((~(FUNC_CHECKHANDLE(_FUNC_READBUFRAWDATA_LONG_HANDLE)))||is_error_pending()){
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-if(qbevent){evnt(30083,297,"simplebuffer.bm");if(r)goto S_260_2;}
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-error( 258 );
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,297,"simplebuffer.bm");}while(r);
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-close_program=1;
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-end();
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,297,"simplebuffer.bm");}while(r);
-#line 297 "utilities/s-buffer/simplebuffer.bm"
-}
-#line 298 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 298 "utilities/s-buffer/simplebuffer.bm"
-*_FUNC_READBUFRAWDATA_LONG_BUF=*_FUNC_READBUFRAWDATA_LONG_HANDLE* 2ll ;
-#line 298 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,298,"simplebuffer.bm");}while(r);
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-*_FUNC_READBUFRAWDATA_LONG_CUR=FUNC_GETBUFPOS(_FUNC_READBUFRAWDATA_LONG_HANDLE);
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,300,"simplebuffer.bm");}while(r);
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-*_FUNC_READBUFRAWDATA_LONG_EOB=FUNC_GETBUFLEN(_FUNC_READBUFRAWDATA_LONG_HANDLE)+ 1 ;
-#line 300 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,300,"simplebuffer.bm");}while(r);
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-S_260_9:;
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-if ((-(*_FUNC_READBUFRAWDATA_LONG_SIZE>(*_FUNC_READBUFRAWDATA_LONG_EOB-*_FUNC_READBUFRAWDATA_LONG_CUR)))||is_error_pending()){
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-if(qbevent){evnt(30083,301,"simplebuffer.bm");if(r)goto S_260_9;}
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-*_FUNC_READBUFRAWDATA_LONG_SIZE=*_FUNC_READBUFRAWDATA_LONG_EOB-*_FUNC_READBUFRAWDATA_LONG_CUR;
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,301,"simplebuffer.bm");}while(r);
-#line 301 "utilities/s-buffer/simplebuffer.bm"
-}
-#line 303 "utilities/s-buffer/simplebuffer.bm"
-do{
-#line 303 "utilities/s-buffer/simplebuffer.bm"
-qbs_set(_FUNC_READBUFRAWDATA_STRING_READBUFRAWDATA,func_mid((((qbs**)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_READBUFRAWDATA_LONG_BUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])]),*_FUNC_READBUFRAWDATA_LONG_CUR,*_FUNC_READBUFRAWDATA_LONG_SIZE,0|1));
-#line 303 "utilities/s-buffer/simplebuffer.bm"
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_value260_2=func_lbound(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR,1,1)+ 1 ;
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_finalvalue260_2=func_ubound(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR,1,1);
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_step260_2= 1 ;
+#line 976 "utilities/ini-manager/ini.bm"
+if (fornext_step260_2<0) fornext_step_negative260_2=1; else fornext_step_negative260_2=0;
+#line 976 "utilities/ini-manager/ini.bm"
+if (is_error_pending()) goto fornext_error260_2;
+#line 976 "utilities/ini-manager/ini.bm"
+goto fornext_entrylabel260_2;
+#line 976 "utilities/ini-manager/ini.bm"
+while(1){
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_value260_2=fornext_step260_2+(*_FUNC_INIARRAYSORT_LONG_I);
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_entrylabel260_2:
+#line 976 "utilities/ini-manager/ini.bm"
+*_FUNC_INIARRAYSORT_LONG_I=fornext_value260_2;
+#line 976 "utilities/ini-manager/ini.bm"
 qbs_cleanup(qbs_tmp_base,0);
-#line 303 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,303,"simplebuffer.bm");}while(r);
-#line 304 "utilities/s-buffer/simplebuffer.bm"
+#line 976 "utilities/ini-manager/ini.bm"
+if (fornext_step_negative260_2){
+#line 976 "utilities/ini-manager/ini.bm"
+if (fornext_value260_2<fornext_finalvalue260_2) break;
+#line 976 "utilities/ini-manager/ini.bm"
+}else{
+#line 976 "utilities/ini-manager/ini.bm"
+if (fornext_value260_2>fornext_finalvalue260_2) break;
+#line 976 "utilities/ini-manager/ini.bm"
+}
+#line 976 "utilities/ini-manager/ini.bm"
+fornext_error260_2:;
+#line 976 "utilities/ini-manager/ini.bm"
+if(qbevent){evnt(30470,976,"ini.bm");if(r)goto S_260_2;}
+#line 977 "utilities/ini-manager/ini.bm"
 do{
-#line 304 "utilities/s-buffer/simplebuffer.bm"
-sub_mid((((qbs**)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_READBUFRAWDATA_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])]), 1 , 4 ,l2string(*_FUNC_READBUFRAWDATA_LONG_CUR+*_FUNC_READBUFRAWDATA_LONG_SIZE),1);
-#line 304 "utilities/s-buffer/simplebuffer.bm"
-if(!qbevent)break;evnt(30083,304,"simplebuffer.bm");}while(r);
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 977 "utilities/ini-manager/ini.bm"
+qbs_set(_FUNC_INIARRAYSORT_STRING_X,(((qbs**)(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[0]))[array_check((*_FUNC_INIARRAYSORT_LONG_I)-_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[4],_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[5])]));
+#line 977 "utilities/ini-manager/ini.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 977 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,977,"ini.bm");}while(r);
+#line 978 "utilities/ini-manager/ini.bm"
+do{
+#line 978 "utilities/ini-manager/ini.bm"
+*_FUNC_INIARRAYSORT_LONG_J=*_FUNC_INIARRAYSORT_LONG_I- 1 ;
+#line 978 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,978,"ini.bm");}while(r);
+#line 979 "utilities/ini-manager/ini.bm"
+S_260_5:;
+#line 979 "utilities/ini-manager/ini.bm"
+while((qbs_cleanup(qbs_tmp_base,-(*_FUNC_INIARRAYSORT_LONG_J>=func_lbound(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR,1,1))))||is_error_pending()){
+#line 979 "utilities/ini-manager/ini.bm"
+if(qbevent){evnt(30470,979,"ini.bm");if(r)goto S_260_5;}
+#line 980 "utilities/ini-manager/ini.bm"
+S_260_6:;
+#line 980 "utilities/ini-manager/ini.bm"
+if ((qbs_cleanup(qbs_tmp_base,qbs_lessorequal((((qbs**)(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[0]))[array_check((*_FUNC_INIARRAYSORT_LONG_J)-_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[4],_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[5])]),_FUNC_INIARRAYSORT_STRING_X)))||is_error_pending()){
+#line 980 "utilities/ini-manager/ini.bm"
+if(qbevent){evnt(30470,980,"ini.bm");if(r)goto S_260_6;}
+#line 980 "utilities/ini-manager/ini.bm"
+do{
+#line 980 "utilities/ini-manager/ini.bm"
+goto ww_exit_260_3;
+#line 980 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,980,"ini.bm");}while(r);
+#line 980 "utilities/ini-manager/ini.bm"
+}
+#line 981 "utilities/ini-manager/ini.bm"
+do{
+#line 981 "utilities/ini-manager/ini.bm"
+*_FUNC_INIARRAYSORT_LONG_MOVES=*_FUNC_INIARRAYSORT_LONG_MOVES+ 1 ;
+#line 981 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,981,"ini.bm");}while(r);
+#line 982 "utilities/ini-manager/ini.bm"
+do{
+#line 982 "utilities/ini-manager/ini.bm"
+tmp_long=array_check((*_FUNC_INIARRAYSORT_LONG_J+ 1 )-_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[4],_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[5]);
+#line 982 "utilities/ini-manager/ini.bm"
+if (!is_error_pending()) qbs_set( ((qbs**)(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[0]))[tmp_long],(((qbs**)(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[0]))[array_check((*_FUNC_INIARRAYSORT_LONG_J)-_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[4],_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[5])]));
+#line 982 "utilities/ini-manager/ini.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 982 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,982,"ini.bm");}while(r);
+#line 983 "utilities/ini-manager/ini.bm"
+do{
+#line 983 "utilities/ini-manager/ini.bm"
+*_FUNC_INIARRAYSORT_LONG_J=*_FUNC_INIARRAYSORT_LONG_J- 1 ;
+#line 983 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,983,"ini.bm");}while(r);
+#line 984 "utilities/ini-manager/ini.bm"
+ww_continue_260_3:;
+#line 984 "utilities/ini-manager/ini.bm"
+}
+#line 984 "utilities/ini-manager/ini.bm"
+ww_exit_260_3:;
+#line 985 "utilities/ini-manager/ini.bm"
+do{
+#line 985 "utilities/ini-manager/ini.bm"
+tmp_long=array_check((*_FUNC_INIARRAYSORT_LONG_J+ 1 )-_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[4],_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[5]);
+#line 985 "utilities/ini-manager/ini.bm"
+if (!is_error_pending()) qbs_set( ((qbs**)(_FUNC_INIARRAYSORT_ARRAY_STRING_ARR[0]))[tmp_long],_FUNC_INIARRAYSORT_STRING_X);
+#line 985 "utilities/ini-manager/ini.bm"
+qbs_cleanup(qbs_tmp_base,0);
+#line 985 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,985,"ini.bm");}while(r);
+#line 986 "utilities/ini-manager/ini.bm"
+fornext_continue_260_1:;
+#line 986 "utilities/ini-manager/ini.bm"
+}
+#line 986 "utilities/ini-manager/ini.bm"
+fornext_exit_260_1:;
+#line 989 "utilities/ini-manager/ini.bm"
+do{
+#line 989 "utilities/ini-manager/ini.bm"
+*_FUNC_INIARRAYSORT_BYTE_INIARRAYSORT=-(*_FUNC_INIARRAYSORT_LONG_MOVES> 0 );
+#line 989 "utilities/ini-manager/ini.bm"
+if(!qbevent)break;evnt(30470,989,"ini.bm");}while(r);
+#line 990 "utilities/ini-manager/ini.bm"
 exit_subfunc:;
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 990 "utilities/ini-manager/ini.bm"
 free_mem_lock(sf_mem_lock);
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 990 "utilities/ini-manager/ini.bm"
 #include "free260.txt"
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 990 "utilities/ini-manager/ini.bm"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 990 "utilities/ini-manager/ini.bm"
 cmem_sp=tmp_cmem_sp;
-#line 305 "utilities/s-buffer/simplebuffer.bm"
-qbs_maketmp(_FUNC_READBUFRAWDATA_STRING_READBUFRAWDATA);return _FUNC_READBUFRAWDATA_STRING_READBUFRAWDATA;
-#line 305 "utilities/s-buffer/simplebuffer.bm"
+#line 990 "utilities/ini-manager/ini.bm"
+return *_FUNC_INIARRAYSORT_BYTE_INIARRAYSORT;
+#line 990 "utilities/ini-manager/ini.bm"
 }

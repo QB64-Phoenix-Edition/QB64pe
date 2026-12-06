@@ -1,196 +1,48 @@
-#line 593 "utilities/elements.bas"
-qbs* FUNC_ESCAPESTRING(qbs*_FUNC_ESCAPESTRING_STRING_S){
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
+void SUB_REMOVEELEMENT(qbs*_SUB_REMOVEELEMENT_STRING_A,int32*_SUB_REMOVEELEMENT_LONG_I){
+#line 212 "utilities/elements.bas"
 qbs *tqbs;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 ptrszint tmp_long;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 int32 tmp_fileno;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 #include "data205.txt"
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 mem_lock *sf_mem_lock;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 new_mem_lock();
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 sf_mem_lock->type=3;
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 libqb_check_stack();
-#line 593 "utilities/elements.bas"
+#line 212 "utilities/elements.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 594 "utilities/elements.bas"
+#line 213 "utilities/elements.bas"
 do{
-#line 594 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,594,"elements.bas");}while(r);
-#line 596 "utilities/elements.bas"
-do{
-#line 596 "utilities/elements.bas"
-*_FUNC_ESCAPESTRING_LONG_P1= 1 ;
-#line 596 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,596,"elements.bas");}while(r);
-#line 597 "utilities/elements.bas"
-S_205_3:;
-#line 597 "utilities/elements.bas"
-fornext_value205_3= 1 ;
-#line 597 "utilities/elements.bas"
-fornext_finalvalue205_3=_FUNC_ESCAPESTRING_STRING_S->len;
-#line 597 "utilities/elements.bas"
-fornext_step205_3= 1 ;
-#line 597 "utilities/elements.bas"
-if (fornext_step205_3<0) fornext_step_negative205_3=1; else fornext_step_negative205_3=0;
-#line 597 "utilities/elements.bas"
-if (is_error_pending()) goto fornext_error205_3;
-#line 597 "utilities/elements.bas"
-goto fornext_entrylabel205_3;
-#line 597 "utilities/elements.bas"
-while(1){
-#line 597 "utilities/elements.bas"
-fornext_value205_3=fornext_step205_3+(*_FUNC_ESCAPESTRING_LONG_I);
-#line 597 "utilities/elements.bas"
-fornext_entrylabel205_3:
-#line 597 "utilities/elements.bas"
-*_FUNC_ESCAPESTRING_LONG_I=fornext_value205_3;
-#line 597 "utilities/elements.bas"
+#line 213 "utilities/elements.bas"
+SUB_REMOVEELEMENTS(_SUB_REMOVEELEMENT_STRING_A,_SUB_REMOVEELEMENT_LONG_I,_SUB_REMOVEELEMENT_LONG_I,&(pass205_2= 0 ));
+#line 213 "utilities/elements.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 597 "utilities/elements.bas"
-if (fornext_step_negative205_3){
-#line 597 "utilities/elements.bas"
-if (fornext_value205_3<fornext_finalvalue205_3) break;
-#line 597 "utilities/elements.bas"
-}else{
-#line 597 "utilities/elements.bas"
-if (fornext_value205_3>fornext_finalvalue205_3) break;
-#line 597 "utilities/elements.bas"
-}
-#line 597 "utilities/elements.bas"
-fornext_error205_3:;
-#line 597 "utilities/elements.bas"
-if(qbevent){evnt(30080,597,"elements.bas");if(r)goto S_205_3;}
-#line 598 "utilities/elements.bas"
-do{
-#line 598 "utilities/elements.bas"
-*_FUNC_ESCAPESTRING_LONG_C2=qbs_asc(_FUNC_ESCAPESTRING_STRING_S,*_FUNC_ESCAPESTRING_LONG_I);
-#line 598 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 598 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,598,"elements.bas");}while(r);
-#line 600 "utilities/elements.bas"
-S_205_5:;
-#line 600 "utilities/elements.bas"
-if ((-(*_FUNC_ESCAPESTRING_LONG_C2== 92 ))||is_error_pending()){
-#line 600 "utilities/elements.bas"
-if(qbevent){evnt(30080,600,"elements.bas");if(r)goto S_205_5;}
-#line 601 "utilities/elements.bas"
-do{
-#line 601 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_ELE,qbs_add(qbs_add(_FUNC_ESCAPESTRING_STRING_ELE,func_mid(_FUNC_ESCAPESTRING_STRING_S,*_FUNC_ESCAPESTRING_LONG_P1,*_FUNC_ESCAPESTRING_LONG_I-*_FUNC_ESCAPESTRING_LONG_P1,0|1)),qbs_new_txt_len("\\\\",2)));
-#line 601 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 601 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,601,"elements.bas");}while(r);
-#line 602 "utilities/elements.bas"
-do{
-#line 602 "utilities/elements.bas"
-*_FUNC_ESCAPESTRING_LONG_P1=*_FUNC_ESCAPESTRING_LONG_I+ 1 ;
-#line 602 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,602,"elements.bas");}while(r);
-#line 603 "utilities/elements.bas"
-}
-#line 605 "utilities/elements.bas"
-S_205_9:;
-#line 605 "utilities/elements.bas"
-if (((-(*_FUNC_ESCAPESTRING_LONG_C2< 32 ))|(-(*_FUNC_ESCAPESTRING_LONG_C2== 34 ))|(-(*_FUNC_ESCAPESTRING_LONG_C2> 126 )))||is_error_pending()){
-#line 605 "utilities/elements.bas"
-if(qbevent){evnt(30080,605,"elements.bas");if(r)goto S_205_9;}
-#line 606 "utilities/elements.bas"
-do{
-#line 606 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_O,func_oct(*_FUNC_ESCAPESTRING_LONG_C2,32));
-#line 606 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 606 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,606,"elements.bas");}while(r);
-#line 607 "utilities/elements.bas"
-S_205_11:;
-#line 607 "utilities/elements.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(_FUNC_ESCAPESTRING_STRING_O->len< 3 )))||is_error_pending()){
-#line 607 "utilities/elements.bas"
-if(qbevent){evnt(30080,607,"elements.bas");if(r)goto S_205_11;}
-#line 608 "utilities/elements.bas"
-do{
-#line 608 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_O,qbs_add(qbs_new_txt_len("0",1),_FUNC_ESCAPESTRING_STRING_O));
-#line 608 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 608 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,608,"elements.bas");}while(r);
-#line 609 "utilities/elements.bas"
-S_205_13:;
-#line 609 "utilities/elements.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(_FUNC_ESCAPESTRING_STRING_O->len< 3 )))||is_error_pending()){
-#line 609 "utilities/elements.bas"
-if(qbevent){evnt(30080,609,"elements.bas");if(r)goto S_205_13;}
-#line 609 "utilities/elements.bas"
-do{
-#line 609 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_O,qbs_add(qbs_new_txt_len("0",1),_FUNC_ESCAPESTRING_STRING_O));
-#line 609 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 609 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,609,"elements.bas");}while(r);
-#line 609 "utilities/elements.bas"
-}
-#line 610 "utilities/elements.bas"
-}
-#line 611 "utilities/elements.bas"
-do{
-#line 611 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_ELE,qbs_add(qbs_add(qbs_add(_FUNC_ESCAPESTRING_STRING_ELE,func_mid(_FUNC_ESCAPESTRING_STRING_S,*_FUNC_ESCAPESTRING_LONG_P1,*_FUNC_ESCAPESTRING_LONG_I-*_FUNC_ESCAPESTRING_LONG_P1,0|1)),qbs_new_txt_len("\\",1)),_FUNC_ESCAPESTRING_STRING_O));
-#line 611 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 611 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,611,"elements.bas");}while(r);
-#line 613 "utilities/elements.bas"
-do{
-#line 613 "utilities/elements.bas"
-*_FUNC_ESCAPESTRING_LONG_P1=*_FUNC_ESCAPESTRING_LONG_I+ 1 ;
-#line 613 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,613,"elements.bas");}while(r);
-#line 614 "utilities/elements.bas"
-}
-#line 615 "utilities/elements.bas"
-fornext_continue_205_2:;
-#line 615 "utilities/elements.bas"
-}
-#line 615 "utilities/elements.bas"
-fornext_exit_205_2:;
-#line 617 "utilities/elements.bas"
-do{
-#line 617 "utilities/elements.bas"
-qbs_set(_FUNC_ESCAPESTRING_STRING_ESCAPESTRING,qbs_add(_FUNC_ESCAPESTRING_STRING_ELE,func_mid(_FUNC_ESCAPESTRING_STRING_S,*_FUNC_ESCAPESTRING_LONG_P1,NULL,0)));
-#line 617 "utilities/elements.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 617 "utilities/elements.bas"
-if(!qbevent)break;evnt(30080,617,"elements.bas");}while(r);
-#line 618 "utilities/elements.bas"
+#line 213 "utilities/elements.bas"
+if(!qbevent)break;evnt(30468,213,"elements.bas");}while(r);
+#line 214 "utilities/elements.bas"
 exit_subfunc:;
-#line 618 "utilities/elements.bas"
+#line 214 "utilities/elements.bas"
 free_mem_lock(sf_mem_lock);
-#line 618 "utilities/elements.bas"
+#line 214 "utilities/elements.bas"
 #include "free205.txt"
-#line 618 "utilities/elements.bas"
+#line 214 "utilities/elements.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 618 "utilities/elements.bas"
+#line 214 "utilities/elements.bas"
 cmem_sp=tmp_cmem_sp;
-#line 618 "utilities/elements.bas"
-qbs_maketmp(_FUNC_ESCAPESTRING_STRING_ESCAPESTRING);return _FUNC_ESCAPESTRING_STRING_ESCAPESTRING;
-#line 618 "utilities/elements.bas"
+#line 214 "utilities/elements.bas"
 }

@@ -1,626 +1,202 @@
-#line 11393 "ide/ide_methods.bas"
-void SUB_IDEDELLINE(int32*_SUB_IDEDELLINE_LONG_I){
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
+qbs* FUNC_EXPANDARRAY(qbs*_FUNC_EXPANDARRAY_STRING___INDEXES,qbs*_FUNC_EXPANDARRAY_STRING___PATH){
+#line 10561 "ide/ide_methods.bas"
 qbs *tqbs;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 ptrszint tmp_long;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 int32 tmp_fileno;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 #include "data472.txt"
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 mem_lock *sf_mem_lock;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 new_mem_lock();
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 sf_mem_lock->type=3;
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 libqb_check_stack();
-#line 11393 "ide/ide_methods.bas"
+#line 10561 "ide/ide_methods.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 11395 "ide/ide_methods.bas"
-S_472_1:;
-#line 11395 "ide/ide_methods.bas"
-fornext_value472_2= 1 ;
-#line 11395 "ide/ide_methods.bas"
-fornext_finalvalue472_2=*__LONG_IDEBMKN;
-#line 11395 "ide/ide_methods.bas"
-fornext_step472_2= 1 ;
-#line 11395 "ide/ide_methods.bas"
-if (fornext_step472_2<0) fornext_step_negative472_2=1; else fornext_step_negative472_2=0;
-#line 11395 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error472_2;
-#line 11395 "ide/ide_methods.bas"
-goto fornext_entrylabel472_2;
-#line 11395 "ide/ide_methods.bas"
-while(1){
-#line 11395 "ide/ide_methods.bas"
-fornext_value472_2=fornext_step472_2+(*_SUB_IDEDELLINE_LONG_B);
-#line 11395 "ide/ide_methods.bas"
-fornext_entrylabel472_2:
-#line 11395 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_B=fornext_value472_2;
-#line 11395 "ide/ide_methods.bas"
-if (fornext_step_negative472_2){
-#line 11395 "ide/ide_methods.bas"
-if (fornext_value472_2<fornext_finalvalue472_2) break;
-#line 11395 "ide/ide_methods.bas"
-}else{
-#line 11395 "ide/ide_methods.bas"
-if (fornext_value472_2>fornext_finalvalue472_2) break;
-#line 11395 "ide/ide_methods.bas"
-}
-#line 11395 "ide/ide_methods.bas"
-fornext_error472_2:;
-#line 11395 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11395,"ide_methods.bas");if(r)goto S_472_1;}
-#line 11396 "ide/ide_methods.bas"
+#line 10562 "ide/ide_methods.bas"
+do{
+#line 10562 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10562,"ide_methods.bas");}while(r);
+#line 10564 "ide/ide_methods.bas"
 S_472_2:;
-#line 11396 "ide/ide_methods.bas"
-if ((-(*(int32*)(((char*)__ARRAY_UDT_IDEBMK[0])+(((array_check((*_SUB_IDEDELLINE_LONG_B)-__ARRAY_UDT_IDEBMK[4],__ARRAY_UDT_IDEBMK[5]))*16+0)))>=*_SUB_IDEDELLINE_LONG_I))||is_error_pending()){
-#line 11396 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11396,"ide_methods.bas");if(r)goto S_472_2;}
-#line 11397 "ide/ide_methods.bas"
+#line 10564 "ide/ide_methods.bas"
+if ((-(*_FUNC_EXPANDARRAY_LONG_THISLEVEL== 0 ))||is_error_pending()){
+#line 10564 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,10564,"ide_methods.bas");if(r)goto S_472_2;}
+#line 10565 "ide/ide_methods.bas"
 do{
-#line 11397 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_Y=*(int32*)(((char*)__ARRAY_UDT_IDEBMK[0])+(((array_check((*_SUB_IDEDELLINE_LONG_B)-__ARRAY_UDT_IDEBMK[4],__ARRAY_UDT_IDEBMK[5]))*16+0)))- 1 ;
-#line 11397 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11397,"ide_methods.bas");}while(r);
-#line 11397 "ide/ide_methods.bas"
-S_472_4:;
-#line 11397 "ide/ide_methods.bas"
-if ((-(*_SUB_IDEDELLINE_LONG_Y== 0 ))||is_error_pending()){
-#line 11397 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11397,"ide_methods.bas");if(r)goto S_472_4;}
-#line 11397 "ide/ide_methods.bas"
+#line 10565 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_RETURNVALUE,qbs_new_txt_len("",0));
+#line 10565 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10565 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10565,"ide_methods.bas");}while(r);
+#line 10566 "ide/ide_methods.bas"
+}
+#line 10568 "ide/ide_methods.bas"
 do{
-#line 11397 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_Y= 1 ;
-#line 11397 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11397,"ide_methods.bas");}while(r);
-#line 11397 "ide/ide_methods.bas"
-}
-#line 11398 "ide/ide_methods.bas"
+#line 10568 "ide/ide_methods.bas"
+*_FUNC_EXPANDARRAY_LONG_THISLEVEL=*_FUNC_EXPANDARRAY_LONG_THISLEVEL+ 1 ;
+#line 10568 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10568,"ide_methods.bas");}while(r);
+#line 10570 "ide/ide_methods.bas"
 do{
-#line 11398 "ide/ide_methods.bas"
-*(int32*)(((char*)__ARRAY_UDT_IDEBMK[0])+(((array_check((*_SUB_IDEDELLINE_LONG_B)-__ARRAY_UDT_IDEBMK[4],__ARRAY_UDT_IDEBMK[5]))*16+0)))=*_SUB_IDEDELLINE_LONG_Y;
-#line 11398 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11398,"ide_methods.bas");}while(r);
-#line 11399 "ide/ide_methods.bas"
-}
-#line 11400 "ide/ide_methods.bas"
-fornext_continue_472_1:;
-#line 11400 "ide/ide_methods.bas"
-}
-#line 11400 "ide/ide_methods.bas"
-fornext_exit_472_1:;
-#line 11402 "ide/ide_methods.bas"
+#line 10570 "ide/ide_methods.bas"
+*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES=string2l(qbs_left(_FUNC_EXPANDARRAY_STRING___INDEXES, 4 ));
+#line 10570 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10570 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10570,"ide_methods.bas");}while(r);
+#line 10571 "ide/ide_methods.bas"
+do{
+#line 10571 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_INDEXES,func_mid(_FUNC_EXPANDARRAY_STRING___INDEXES, 5 ,*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES,0|1));
+#line 10571 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10571 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10571,"ide_methods.bas");}while(r);
+#line 10572 "ide/ide_methods.bas"
+do{
+#line 10572 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_REMAININGINDEXES,func_mid(_FUNC_EXPANDARRAY_STRING___INDEXES, 5 +*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES,NULL,0));
+#line 10572 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10572 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10572,"ide_methods.bas");}while(r);
+#line 10573 "ide/ide_methods.bas"
+do{
+#line 10573 "ide/ide_methods.bas"
+*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES=qb_safe_idiv(*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES, 4 );
+#line 10573 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10573,"ide_methods.bas");}while(r);
+#line 10575 "ide/ide_methods.bas"
 S_472_10:;
-#line 11402 "ide/ide_methods.bas"
-if ((FUNC_GETRCSTATEVAR((void*)( ((char*)(__UDT_VWATCHON)) + ((0+0)) )))||is_error_pending()){
-#line 11402 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11402,"ide_methods.bas");if(r)goto S_472_10;}
-#line 11403 "ide/ide_methods.bas"
-S_472_11:;
-#line 11403 "ide/ide_methods.bas"
-if (((-(*__LONG_IDEN>func_ubound(__ARRAY_BYTE_IDEBREAKPOINTS,1,1)))|(-(*__LONG_IDEN>func_ubound(__ARRAY_BYTE_IDESKIPLINES,1,1))))||is_error_pending()){
-#line 11403 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11403,"ide_methods.bas");if(r)goto S_472_11;}
-#line 11404 "ide/ide_methods.bas"
-do{
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&2){
-error(10);
-}else{
-static int64 alloc_new_desc[8];
-static uint64 alloc_req_elems;
-static uint64 alloc_req_bytes;
-static uint64 alloc_dim_value;
-static uint64 alloc_bytes_per_element;
-((mem_lock*)((ptrszint*)__ARRAY_BYTE_IDEBREAKPOINTS)[8])->id=(++mem_lock_id);
-static ptrszint preserve_old_ptr;
-static ptrszint preserve_old_flags;
-static uint64 preserve_old_total;
-static uint64 preserve_new_total;
-static uint64 preserve_copy_count;
-static ptrszint preserve_new_ptr;
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&1){
-preserve_old_ptr=__ARRAY_BYTE_IDEBREAKPOINTS[0];
-preserve_old_flags=__ARRAY_BYTE_IDEBREAKPOINTS[2];
-preserve_old_total=__ARRAY_BYTE_IDEBREAKPOINTS[5];
-}else{
-preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
-}
-alloc_new_desc[4]= 0 ;
-alloc_new_desc[5]=(*__LONG_IDEN)-alloc_new_desc[4]+1;
-if (alloc_new_desc[5]<=0) error(5);
-alloc_new_desc[6]=1;
-alloc_req_elems=1;
-alloc_bytes_per_element=(uint64)(1);
-if (!alloc_bytes_per_element) error(257);
-if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
-if (alloc_new_desc[5]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
-if (alloc_new_desc[6]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
-alloc_dim_value=(uint64)alloc_new_desc[5];
-if (alloc_dim_value){
-if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
-alloc_req_elems*=alloc_dim_value;
-}
-if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
-alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
-if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
-if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
-preserve_new_total=alloc_req_elems;
-preserve_copy_count=preserve_old_total;
-if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&4){
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!preserve_new_ptr) error(257);
-memset((void*)(preserve_new_ptr),0,(size_t)alloc_req_bytes);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!__ARRAY_BYTE_IDEBREAKPOINTS[0]) error(257);
-memset((void*)(__ARRAY_BYTE_IDEBREAKPOINTS[0]),0,(size_t)alloc_req_bytes);
-}
-}else{
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!preserve_new_ptr) error(257);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!__ARRAY_BYTE_IDEBREAKPOINTS[0]) error(257);
-}
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[2]|=1;
-__ARRAY_BYTE_IDEBREAKPOINTS[4]=alloc_new_desc[4];
-__ARRAY_BYTE_IDEBREAKPOINTS[5]=alloc_new_desc[5];
-__ARRAY_BYTE_IDEBREAKPOINTS[6]=alloc_new_desc[6];
-__ARRAY_BYTE_IDEBREAKPOINTS[7]=alloc_new_desc[7];
-}
-#line 11404 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11404,"ide_methods.bas");}while(r);
-#line 11405 "ide/ide_methods.bas"
-do{
-if (__ARRAY_BYTE_IDESKIPLINES[2]&2){
-error(10);
-}else{
-static int64 alloc_new_desc[8];
-static uint64 alloc_req_elems;
-static uint64 alloc_req_bytes;
-static uint64 alloc_dim_value;
-static uint64 alloc_bytes_per_element;
-((mem_lock*)((ptrszint*)__ARRAY_BYTE_IDESKIPLINES)[8])->id=(++mem_lock_id);
-static ptrszint preserve_old_ptr;
-static ptrszint preserve_old_flags;
-static uint64 preserve_old_total;
-static uint64 preserve_new_total;
-static uint64 preserve_copy_count;
-static ptrszint preserve_new_ptr;
-if (__ARRAY_BYTE_IDESKIPLINES[2]&1){
-preserve_old_ptr=__ARRAY_BYTE_IDESKIPLINES[0];
-preserve_old_flags=__ARRAY_BYTE_IDESKIPLINES[2];
-preserve_old_total=__ARRAY_BYTE_IDESKIPLINES[5];
-}else{
-preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
-}
-alloc_new_desc[4]= 0 ;
-alloc_new_desc[5]=(*__LONG_IDEN)-alloc_new_desc[4]+1;
-if (alloc_new_desc[5]<=0) error(5);
-alloc_new_desc[6]=1;
-alloc_req_elems=1;
-alloc_bytes_per_element=(uint64)(1);
-if (!alloc_bytes_per_element) error(257);
-if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
-if (alloc_new_desc[5]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
-if (alloc_new_desc[6]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
-alloc_dim_value=(uint64)alloc_new_desc[5];
-if (alloc_dim_value){
-if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
-alloc_req_elems*=alloc_dim_value;
-}
-if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
-alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
-if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
-if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
-preserve_new_total=alloc_req_elems;
-preserve_copy_count=preserve_old_total;
-if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
-if (__ARRAY_BYTE_IDESKIPLINES[2]&4){
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!preserve_new_ptr) error(257);
-memset((void*)(preserve_new_ptr),0,(size_t)alloc_req_bytes);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDESKIPLINES[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDESKIPLINES[0]=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!__ARRAY_BYTE_IDESKIPLINES[0]) error(257);
-memset((void*)(__ARRAY_BYTE_IDESKIPLINES[0]),0,(size_t)alloc_req_bytes);
-}
-}else{
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!preserve_new_ptr) error(257);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDESKIPLINES[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDESKIPLINES[0]=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!__ARRAY_BYTE_IDESKIPLINES[0]) error(257);
-}
-}
-__ARRAY_BYTE_IDESKIPLINES[2]|=1;
-__ARRAY_BYTE_IDESKIPLINES[4]=alloc_new_desc[4];
-__ARRAY_BYTE_IDESKIPLINES[5]=alloc_new_desc[5];
-__ARRAY_BYTE_IDESKIPLINES[6]=alloc_new_desc[6];
-__ARRAY_BYTE_IDESKIPLINES[7]=alloc_new_desc[7];
-}
-#line 11405 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11405,"ide_methods.bas");}while(r);
-#line 11406 "ide/ide_methods.bas"
-}
-#line 11408 "ide/ide_methods.bas"
-S_472_15:;
-#line 11408 "ide/ide_methods.bas"
-fornext_value472_4=*_SUB_IDEDELLINE_LONG_I;
-#line 11408 "ide/ide_methods.bas"
-fornext_finalvalue472_4=*__LONG_IDEN- 1 ;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
+fornext_value472_4= 1 ;
+#line 10575 "ide/ide_methods.bas"
+fornext_finalvalue472_4=*_FUNC_EXPANDARRAY_LONG_TOTALINDEXES;
+#line 10575 "ide/ide_methods.bas"
 fornext_step472_4= 1 ;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if (fornext_step472_4<0) fornext_step_negative472_4=1; else fornext_step_negative472_4=0;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if (is_error_pending()) goto fornext_error472_4;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 goto fornext_entrylabel472_4;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 while(1){
-#line 11408 "ide/ide_methods.bas"
-fornext_value472_4=fornext_step472_4+(*_SUB_IDEDELLINE_LONG_B);
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
+fornext_value472_4=fornext_step472_4+(*_FUNC_EXPANDARRAY_LONG_I);
+#line 10575 "ide/ide_methods.bas"
 fornext_entrylabel472_4:
-#line 11408 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_B=fornext_value472_4;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
+*_FUNC_EXPANDARRAY_LONG_I=fornext_value472_4;
+#line 10575 "ide/ide_methods.bas"
 if (fornext_step_negative472_4){
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if (fornext_value472_4<fornext_finalvalue472_4) break;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 }else{
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if (fornext_value472_4>fornext_finalvalue472_4) break;
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 }
-#line 11408 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 fornext_error472_4:;
-#line 11408 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11408,"ide_methods.bas");if(r)goto S_472_15;}
-#line 11409 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,10575,"ide_methods.bas");if(r)goto S_472_10;}
+#line 10576 "ide/ide_methods.bas"
 do{
-#line 11409 "ide/ide_methods.bas"
-swap_8(&((int8*)(__ARRAY_BYTE_IDEBREAKPOINTS[0]))[array_check((*_SUB_IDEDELLINE_LONG_B)-__ARRAY_BYTE_IDEBREAKPOINTS[4],__ARRAY_BYTE_IDEBREAKPOINTS[5])],&((int8*)(__ARRAY_BYTE_IDEBREAKPOINTS[0]))[array_check((*_SUB_IDEDELLINE_LONG_B+ 1 )-__ARRAY_BYTE_IDEBREAKPOINTS[4],__ARRAY_BYTE_IDEBREAKPOINTS[5])]);
-#line 11409 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11409,"ide_methods.bas");}while(r);
-#line 11410 "ide/ide_methods.bas"
+#line 10576 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_TEMP,qbs_add(_FUNC_EXPANDARRAY_STRING___PATH,func_mid(_FUNC_EXPANDARRAY_STRING_INDEXES,(*_FUNC_EXPANDARRAY_LONG_I* 4 )-( 3 ), 4 ,0|1)));
+#line 10576 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10576 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10576,"ide_methods.bas");}while(r);
+#line 10577 "ide/ide_methods.bas"
+S_472_12:;
+#line 10577 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,_FUNC_EXPANDARRAY_STRING_REMAININGINDEXES->len))||is_error_pending()){
+#line 10577 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,10577,"ide_methods.bas");if(r)goto S_472_12;}
+#line 10578 "ide/ide_methods.bas"
+do{
+#line 10578 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_TEMP,FUNC_EXPANDARRAY(_FUNC_EXPANDARRAY_STRING_REMAININGINDEXES,_FUNC_EXPANDARRAY_STRING_TEMP));
+#line 10578 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10578 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10578,"ide_methods.bas");}while(r);
+#line 10579 "ide/ide_methods.bas"
+}
+#line 10580 "ide/ide_methods.bas"
+S_472_15:;
+#line 10580 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,_FUNC_EXPANDARRAY_STRING_TEMP->len))||is_error_pending()){
+#line 10580 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,10580,"ide_methods.bas");if(r)goto S_472_15;}
+#line 10581 "ide/ide_methods.bas"
+do{
+#line 10581 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_RETURNVALUE,qbs_add(qbs_add(_FUNC_EXPANDARRAY_STRING_RETURNVALUE,l2string(_FUNC_EXPANDARRAY_STRING_TEMP->len)),_FUNC_EXPANDARRAY_STRING_TEMP));
+#line 10581 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 10581 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10581,"ide_methods.bas");}while(r);
+#line 10582 "ide/ide_methods.bas"
+}
+#line 10583 "ide/ide_methods.bas"
 fornext_continue_472_3:;
-#line 11410 "ide/ide_methods.bas"
+#line 10583 "ide/ide_methods.bas"
 }
-#line 11410 "ide/ide_methods.bas"
+#line 10583 "ide/ide_methods.bas"
 fornext_exit_472_3:;
-#line 11411 "ide/ide_methods.bas"
+#line 10585 "ide/ide_methods.bas"
 do{
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&2){
-error(10);
-}else{
-static int64 alloc_new_desc[8];
-static uint64 alloc_req_elems;
-static uint64 alloc_req_bytes;
-static uint64 alloc_dim_value;
-static uint64 alloc_bytes_per_element;
-((mem_lock*)((ptrszint*)__ARRAY_BYTE_IDEBREAKPOINTS)[8])->id=(++mem_lock_id);
-static ptrszint preserve_old_ptr;
-static ptrszint preserve_old_flags;
-static uint64 preserve_old_total;
-static uint64 preserve_new_total;
-static uint64 preserve_copy_count;
-static ptrszint preserve_new_ptr;
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&1){
-preserve_old_ptr=__ARRAY_BYTE_IDEBREAKPOINTS[0];
-preserve_old_flags=__ARRAY_BYTE_IDEBREAKPOINTS[2];
-preserve_old_total=__ARRAY_BYTE_IDEBREAKPOINTS[5];
-}else{
-preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
-}
-alloc_new_desc[4]= 0 ;
-alloc_new_desc[5]=(*__LONG_IDEN- 1 )-alloc_new_desc[4]+1;
-if (alloc_new_desc[5]<=0) error(5);
-alloc_new_desc[6]=1;
-alloc_req_elems=1;
-alloc_bytes_per_element=(uint64)(1);
-if (!alloc_bytes_per_element) error(257);
-if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
-if (alloc_new_desc[5]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
-if (alloc_new_desc[6]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
-alloc_dim_value=(uint64)alloc_new_desc[5];
-if (alloc_dim_value){
-if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
-alloc_req_elems*=alloc_dim_value;
-}
-if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
-alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
-if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
-if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
-preserve_new_total=alloc_req_elems;
-preserve_copy_count=preserve_old_total;
-if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
-if (__ARRAY_BYTE_IDEBREAKPOINTS[2]&4){
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!preserve_new_ptr) error(257);
-memset((void*)(preserve_new_ptr),0,(size_t)alloc_req_bytes);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!__ARRAY_BYTE_IDEBREAKPOINTS[0]) error(257);
-memset((void*)(__ARRAY_BYTE_IDEBREAKPOINTS[0]),0,(size_t)alloc_req_bytes);
-}
-}else{
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!preserve_new_ptr) error(257);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDEBREAKPOINTS[0]=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!__ARRAY_BYTE_IDEBREAKPOINTS[0]) error(257);
-}
-}
-__ARRAY_BYTE_IDEBREAKPOINTS[2]|=1;
-__ARRAY_BYTE_IDEBREAKPOINTS[4]=alloc_new_desc[4];
-__ARRAY_BYTE_IDEBREAKPOINTS[5]=alloc_new_desc[5];
-__ARRAY_BYTE_IDEBREAKPOINTS[6]=alloc_new_desc[6];
-__ARRAY_BYTE_IDEBREAKPOINTS[7]=alloc_new_desc[7];
-}
-#line 11411 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11411,"ide_methods.bas");}while(r);
-#line 11413 "ide/ide_methods.bas"
-S_472_19:;
-#line 11413 "ide/ide_methods.bas"
-fornext_value472_6=*_SUB_IDEDELLINE_LONG_I;
-#line 11413 "ide/ide_methods.bas"
-fornext_finalvalue472_6=*__LONG_IDEN- 1 ;
-#line 11413 "ide/ide_methods.bas"
-fornext_step472_6= 1 ;
-#line 11413 "ide/ide_methods.bas"
-if (fornext_step472_6<0) fornext_step_negative472_6=1; else fornext_step_negative472_6=0;
-#line 11413 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error472_6;
-#line 11413 "ide/ide_methods.bas"
-goto fornext_entrylabel472_6;
-#line 11413 "ide/ide_methods.bas"
-while(1){
-#line 11413 "ide/ide_methods.bas"
-fornext_value472_6=fornext_step472_6+(*_SUB_IDEDELLINE_LONG_B);
-#line 11413 "ide/ide_methods.bas"
-fornext_entrylabel472_6:
-#line 11413 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_B=fornext_value472_6;
-#line 11413 "ide/ide_methods.bas"
-if (fornext_step_negative472_6){
-#line 11413 "ide/ide_methods.bas"
-if (fornext_value472_6<fornext_finalvalue472_6) break;
-#line 11413 "ide/ide_methods.bas"
-}else{
-#line 11413 "ide/ide_methods.bas"
-if (fornext_value472_6>fornext_finalvalue472_6) break;
-#line 11413 "ide/ide_methods.bas"
-}
-#line 11413 "ide/ide_methods.bas"
-fornext_error472_6:;
-#line 11413 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11413,"ide_methods.bas");if(r)goto S_472_19;}
-#line 11414 "ide/ide_methods.bas"
+#line 10585 "ide/ide_methods.bas"
+*_FUNC_EXPANDARRAY_LONG_THISLEVEL=*_FUNC_EXPANDARRAY_LONG_THISLEVEL- 1 ;
+#line 10585 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10585,"ide_methods.bas");}while(r);
+#line 10587 "ide/ide_methods.bas"
+S_472_20:;
+#line 10587 "ide/ide_methods.bas"
+if ((-(*_FUNC_EXPANDARRAY_LONG_THISLEVEL== 0 ))||is_error_pending()){
+#line 10587 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,10587,"ide_methods.bas");if(r)goto S_472_20;}
+#line 10588 "ide/ide_methods.bas"
 do{
-#line 11414 "ide/ide_methods.bas"
-swap_8(&((int8*)(__ARRAY_BYTE_IDESKIPLINES[0]))[array_check((*_SUB_IDEDELLINE_LONG_B)-__ARRAY_BYTE_IDESKIPLINES[4],__ARRAY_BYTE_IDESKIPLINES[5])],&((int8*)(__ARRAY_BYTE_IDESKIPLINES[0]))[array_check((*_SUB_IDEDELLINE_LONG_B- 1 )-__ARRAY_BYTE_IDESKIPLINES[4],__ARRAY_BYTE_IDESKIPLINES[5])]);
-#line 11414 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11414,"ide_methods.bas");}while(r);
-#line 11415 "ide/ide_methods.bas"
-fornext_continue_472_5:;
-#line 11415 "ide/ide_methods.bas"
-}
-#line 11415 "ide/ide_methods.bas"
-fornext_exit_472_5:;
-#line 11416 "ide/ide_methods.bas"
-do{
-if (__ARRAY_BYTE_IDESKIPLINES[2]&2){
-error(10);
-}else{
-static int64 alloc_new_desc[8];
-static uint64 alloc_req_elems;
-static uint64 alloc_req_bytes;
-static uint64 alloc_dim_value;
-static uint64 alloc_bytes_per_element;
-((mem_lock*)((ptrszint*)__ARRAY_BYTE_IDESKIPLINES)[8])->id=(++mem_lock_id);
-static ptrszint preserve_old_ptr;
-static ptrszint preserve_old_flags;
-static uint64 preserve_old_total;
-static uint64 preserve_new_total;
-static uint64 preserve_copy_count;
-static ptrszint preserve_new_ptr;
-if (__ARRAY_BYTE_IDESKIPLINES[2]&1){
-preserve_old_ptr=__ARRAY_BYTE_IDESKIPLINES[0];
-preserve_old_flags=__ARRAY_BYTE_IDESKIPLINES[2];
-preserve_old_total=__ARRAY_BYTE_IDESKIPLINES[5];
-}else{
-preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
-}
-alloc_new_desc[4]= 0 ;
-alloc_new_desc[5]=(*__LONG_IDEN- 1 )-alloc_new_desc[4]+1;
-if (alloc_new_desc[5]<=0) error(5);
-alloc_new_desc[6]=1;
-alloc_req_elems=1;
-alloc_bytes_per_element=(uint64)(1);
-if (!alloc_bytes_per_element) error(257);
-if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
-if (alloc_new_desc[5]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
-if (alloc_new_desc[6]<0) error(257);
-if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
-alloc_dim_value=(uint64)alloc_new_desc[5];
-if (alloc_dim_value){
-if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
-alloc_req_elems*=alloc_dim_value;
-}
-if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
-alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
-if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
-if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
-preserve_new_total=alloc_req_elems;
-preserve_copy_count=preserve_old_total;
-if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
-if (__ARRAY_BYTE_IDESKIPLINES[2]&4){
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!preserve_new_ptr) error(257);
-memset((void*)(preserve_new_ptr),0,(size_t)alloc_req_bytes);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDESKIPLINES[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDESKIPLINES[0]=(ptrszint)cmem_dynamic_malloc((size_t)alloc_req_bytes);
-if (!__ARRAY_BYTE_IDESKIPLINES[0]) error(257);
-memset((void*)(__ARRAY_BYTE_IDESKIPLINES[0]),0,(size_t)alloc_req_bytes);
-}
-}else{
-if (preserve_old_total){
-preserve_new_ptr=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!preserve_new_ptr) error(257);
-if (preserve_copy_count) memcpy((void*)(preserve_new_ptr),(void*)(preserve_old_ptr),preserve_copy_count*1);
-if (preserve_old_flags&4){
-cmem_dynamic_free((uint8*)(preserve_old_ptr));
-}else{
-free((void*)(preserve_old_ptr));
-}
-__ARRAY_BYTE_IDESKIPLINES[0]=preserve_new_ptr;
-}else{
-__ARRAY_BYTE_IDESKIPLINES[0]=(ptrszint)calloc((size_t)alloc_req_bytes,1);
-if (!__ARRAY_BYTE_IDESKIPLINES[0]) error(257);
-}
-}
-__ARRAY_BYTE_IDESKIPLINES[2]|=1;
-__ARRAY_BYTE_IDESKIPLINES[4]=alloc_new_desc[4];
-__ARRAY_BYTE_IDESKIPLINES[5]=alloc_new_desc[5];
-__ARRAY_BYTE_IDESKIPLINES[6]=alloc_new_desc[6];
-__ARRAY_BYTE_IDESKIPLINES[7]=alloc_new_desc[7];
-}
-#line 11416 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11416,"ide_methods.bas");}while(r);
-#line 11417 "ide/ide_methods.bas"
-}
-#line 11419 "ide/ide_methods.bas"
-do{
-#line 11419 "ide/ide_methods.bas"
-SUB_IDEGOTOLINE(_SUB_IDEDELLINE_LONG_I);
-#line 11419 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11419,"ide_methods.bas");}while(r);
-#line 11420 "ide/ide_methods.bas"
-do{
-#line 11420 "ide/ide_methods.bas"
-*_SUB_IDEDELLINE_LONG_TEXTLEN=string2l(func_mid(__STRING_IDET,*__LONG_IDELI, 4 ,0|1));
-#line 11420 "ide/ide_methods.bas"
+#line 10588 "ide/ide_methods.bas"
+qbs_set(_FUNC_EXPANDARRAY_STRING_EXPANDARRAY,_FUNC_EXPANDARRAY_STRING_RETURNVALUE);
+#line 10588 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 11420 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11420,"ide_methods.bas");}while(r);
-#line 11421 "ide/ide_methods.bas"
-do{
-#line 11421 "ide/ide_methods.bas"
-qbs_set(__STRING_IDET,qbs_add(qbs_left(__STRING_IDET,*__LONG_IDELI- 1 ),qbs_right(__STRING_IDET,__STRING_IDET->len-*__LONG_IDELI+ 1 - 8 -*_SUB_IDEDELLINE_LONG_TEXTLEN)));
-#line 11421 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 11421 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11421,"ide_methods.bas");}while(r);
-#line 11422 "ide/ide_methods.bas"
-do{
-#line 11422 "ide/ide_methods.bas"
-*__LONG_IDEN=*__LONG_IDEN- 1 ;
-#line 11422 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11422,"ide_methods.bas");}while(r);
-#line 11424 "ide/ide_methods.bas"
-S_472_28:;
-#line 11424 "ide/ide_methods.bas"
-if ((-(*_SUB_IDEDELLINE_LONG_I>*__LONG_IDEN))||is_error_pending()){
-#line 11424 "ide/ide_methods.bas"
-if(qbevent){evnt(30100,11424,"ide_methods.bas");if(r)goto S_472_28;}
-#line 11424 "ide/ide_methods.bas"
-do{
-#line 11424 "ide/ide_methods.bas"
-SUB_IDEGOTOLINE(__LONG_IDEN);
-#line 11424 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30100,11424,"ide_methods.bas");}while(r);
-#line 11424 "ide/ide_methods.bas"
+#line 10588 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,10588,"ide_methods.bas");}while(r);
+#line 10589 "ide/ide_methods.bas"
 }
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
 exit_subfunc:;
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
 free_mem_lock(sf_mem_lock);
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
 #include "free472.txt"
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
 cmem_sp=tmp_cmem_sp;
-#line 11426 "ide/ide_methods.bas"
+#line 10590 "ide/ide_methods.bas"
+qbs_maketmp(_FUNC_EXPANDARRAY_STRING_EXPANDARRAY);return _FUNC_EXPANDARRAY_STRING_EXPANDARRAY;
+#line 10590 "ide/ide_methods.bas"
 }

@@ -48,6 +48,7 @@
 #include "qbs.h"
 #include "rounding.h"
 #include "shell.h"
+#include "unicode.h"
 #include "window.h"
 
 #include <atomic>
@@ -111,8 +112,6 @@ extern qbs *func__os();
 extern qbs *func__compdate();
 extern qbs *func__comptime();
 extern qbs *func__compvers();
-extern void sub__mapunicode(int32 unicode_code, int32 ascii_code);
-extern int32 func__mapunicode(int32 ascii_code);
 extern int32 func_lpos(int32);
 extern void sub__screenprint(qbs *txt);
 extern void sub__screenclick(int32 x, int32 y, int32 button, int32 passed);

@@ -1,182 +1,100 @@
-#line 116 "utilities/file.bas"
-void SUB_PATH_SLASH_CORRECT(qbs*_SUB_PATH_SLASH_CORRECT_STRING_A){
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
+int32 FUNC_READWRITELONGSETTINGVALUE(qbs*_FUNC_READWRITELONGSETTINGVALUE_STRING_SECTION,qbs*_FUNC_READWRITELONGSETTINGVALUE_STRING_SETTING,int32*_FUNC_READWRITELONGSETTINGVALUE_LONG_DEFAULT){
+#line 135 "utilities/strings.bas"
 qbs *tqbs;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 ptrszint tmp_long;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 int32 tmp_fileno;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 #include "data175.txt"
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 mem_lock *sf_mem_lock;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 new_mem_lock();
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 sf_mem_lock->type=3;
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 libqb_check_stack();
-#line 116 "utilities/file.bas"
+#line 135 "utilities/strings.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 117 "utilities/file.bas"
-S_175_1:;
-#line 117 "utilities/file.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(__STRING_OS,qbs_new_txt_len("WIN",3))))||is_error_pending()){
-#line 117 "utilities/file.bas"
-if(qbevent){evnt(30078,117,"file.bas");if(r)goto S_175_1;}
-#line 118 "utilities/file.bas"
-S_175_2:;
-#line 118 "utilities/file.bas"
-fornext_value175_3= 1 ;
-#line 118 "utilities/file.bas"
-fornext_finalvalue175_3=_SUB_PATH_SLASH_CORRECT_STRING_A->len;
-#line 118 "utilities/file.bas"
-fornext_step175_3= 1 ;
-#line 118 "utilities/file.bas"
-if (fornext_step175_3<0) fornext_step_negative175_3=1; else fornext_step_negative175_3=0;
-#line 118 "utilities/file.bas"
-if (is_error_pending()) goto fornext_error175_3;
-#line 118 "utilities/file.bas"
-goto fornext_entrylabel175_3;
-#line 118 "utilities/file.bas"
-while(1){
-#line 118 "utilities/file.bas"
-fornext_value175_3=fornext_step175_3+(*_SUB_PATH_SLASH_CORRECT_LONG_X);
-#line 118 "utilities/file.bas"
-fornext_entrylabel175_3:
-#line 118 "utilities/file.bas"
-*_SUB_PATH_SLASH_CORRECT_LONG_X=fornext_value175_3;
-#line 118 "utilities/file.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 118 "utilities/file.bas"
-if (fornext_step_negative175_3){
-#line 118 "utilities/file.bas"
-if (fornext_value175_3<fornext_finalvalue175_3) break;
-#line 118 "utilities/file.bas"
-}else{
-#line 118 "utilities/file.bas"
-if (fornext_value175_3>fornext_finalvalue175_3) break;
-#line 118 "utilities/file.bas"
-}
-#line 118 "utilities/file.bas"
-fornext_error175_3:;
-#line 118 "utilities/file.bas"
-if(qbevent){evnt(30078,118,"file.bas");if(r)goto S_175_2;}
-#line 119 "utilities/file.bas"
-S_175_3:;
-#line 119 "utilities/file.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(qbs_asc(_SUB_PATH_SLASH_CORRECT_STRING_A,*_SUB_PATH_SLASH_CORRECT_LONG_X)== 47 )))||is_error_pending()){
-#line 119 "utilities/file.bas"
-if(qbevent){evnt(30078,119,"file.bas");if(r)goto S_175_3;}
-#line 119 "utilities/file.bas"
+#line 136 "utilities/strings.bas"
 do{
-#line 119 "utilities/file.bas"
-tqbs=_SUB_PATH_SLASH_CORRECT_STRING_A; if (!is_error_pending()){
-#line 119 "utilities/file.bas"
-tmp_fileno=*_SUB_PATH_SLASH_CORRECT_LONG_X; if (!is_error_pending()){
-#line 119 "utilities/file.bas"
-tmp_long= 92 ; if (!is_error_pending()){
-#line 119 "utilities/file.bas"
-if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
-#line 119 "utilities/file.bas"
-}}}
-#line 119 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,119,"file.bas");}while(r);
-#line 119 "utilities/file.bas"
-}
-#line 120 "utilities/file.bas"
-fornext_continue_175_2:;
-#line 120 "utilities/file.bas"
-}
-#line 120 "utilities/file.bas"
-fornext_exit_175_2:;
-#line 121 "utilities/file.bas"
-}else{
-#line 122 "utilities/file.bas"
-S_175_8:;
-#line 122 "utilities/file.bas"
-fornext_value175_6= 1 ;
-#line 122 "utilities/file.bas"
-fornext_finalvalue175_6=_SUB_PATH_SLASH_CORRECT_STRING_A->len;
-#line 122 "utilities/file.bas"
-fornext_step175_6= 1 ;
-#line 122 "utilities/file.bas"
-if (fornext_step175_6<0) fornext_step_negative175_6=1; else fornext_step_negative175_6=0;
-#line 122 "utilities/file.bas"
-if (is_error_pending()) goto fornext_error175_6;
-#line 122 "utilities/file.bas"
-goto fornext_entrylabel175_6;
-#line 122 "utilities/file.bas"
-while(1){
-#line 122 "utilities/file.bas"
-fornext_value175_6=fornext_step175_6+(*_SUB_PATH_SLASH_CORRECT_LONG_X);
-#line 122 "utilities/file.bas"
-fornext_entrylabel175_6:
-#line 122 "utilities/file.bas"
-*_SUB_PATH_SLASH_CORRECT_LONG_X=fornext_value175_6;
-#line 122 "utilities/file.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 122 "utilities/file.bas"
-if (fornext_step_negative175_6){
-#line 122 "utilities/file.bas"
-if (fornext_value175_6<fornext_finalvalue175_6) break;
-#line 122 "utilities/file.bas"
-}else{
-#line 122 "utilities/file.bas"
-if (fornext_value175_6>fornext_finalvalue175_6) break;
-#line 122 "utilities/file.bas"
-}
-#line 122 "utilities/file.bas"
-fornext_error175_6:;
-#line 122 "utilities/file.bas"
-if(qbevent){evnt(30078,122,"file.bas");if(r)goto S_175_8;}
-#line 123 "utilities/file.bas"
-S_175_9:;
-#line 123 "utilities/file.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(qbs_asc(_SUB_PATH_SLASH_CORRECT_STRING_A,*_SUB_PATH_SLASH_CORRECT_LONG_X)== 92 )))||is_error_pending()){
-#line 123 "utilities/file.bas"
-if(qbevent){evnt(30078,123,"file.bas");if(r)goto S_175_9;}
-#line 123 "utilities/file.bas"
+#line 136 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,136,"strings.bas");}while(r);
+#line 137 "utilities/strings.bas"
 do{
-#line 123 "utilities/file.bas"
-tqbs=_SUB_PATH_SLASH_CORRECT_STRING_A; if (!is_error_pending()){
-#line 123 "utilities/file.bas"
-tmp_fileno=*_SUB_PATH_SLASH_CORRECT_LONG_X; if (!is_error_pending()){
-#line 123 "utilities/file.bas"
-tmp_long= 47 ; if (!is_error_pending()){
-#line 123 "utilities/file.bas"
-if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
-#line 123 "utilities/file.bas"
-}}}
-#line 123 "utilities/file.bas"
-if(!qbevent)break;evnt(30078,123,"file.bas");}while(r);
-#line 123 "utilities/file.bas"
+#line 137 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,137,"strings.bas");}while(r);
+#line 138 "utilities/strings.bas"
+do{
+#line 138 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,138,"strings.bas");}while(r);
+#line 140 "utilities/strings.bas"
+do{
+#line 140 "utilities/strings.bas"
+*_FUNC_READWRITELONGSETTINGVALUE_INTEGER_RESULT=FUNC_READCONFIGSETTING(_FUNC_READWRITELONGSETTINGVALUE_STRING_SECTION,_FUNC_READWRITELONGSETTINGVALUE_STRING_SETTING,_FUNC_READWRITELONGSETTINGVALUE_STRING_VALUE);
+#line 140 "utilities/strings.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 140 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,140,"strings.bas");}while(r);
+#line 142 "utilities/strings.bas"
+do{
+#line 142 "utilities/strings.bas"
+*_FUNC_READWRITELONGSETTINGVALUE_LONG_CHECKRESULT=qbr(qbs_val<long double>(_FUNC_READWRITELONGSETTINGVALUE_STRING_VALUE));
+#line 142 "utilities/strings.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 142 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,142,"strings.bas");}while(r);
+#line 144 "utilities/strings.bas"
+S_175_6:;
+#line 144 "utilities/strings.bas"
+if (((-(*_FUNC_READWRITELONGSETTINGVALUE_INTEGER_RESULT== 0 ))|(-(*_FUNC_READWRITELONGSETTINGVALUE_LONG_CHECKRESULT<= 0 )))||is_error_pending()){
+#line 144 "utilities/strings.bas"
+if(qbevent){evnt(30465,144,"strings.bas");if(r)goto S_175_6;}
+#line 145 "utilities/strings.bas"
+do{
+#line 145 "utilities/strings.bas"
+SUB_WRITECONFIGSETTING(_FUNC_READWRITELONGSETTINGVALUE_STRING_SECTION,_FUNC_READWRITELONGSETTINGVALUE_STRING_SETTING,qbs__tostr((int32)(*_FUNC_READWRITELONGSETTINGVALUE_LONG_DEFAULT),NULL,0));
+#line 145 "utilities/strings.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 145 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,145,"strings.bas");}while(r);
+#line 146 "utilities/strings.bas"
+do{
+#line 146 "utilities/strings.bas"
+*_FUNC_READWRITELONGSETTINGVALUE_LONG_READWRITELONGSETTINGVALUE=*_FUNC_READWRITELONGSETTINGVALUE_LONG_DEFAULT;
+#line 146 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,146,"strings.bas");}while(r);
+#line 147 "utilities/strings.bas"
+}else{
+#line 148 "utilities/strings.bas"
+do{
+#line 148 "utilities/strings.bas"
+*_FUNC_READWRITELONGSETTINGVALUE_LONG_READWRITELONGSETTINGVALUE=*_FUNC_READWRITELONGSETTINGVALUE_LONG_CHECKRESULT;
+#line 148 "utilities/strings.bas"
+if(!qbevent)break;evnt(30465,148,"strings.bas");}while(r);
+#line 149 "utilities/strings.bas"
 }
-#line 124 "utilities/file.bas"
-fornext_continue_175_5:;
-#line 124 "utilities/file.bas"
-}
-#line 124 "utilities/file.bas"
-fornext_exit_175_5:;
-#line 125 "utilities/file.bas"
-}
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
 exit_subfunc:;
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
 free_mem_lock(sf_mem_lock);
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
 #include "free175.txt"
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
 cmem_sp=tmp_cmem_sp;
-#line 126 "utilities/file.bas"
+#line 150 "utilities/strings.bas"
+return *_FUNC_READWRITELONGSETTINGVALUE_LONG_READWRITELONGSETTINGVALUE;
+#line 150 "utilities/strings.bas"
 }
