@@ -21,6 +21,15 @@ extern void GLUT_EXIT_FUNC();
 extern void GLUT_DISPLAY_REQUEST();
 extern void GLUT_IDLE_FUNC();
 
+static void GLUT_REFRESH_FUNC() {
+    // An exposed drawable needs the last frame even when the BASIC program
+    // has not called _DISPLAY again. Only a damage refresh bypasses the idle
+    // fast path. Do not report this as a BASIC _RESIZE or rebuild its frame.
+    if (GLUTEmu_WindowIsDamageRefresh())
+        os_resize_event = 1;
+    GLUT_DISPLAY_REQUEST();
+}
+
 static void GLUT_WINDOW_FOCUS_FUNC(bool focused) {
     GLUT_KEYBOARD_FOCUS_FUNC(focused);
     GLUT_MOUSE_FOCUS_FUNC(focused);
@@ -30,7 +39,14 @@ static void GLUT_WINDOW_FOCUS_FUNC(bool focused) {
 static void initialize_glut() {
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::FramebufferSamples, 4);
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::FramebufferDoubleBuffer, true);
+#if defined(QB64_LINUX)
+    // The current Linux build uses GLFW X11.  SCALE_TO_MONITOR multiplies the
+    // native X11 window size at creation by Xft.dpi/96 (before libqb resizes
+    // the window itself). Keep pixel-accurate dimensions like the GLUT IDE.
+    GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::WindowScaleToMonitor, false);
+#else
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::WindowScaleToMonitor, true);
+#endif
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::WindowScaleFramebuffer, true);
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::WindowVisible, !screen_hide);
     GLUTEmu_WindowSetHint(GLUTEmu_WindowHint::Win32ShowDefault, !screen_hide);
@@ -60,7 +76,7 @@ static void initialize_glut() {
     GLUTEmu_WindowSetResizedFunction(GLUT_RESIZE_FUNC);
     //   GLFW_TODO: Maximize/Minimize handling
     GLUTEmu_WindowSetFocusedFunction(GLUT_WINDOW_FOCUS_FUNC);
-    GLUTEmu_WindowSetRefreshFunction(GLUT_DISPLAY_REQUEST);
+    GLUTEmu_WindowSetRefreshFunction(GLUT_REFRESH_FUNC);
     GLUTEmu_WindowSetIdleFunction(GLUT_IDLE_FUNC);
 
     GLUTEmu_KeyboardSetButtonFunction(GLUT_KEYBOARD_BUTTON_FUNC);

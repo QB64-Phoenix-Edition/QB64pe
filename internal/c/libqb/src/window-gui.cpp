@@ -49,9 +49,19 @@ static int Window_FramebufferWidth = Window_DefaultWidth;
 static int Window_FramebufferHeight = Window_DefaultHeight;
 
 static std::pair<int32_t, int32_t> window_size_for_frame(int32_t frame_width, int32_t frame_height) {
-    if (!resize_auto) {
+    // On Win32/X11 the window layer translates logical client units to native
+    // pixels for every resize request. Applying the Main STRETCH/SMOOTH DPI
+    // factor here as well would scale those windows twice. Keep the existing
+    // sizing path on backends whose client units are already logical.
+    if (!resize_auto || GLUTEmu_WindowUsesDpiScaledClient()) {
         return {frame_width, frame_height};
     }
+#if defined(QB64_LINUX)
+    // The current Linux backend is X11. GLFW/client sizes are physical pixels,
+    // so an additional Xft.dpi multiplier would oversize STRETCH/SMOOTH too.
+    // A future native Wayland backend needs its own logical-unit policy.
+    return {frame_width, frame_height};
+#endif
 
     const auto [x_scale, y_scale] = GLUTEmu_WindowGetContentScale();
     double scale = 1.0;
@@ -111,6 +121,9 @@ void GLUT_RESIZE_FUNC(int width, int height) {
 void GLUT_FRAMEBUFFER_RESIZE_FUNC(int width, int height) {
     Window_FramebufferWidth = width;
     Window_FramebufferHeight = height;
+    // A physical-only resize still needs a fresh viewport and presentation
+    // of the last frame. Only the window callback produces BASIC resize events.
+    os_resize_event = 1;
     set_view(VIEW_MODE__UNKNOWN);
 }
 
