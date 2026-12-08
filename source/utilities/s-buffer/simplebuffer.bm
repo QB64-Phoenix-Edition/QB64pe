@@ -14,15 +14,14 @@
 '|                                                                   |
 '+-------------------------------------------------------------------+
 '| Done by RhoSigma, R.Heyder, provided AS IS, use at your own risk. |
-'| Find me in the QB64 Forum or mail to support@rhosigma-cw.net for  |
-'| any questions or suggestions. Thanx for your interest in my work. |
 '+-------------------------------------------------------------------+
 
-'--- docs\CreateBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/CreateBuf.html
 '---------------------------------------------------------------------
 FUNCTION CreateBuf&
     '--- option _explicit requirements ---
-    DIM aub&, buf&, idx%, bufs&, newBufs&
+    DIM aub&, buf&, bufs&, newBufs&
 
     aub& = UBOUND(simplebuffer_array$)
     buf& = simplebuffer_freeHint&: CreateBuf& = SBE_NoMoreBuffers
@@ -54,7 +53,8 @@ FUNCTION CreateBuf&
     CreateBuf& = buf& \ simplebuffer_slots
 END FUNCTION
 
-'--- docs\DisposeBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/DisposeBuf.html
 '---------------------------------------------------------------------
 SUB DisposeBuf (handle&)
     '--- option _explicit requirements ---
@@ -92,7 +92,8 @@ SUB DisposeBuf (handle&)
     END IF
 END SUB
 
-'--- docs\FileToBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/FileToBuf.html
 '---------------------------------------------------------------------
 FUNCTION FileToBuf& (fileSpec$)
     '--- option _explicit requirements ---
@@ -128,7 +129,8 @@ FUNCTION FileToBuf& (fileSpec$)
     FileToBuf& = han&
 END FUNCTION
 
-'--- docs\BufToFile.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/BufToFile.html
 '---------------------------------------------------------------------
 SUB BufToFile (handle&, fileSpec$)
     '--- option _explicit requirements ---
@@ -146,45 +148,8 @@ SUB BufToFile (handle&, fileSpec$)
     MID$(simplebuffer_array$(buf& + 1), 13, 4) = MKL$(0)
 END SUB
 
-'--- docs\CloneBuf.html
-'---------------------------------------------------------------------
-'FUNCTION CloneBuf% (handle&)
-'    '--- option _explicit requirements ---
-'    DIM buf&, dhan%, dbuf&, idx%
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    buf& = handle& * simplebuffer_slots
-'    '--- create a new buffer ---
-'    dhan% = CreateBuf&
-'    dbuf& = dhan% * simplebuffer_slots
-'    '--- on success, copy buffer values ---
-'    IF dhan% >= 0 THEN
-'        FOR idx% = 0 TO simplebuffer_slots - 1
-'            simplebuffer_array$(dbuf& + idx%) = simplebuffer_array$(buf& + idx%)
-'        NEXT idx%
-'        '--- note: would also have to clone the find data side pool entries
-'    END IF
-'    '--- return new handle ---
-'    CloneBuf% = dhan%
-'END FUNCTION
-
-'--- docs\BufInsertFile.html
-'---------------------------------------------------------------------
-'SUB BufInsertFile (handle&, fileSpec$)
-'    '--- option _explicit requirements ---
-'    DIM than%
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    '--- load file into a temp buffer ---
-'    than% = FileToBuf&(fileSpec$)
-'    '--- on success, insert into buffer ---
-'    IF than% >= 0 THEN
-'        BufInsertBuf handle&, than%
-'        DisposeBuf than%
-'    END IF
-'END SUB
-
-'--- docs\BufInsertBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/BufInsertBuf.html
 '---------------------------------------------------------------------
 SUB BufInsertBuf (handle&, fromHandle&)
     '--- option _explicit requirements ---
@@ -197,7 +162,8 @@ SUB BufInsertBuf (handle&, fromHandle&)
     WriteBufRawData handle&, LEFT$(simplebuffer_array$(fbuf& + 0), GetBufLen&(fromHandle&))
 END SUB
 
-'--- docs\ReadBufLine.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/ReadBufLine.html
 '---------------------------------------------------------------------
 FUNCTION ReadBufLine$ (handle&)
     '--- option _explicit requirements ---
@@ -216,7 +182,8 @@ FUNCTION ReadBufLine$ (handle&)
     MID$(simplebuffer_array$(buf& + 1), 1, 4) = MKL$(eol& + brl%)
 END FUNCTION
 
-'--- docs\WriteBufLine.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/WriteBufLine.html
 '---------------------------------------------------------------------
 SUB WriteBufLine (handle&, text$)
     '--- option _explicit requirements ---
@@ -259,7 +226,8 @@ SUB WriteBufLine (handle&, text$)
     END IF
 END SUB
 
-'--- docs\DeleteBufLine.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/DeleteBufLine.html
 '---------------------------------------------------------------------
 SUB DeleteBufLine (handle&)
     '--- option _explicit requirements ---
@@ -288,7 +256,8 @@ SUB DeleteBufLine (handle&)
     END IF
 END SUB
 
-'--- docs\ReadBufRawData.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/ReadBufRawData.html
 '---------------------------------------------------------------------
 FUNCTION ReadBufRawData$ (handle&, size&) 'size change intended
     '--- option _explicit requirements ---
@@ -304,7 +273,8 @@ FUNCTION ReadBufRawData$ (handle&, size&) 'size change intended
     MID$(simplebuffer_array$(buf& + 1), 1, 4) = MKL$(cur& + size&)
 END FUNCTION
 
-'--- docs\WriteBufRawData.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/WriteBufRawData.html
 '---------------------------------------------------------------------
 SUB WriteBufRawData (handle&, rawData$)
     '--- option _explicit requirements ---
@@ -346,7 +316,8 @@ SUB WriteBufRawData (handle&, rawData$)
     END IF
 END SUB
 
-'--- docs\DeleteBufRawData.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/DeleteBufRawData.html
 '---------------------------------------------------------------------
 SUB DeleteBufRawData (handle&, size&) 'size change intended
     '--- option _explicit requirements ---
@@ -372,116 +343,8 @@ SUB DeleteBufRawData (handle&, size&) 'size change intended
     END IF
 END SUB
 
-'--- docs\GetBufMemData.html
-'---------------------------------------------------------------------
-'SUB GetBufMemData (handle&, memData AS _MEM)
-'    '--- option _explicit requirements ---
-'    DIM size&&, temp&, datStr$
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    '--- get memory data size ---
-'    DIM sizeRef AS _MEM
-'    sizeRef = _MEM(memData.SIZE)
-'    IF INSTR(_OS$, "[64BIT]") > 0 THEN
-'        _MEMGET sizeRef, sizeRef.OFFSET, size&&
-'    ELSE
-'        _MEMGET sizeRef, sizeRef.OFFSET, temp&
-'        size&& = temp&
-'    END IF
-'    _MEMFREE sizeRef
-'    '--- read amount of data from buffer ---
-'    datStr$ = ReadBufRawData$(handle&, size&&)
-'    '--- then copy into the memory block ---
-'    _MEMPUT memData, memData.OFFSET, datStr$
-'END SUB
-
-'--- docs\PutBufMemData.html
-'---------------------------------------------------------------------
-'SUB PutBufMemData (handle&, memData AS _MEM)
-'    '--- option _explicit requirements ---
-'    DIM size&&, temp&, datStr$
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    '--- get memory data size ---
-'    DIM sizeRef AS _MEM
-'    sizeRef = _MEM(memData.SIZE)
-'    IF INSTR(_OS$, "[64BIT]") > 0 THEN
-'        _MEMGET sizeRef, sizeRef.OFFSET, size&&
-'    ELSE
-'        _MEMGET sizeRef, sizeRef.OFFSET, temp&
-'        size&& = temp&
-'    END IF
-'    _MEMFREE sizeRef
-'    '--- read out the memory block ---
-'    datStr$ = SPACE$(size&&)
-'    _MEMGET memData, memData.OFFSET, datStr$
-'    '--- then write it into the buffer ---
-'    WriteBufRawData handle&, datStr$
-'END SUB
-
-'--- docs\CopyBufBlock.html
-'---------------------------------------------------------------------
-'FUNCTION CopyBufBlock% (handle&, bound&)
-'    '--- option _explicit requirements ---
-'    DIM buf&, sPo&, ePo&
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    buf& = handle& * simplebuffer_slots
-'    '--- get & check positions ---
-'    CopyBufBlock% = SBE_OutOfBounds
-'    IF bound& < 1 OR bound& > GetBufLen&(handle&) + 1 THEN EXIT FUNCTION
-'    sPo& = bound&: ePo& = GetBufPos&(handle&)
-'    IF ePo& < sPo& THEN SWAP sPo&, ePo&
-'    '--- copy block to clip ---
-'    _CLIPBOARD$ = MID$(simplebuffer_array$(buf& + 0), sPo&, ePo& - sPo&)
-'    CopyBufBlock% = 0
-'END FUNCTION
-
-'--- docs\CutBufBlock.html
-'---------------------------------------------------------------------
-'FUNCTION CutBufBlock% (handle&, bound&)
-'    '--- option _explicit requirements ---
-'    DIM buf&, sPo&, ePo&, old&
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    buf& = handle& * simplebuffer_slots
-'    '--- get & check positions ---
-'    CutBufBlock% = SBE_OutOfBounds
-'    IF bound& < 1 OR bound& > GetBufLen&(handle&) + 1 THEN EXIT FUNCTION
-'    sPo& = bound&: ePo& = GetBufPos&(handle&)
-'    IF ePo& < sPo& THEN SWAP sPo&, ePo&
-'    '--- copy block to clip ---
-'    _CLIPBOARD$ = MID$(simplebuffer_array$(buf& + 0), sPo&, ePo& - sPo&)
-'    '--- then delete block ---
-'    old& = SeekBuf&(handle&, sPo&, SBM_PosRestore)
-'    DeleteBufRawData handle&, ePo& - sPo&
-'    CutBufBlock% = 0
-'END FUNCTION
-
-'--- docs\PasteBufBlock.html
-'---------------------------------------------------------------------
-'FUNCTION PasteBufBlock% (handle&, bound&)
-'    '--- option _explicit requirements ---
-'    DIM sPo&, ePo&, old&
-'    '--- check handle ---
-'    IF NOT CheckHandle%(handle&) THEN ERROR 258: STOP 'invalid handle
-'    '--- replace check ---
-'    IF bound& <> 0 THEN
-'        '--- get & check positions ---
-'        PasteBufBlock% = SBE_OutOfBounds
-'        IF bound& < 1 OR bound& > GetBufLen&(handle&) + 1 THEN EXIT FUNCTION
-'        sPo& = bound&: ePo& = GetBufPos&(handle&)
-'        IF ePo& < sPo& THEN SWAP sPo&, ePo&
-'        '--- delete old block ---
-'        old& = SeekBuf&(handle&, sPo&, SBM_PosRestore)
-'        DeleteBufRawData handle&, ePo& - sPo&
-'    END IF
-'    '--- finally paste block from clip ---
-'    WriteBufRawData handle&, _CLIPBOARD$
-'    PasteBufBlock% = 0
-'END FUNCTION
-
-'--- docs\SeekBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/SeekBuf.html
 '---------------------------------------------------------------------
 FUNCTION SeekBuf& (handle&, displace&, mode%)
     '--- option _explicit requirements ---
@@ -535,7 +398,8 @@ FUNCTION SeekBuf& (handle&, displace&, mode%)
     END IF
 END FUNCTION
 
-'--- docs\GetBufPos.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/GetBufPos.html
 '---------------------------------------------------------------------
 FUNCTION GetBufPos& (handle&)
     '--- option _explicit requirements ---
@@ -547,7 +411,8 @@ FUNCTION GetBufPos& (handle&)
     GetBufPos& = CVL(MID$(simplebuffer_array$(buf& + 1), 1, 4))
 END FUNCTION
 
-'--- docs\GetBufLen.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/GetBufLen.html
 '---------------------------------------------------------------------
 FUNCTION GetBufLen& (handle&)
     '--- option _explicit requirements ---
@@ -559,7 +424,8 @@ FUNCTION GetBufLen& (handle&)
     GetBufLen& = CVL(MID$(simplebuffer_array$(buf& + 1), 5, 4))
 END FUNCTION
 
-'--- docs\EndOfBuf.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/EndOfBuf.html
 '---------------------------------------------------------------------
 FUNCTION EndOfBuf% (handle&)
     '--- check handle ---
@@ -568,7 +434,8 @@ FUNCTION EndOfBuf% (handle&)
     EndOfBuf% = (GetBufPos&(handle&) > GetBufLen&(handle&))
 END FUNCTION
 
-'--- docs\IsBufChanged.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/IsBufChanged.html
 '---------------------------------------------------------------------
 FUNCTION IsBufChanged% (handle&)
     '--- option _explicit requirements ---
@@ -580,7 +447,8 @@ FUNCTION IsBufChanged% (handle&)
     IsBufChanged% = CVL(MID$(simplebuffer_array$(buf& + 1), 13, 4))
 END FUNCTION
 
-'--- docs\BufEolSeq.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/BufEolSeq.html
 '---------------------------------------------------------------------
 FUNCTION BufEolSeq$ (handle&)
     '--- option _explicit requirements ---
@@ -599,7 +467,8 @@ FUNCTION BufEolSeq$ (handle&)
     END SELECT
 END FUNCTION
 
-'--- docs\ConvBufToAnyEol.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/ConvBufToAnyEol.html
 '---------------------------------------------------------------------
 SUB ConvBufToNativeEol (handle&)
     '--- option _explicit requirements ---
@@ -616,7 +485,8 @@ SUB ConvBufToNativeEol (handle&)
     MID$(simplebuffer_array$(buf& + 1), 9, 4) = "EolN"
 END SUB
 
-'--- docs\ConvBufToAnyEol.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/ConvBufToAnyEol.html
 '---------------------------------------------------------------------
 SUB ConvBufToLnxMacEol (handle&)
     '--- option _explicit requirements ---
@@ -672,7 +542,8 @@ SUB ConvBufToLnxMacEol (handle&)
     MID$(simplebuffer_array$(buf& + 1), 1, 4) = MKL$(cur& - removed&)
 END SUB
 
-'--- docs\ConvBufToAnyEol.html
+'--- https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack
+'--- libraries/documents/RhoSigma/Simplebuffer/ConvBufToAnyEol.html
 '---------------------------------------------------------------------
 SUB ConvBufToWinEol (handle&)
     '--- option _explicit requirements ---
@@ -731,12 +602,6 @@ FUNCTION CheckHandle% (handle&)
     IF buf& < 0 OR buf& > UBOUND(simplebuffer_array$) THEN EXIT FUNCTION
     IF LEN(simplebuffer_array$(buf& + 1)) = 0 THEN EXIT FUNCTION
     CheckHandle% = -1
-END FUNCTION
-
-'--- undocumented - for internal use only
-'---------------------------------------------------------------------
-FUNCTION VersionSimplebuffer$
-    VersionSimplebuffer$ = MID$("$VER: simplebuffer.bm 3.2 (18-Oct-2022) by RhoSigma :END$", 7, 45)
 END FUNCTION
 
 '$INCLUDE: 'sb_qb64pe_extension.bm'

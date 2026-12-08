@@ -9,13 +9,13 @@
 ' compilation unit.
 SUB NoteCcallFromSubFunc (libid AS LONG)
     IF subfuncn = 0 THEN EXIT SUB
-    k$ = MKL$(libid)
+    lv$ = MKL$(libid)
     'Fixed-width records, so scan in steps of 4: INSTR would also match across a
     'record boundary.
     FOR i = 1 TO LEN(SubFuncCcallIds(subfuncn)) STEP 4
-        IF MID$(SubFuncCcallIds(subfuncn), i, 4) = k$ THEN EXIT SUB
+        IF MID$(SubFuncCcallIds(subfuncn), i, 4) = lv$ THEN EXIT SUB
     NEXT
-    SubFuncCcallIds(subfuncn) = SubFuncCcallIds(subfuncn) + k$
+    SubFuncCcallIds(subfuncn) = SubFuncCcallIds(subfuncn) + lv$
 END SUB
 
 ' Write out a SUB/FUNCTION's generated C++ to disk and release the memory it's using.
@@ -153,7 +153,7 @@ SUB WriteSplitTranslationUnits
         END IF
     NEXT
 
-    ' main_split.txt is the main module's unit, it includes the module-level code and any 
+    ' main_split.txt is the main module's unit, it includes the module-level code and any
     ' routines pinned to it
     mainsplitbuf = OpenBuffer&("O", tmpdir$ + "main_split.txt")
     WriteBufLine mainsplitbuf, "#include " + CHR$(34) + "main0.txt" + CHR$(34)
