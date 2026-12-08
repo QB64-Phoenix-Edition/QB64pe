@@ -23091,7 +23091,7 @@ FUNCTION evaluatefunc$ (a2$, args AS LONG, typ AS LONG)
         END IF
     END IF
 
-    If id2.ret = ISUDT + (1) And udtretcall = 0 Then
+    IF id2.ret = ISUDT + (1) AND udtretcall = 0 THEN
         '***special case***
         v$ = "func" + scopeunique$
         DeclareGlobalData "mem_block " + v$ + ";"

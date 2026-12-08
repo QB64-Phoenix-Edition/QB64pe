@@ -4,7 +4,7 @@
 '--- Avoid direct access, use the provided SUBs and FUNCTIONs.
 '-----
 REDIM SHARED SBufN(0 TO 99) AS STRING 'init for 100 buffers
-REDIM SHARED SBufCppLineStatus(0 TO 99) AS _Byte ' Tracks whether to emit a #line, used for buffers writing C++ code
+REDIM SHARED SBufCppLineStatus(0 TO 99) AS _BYTE ' Tracks whether to emit a #line, used for buffers writing C++ code
 
 '--- This tracks which buffers have been retired: written out and erased from
 '--- memory, but still tracked within the library.
@@ -12,7 +12,7 @@ REDIM SHARED SBufCppLineStatus(0 TO 99) AS _Byte ' Tracks whether to emit a #lin
 ' A retired buffer keeps its name, its hash table entry and its recorded length,
 ' so its file still counts as one this build produced and GetBufLen&() still
 ' reports its size, but its contents are gone. See RetireBuffer().
-REDIM SHARED SBufRetired(0 TO 99) AS _Byte
+REDIM SHARED SBufRetired(0 TO 99) AS _BYTE
 
 '--- Hash table over SBufN(), so that OpenBuffer&() can find an already open
 '--- buffer without comparing its name against every other open buffer.

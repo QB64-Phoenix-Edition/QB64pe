@@ -951,9 +951,9 @@ FUNCTION UDTDynMembersOK% (udt_index AS LONG, layout_mode AS LONG)
                     END IF
                 END IF
             END IF
-        ' A scalar variable-length STRING in a descriptor-layout TYPE graph requires the
-        ' owner-aware lifecycle path so its qbs* slot is initialized, copied and freed safely.
         ELSEIF (udtetype(member_id) AND ISSTRING) <> 0 THEN
+            ' A scalar variable-length STRING in a descriptor-layout TYPE graph requires the
+            ' owner-aware lifecycle path so its qbs* slot is initialized, copied and freed safely.
             IF (udtetype(member_id) AND ISFIXEDLENGTH) = 0 THEN
                 IF UDTDynOwnerOK%(udt_index, layout_mode) = 0 THEN UDTDynMembersOK% = 0
                 EXIT FUNCTION
@@ -1721,9 +1721,9 @@ SUB AppendDynMemberRedim (prep_prefix AS STRING, total_dims AS LONG, desc_slot A
             acc = acc + cr + "if (dyn_udt_copy_total>0) memcpy((void*)dyn_udt_new[0],(void*)dyn_udt_old[0],(size_t)(dyn_udt_copy_total*" + LTRIM$(STR$(elem_bytes)) + "));"
         END IF
         acc = acc + cr + "}"
-    ' REDIM _RETAIN preserves the coordinate intersection of old and new bounds.
-    ' This is the important path for multidimensional descriptor member arrays.
     ELSEIF redim_kind = 3 THEN
+        ' REDIM _RETAIN preserves the coordinate intersection of old and new bounds.
+        ' This is the important path for multidimensional descriptor member arrays.
         acc = acc + cr + "if (dyn_udt_old && dyn_udt_old[0] && dyn_udt_old[0]!=(ptrszint)nothingvalue && dyn_udt_old[3]==" + LTRIM$(STR$(total_dims)) + "){"
         IF elem_udt <> 0 AND UDTDynHasMemberArrays%(elem_udt, layout_mode) THEN
             acc = acc + cr + "ptrszint dyn_udt_old_total=1;"

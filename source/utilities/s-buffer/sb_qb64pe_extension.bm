@@ -32,7 +32,7 @@ FUNCTION OpenBuffer& (sbMode$, sbName$)
     '--- and which mode.
     IF buf& <= UBOUND(SBufN) THEN
         IF SBufRetired(buf&) AND mode$ <> "O" THEN
-            _LogError "Buffer for " + sbName$ + " was retired, it cannot be reopened in mode " + mode$
+            _LOGERROR "Buffer for " + sbName$ + " was retired, it cannot be reopened in mode " + mode$
             ERROR 258: STOP 'invalid handle
         END IF
     END IF
@@ -79,8 +79,8 @@ FUNCTION OpenBuffer& (sbMode$, sbName$)
         'growth step well inside the LONG range.
         IF newUb& > simplebuffer_maxBufs THEN newUb& = simplebuffer_maxBufs
         REDIM _PRESERVE SBufN(0 TO newUb&) AS STRING
-        REDIM _PRESERVE SBufCppLineStatus(0 TO newUb&) AS _Byte
-        REDIM _PRESERVE SBufRetired(0 TO newUb&) AS _Byte
+        REDIM _PRESERVE SBufCppLineStatus(0 TO newUb&) AS _BYTE
+        REDIM _PRESERVE SBufRetired(0 TO newUb&) AS _BYTE
         REDIM _PRESERVE SBufNHashNext(0 TO newUb&) AS LONG
     END IF
     RETURN
@@ -322,7 +322,7 @@ END FUNCTION
 ' source (and we can detect them via the 'internal' or 'libraries' location
 ' they will have). A debugger can then be given those locations to look at for
 ' resolving the source files.
-FUNCTION ResolveDebugPath$ (path$, isInternal As Long)
+FUNCTION ResolveDebugPath$ (path$, isInternal AS LONG)
     DIM fixedPath AS STRING
 
     'The auto-included support files are named with "\" separators no matter the
@@ -340,7 +340,7 @@ FUNCTION ResolveDebugPath$ (path$, isInternal As Long)
     END IF
 END FUNCTION
 
-SUB AddCppLine (buf As LONG)
+SUB AddCppLine (buf AS LONG)
     DIM incName AS STRING
     DIM lineNum AS LONG
     DIM isInternal AS LONG
@@ -378,7 +378,7 @@ SUB AddCppLine (buf As LONG)
     WriteBufLine buf, "#line " + _TOSTR$(lineNum) + AddCppLine_suffix
 END SUB
 
-SUB WriteBufLineCpp (buf As Long, s as String)
+SUB WriteBufLineCpp (buf AS LONG, s AS STRING)
     IF NOT SBufCppLineStatus(buf) THEN
         AddCppLine buf
     ELSE
