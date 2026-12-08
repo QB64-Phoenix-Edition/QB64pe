@@ -1,12 +1,51 @@
-qbs *_FUNC_IDERESTORE_STRING_IDERESTORE=NULL;
-#line 12944 "ide/ide_methods.bas"
-if (!_FUNC_IDERESTORE_STRING_IDERESTORE)_FUNC_IDERESTORE_STRING_IDERESTORE=qbs_new(0,0);
-int32 *_FUNC_IDERESTORE_LONG_RESULT=NULL;
-#line 12949 "ide/ide_methods.bas"
-if(_FUNC_IDERESTORE_LONG_RESULT==NULL){
-#line 12949 "ide/ide_methods.bas"
-_FUNC_IDERESTORE_LONG_RESULT=(int32*)mem_static_malloc(4);
-#line 12949 "ide/ide_methods.bas"
-*_FUNC_IDERESTORE_LONG_RESULT=0;
-#line 12949 "ide/ide_methods.bas"
+#line 12953 "ide/ide_methods.bas"
+qbs*oldstr502_1=NULL;
+#line 12953 "ide/ide_methods.bas"
+if(_SUB_IDESAVE_STRING_F->tmp||_SUB_IDESAVE_STRING_F->fixed||_SUB_IDESAVE_STRING_F->readonly){
+#line 12953 "ide/ide_methods.bas"
+oldstr502_1=_SUB_IDESAVE_STRING_F;
+#line 12953 "ide/ide_methods.bas"
+if (oldstr502_1->cmem_descriptor){
+#line 12953 "ide/ide_methods.bas"
+_SUB_IDESAVE_STRING_F=qbs_new_cmem(oldstr502_1->len,0);
+#line 12953 "ide/ide_methods.bas"
+}else{
+#line 12953 "ide/ide_methods.bas"
+_SUB_IDESAVE_STRING_F=qbs_new(oldstr502_1->len,0);
+#line 12953 "ide/ide_methods.bas"
+}
+#line 12953 "ide/ide_methods.bas"
+memcpy(_SUB_IDESAVE_STRING_F->chr,oldstr502_1->chr,oldstr502_1->len);
+#line 12953 "ide/ide_methods.bas"
+}
+qbs *_SUB_IDESAVE_STRING_LINEENDING=NULL;
+#line 12958 "ide/ide_methods.bas"
+if (!_SUB_IDESAVE_STRING_LINEENDING)_SUB_IDESAVE_STRING_LINEENDING=qbs_new(0,0);
+int32 *_SUB_IDESAVE_LONG_I=NULL;
+#line 12959 "ide/ide_methods.bas"
+if(_SUB_IDESAVE_LONG_I==NULL){
+#line 12959 "ide/ide_methods.bas"
+_SUB_IDESAVE_LONG_I=(int32*)mem_static_malloc(4);
+#line 12959 "ide/ide_methods.bas"
+*_SUB_IDESAVE_LONG_I=0;
+#line 12959 "ide/ide_methods.bas"
+}
+#line 12959 "ide/ide_methods.bas"
+int64 fornext_value502_3;
+#line 12959 "ide/ide_methods.bas"
+int64 fornext_finalvalue502_3;
+#line 12959 "ide/ide_methods.bas"
+int64 fornext_step502_3;
+#line 12959 "ide/ide_methods.bas"
+uint8 fornext_step_negative502_3;
+qbs *_SUB_IDESAVE_STRING_OUTFILE=NULL;
+#line 12960 "ide/ide_methods.bas"
+if (!_SUB_IDESAVE_STRING_OUTFILE)_SUB_IDESAVE_STRING_OUTFILE=qbs_new(0,0);
+#line 12961 "ide/ide_methods.bas"
+byte_element_struct *byte_element_502_4=NULL;
+#line 12961 "ide/ide_methods.bas"
+if (!byte_element_502_4){
+#line 12961 "ide/ide_methods.bas"
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_502_4=(byte_element_struct*)(mem_static_pointer-12); else byte_element_502_4=(byte_element_struct*)mem_static_malloc(12);
+#line 12961 "ide/ide_methods.bas"
 }

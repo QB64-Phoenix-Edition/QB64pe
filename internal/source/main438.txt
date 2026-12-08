@@ -1,168 +1,68 @@
-#line 321 "emit/embed.bas"
-void SUB_EMBEDMANSAVE(){
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
+qbs* FUNC_EMBEDMANTRIMEOL(qbs*_FUNC_EMBEDMANTRIMEOL_STRING_LN){
+#line 338 "emit/embed.bas"
 qbs *tqbs;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 ptrszint tmp_long;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 int32 tmp_fileno;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 #include "data438.txt"
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 mem_lock *sf_mem_lock;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 new_mem_lock();
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 sf_mem_lock->type=3;
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 libqb_check_stack();
-#line 321 "emit/embed.bas"
+#line 338 "emit/embed.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 322 "emit/embed.bas"
+#line 339 "emit/embed.bas"
+S_438_1:;
+#line 339 "emit/embed.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_right(_FUNC_EMBEDMANTRIMEOL_STRING_LN, 1 ),func_chr( 13 ))))||is_error_pending()){
+#line 339 "emit/embed.bas"
+if(qbevent){evnt(30480,339,"embed.bas");if(r)goto S_438_1;}
+#line 340 "emit/embed.bas"
 do{
-#line 322 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,322,"embed.bas");}while(r);
-#line 324 "emit/embed.bas"
-do{
-#line 324 "emit/embed.bas"
-qbs_set(_SUB_EMBEDMANSAVE_STRING_SPEC,FUNC_EMBEDMANSPEC());
-#line 324 "emit/embed.bas"
+#line 340 "emit/embed.bas"
+qbs_set(_FUNC_EMBEDMANTRIMEOL_STRING_EMBEDMANTRIMEOL,qbs_left(_FUNC_EMBEDMANTRIMEOL_STRING_LN,_FUNC_EMBEDMANTRIMEOL_STRING_LN->len- 1 ));
+#line 340 "emit/embed.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 324 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,324,"embed.bas");}while(r);
-#line 325 "emit/embed.bas"
-S_438_3:;
-#line 325 "emit/embed.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(_SUB_EMBEDMANSAVE_STRING_SPEC->len== 0 )))||is_error_pending()){
-#line 325 "emit/embed.bas"
-if(qbevent){evnt(30480,325,"embed.bas");if(r)goto S_438_3;}
-#line 325 "emit/embed.bas"
-do{
-#line 325 "emit/embed.bas"
-goto exit_subfunc;
-#line 325 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,325,"embed.bas");}while(r);
-#line 325 "emit/embed.bas"
-}
-#line 326 "emit/embed.bas"
-do{
-#line 326 "emit/embed.bas"
-*_SUB_EMBEDMANSAVE_INTEGER_FF=func_freefile();
-#line 326 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,326,"embed.bas");}while(r);
-#line 327 "emit/embed.bas"
-do{
-#line 327 "emit/embed.bas"
-sub_open(_SUB_EMBEDMANSAVE_STRING_SPEC, 4 ,NULL,NULL,*_SUB_EMBEDMANSAVE_INTEGER_FF,NULL,0);
-#line 327 "emit/embed.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 327 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,327,"embed.bas");}while(r);
-#line 328 "emit/embed.bas"
-do{
-#line 328 "emit/embed.bas"
-tab_spc_cr_size=2;
-#line 328 "emit/embed.bas"
-tab_fileno=tmp_fileno=*_SUB_EMBEDMANSAVE_INTEGER_FF;
-#line 328 "emit/embed.bas"
-if (is_error_pending()) goto skip438_2;
-#line 328 "emit/embed.bas"
-sub_file_print(tmp_fileno,qbs_add(qbs_add(qbs_add(qbs_add(qbs_new_txt_len("qb64pe-embed-manifest 1",23),qbs_new_txt_len(" ",1)),qbs__tostr((int64)(*__INTEGER64_EMBEDMANCPPLEN),NULL,0)),qbs_new_txt_len(" ",1)),__STRING_VERSION), 0, 0, 1);
-#line 328 "emit/embed.bas"
-if (is_error_pending()) goto skip438_2;
-#line 328 "emit/embed.bas"
-skip438_2:
-#line 328 "emit/embed.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 328 "emit/embed.bas"
-tab_spc_cr_size=1;
-#line 328 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,328,"embed.bas");}while(r);
-#line 329 "emit/embed.bas"
-S_438_9:;
-#line 329 "emit/embed.bas"
-fornext_value438_4= 0 ;
-#line 329 "emit/embed.bas"
-fornext_finalvalue438_4=*__LONG_EMBEDMANCOUNT- 1 ;
-#line 329 "emit/embed.bas"
-fornext_step438_4= 1 ;
-#line 329 "emit/embed.bas"
-if (fornext_step438_4<0) fornext_step_negative438_4=1; else fornext_step_negative438_4=0;
-#line 329 "emit/embed.bas"
-if (is_error_pending()) goto fornext_error438_4;
-#line 329 "emit/embed.bas"
-goto fornext_entrylabel438_4;
-#line 329 "emit/embed.bas"
-while(1){
-#line 329 "emit/embed.bas"
-fornext_value438_4=fornext_step438_4+(*_SUB_EMBEDMANSAVE_LONG_I);
-#line 329 "emit/embed.bas"
-fornext_entrylabel438_4:
-#line 329 "emit/embed.bas"
-*_SUB_EMBEDMANSAVE_LONG_I=fornext_value438_4;
-#line 329 "emit/embed.bas"
-if (fornext_step_negative438_4){
-#line 329 "emit/embed.bas"
-if (fornext_value438_4<fornext_finalvalue438_4) break;
-#line 329 "emit/embed.bas"
+#line 340 "emit/embed.bas"
+if(!qbevent)break;evnt(30480,340,"embed.bas");}while(r);
+#line 341 "emit/embed.bas"
 }else{
-#line 329 "emit/embed.bas"
-if (fornext_value438_4>fornext_finalvalue438_4) break;
-#line 329 "emit/embed.bas"
-}
-#line 329 "emit/embed.bas"
-fornext_error438_4:;
-#line 329 "emit/embed.bas"
-if(qbevent){evnt(30480,329,"embed.bas");if(r)goto S_438_9;}
-#line 330 "emit/embed.bas"
+#line 342 "emit/embed.bas"
 do{
-#line 330 "emit/embed.bas"
-tab_spc_cr_size=2;
-#line 330 "emit/embed.bas"
-tab_fileno=tmp_fileno=*_SUB_EMBEDMANSAVE_INTEGER_FF;
-#line 330 "emit/embed.bas"
-if (is_error_pending()) goto skip438_5;
-#line 330 "emit/embed.bas"
-sub_file_print(tmp_fileno,qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs__tostr((int64)(((int64*)(__ARRAY_INTEGER64_EMBEDMANSIZE[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_INTEGER64_EMBEDMANSIZE[4],__ARRAY_INTEGER64_EMBEDMANSIZE[5])]),NULL,0),qbs_new_txt_len(" ",1)),qbs__tostr((int64)(((int64*)(__ARRAY_INTEGER64_EMBEDMANTIME[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_INTEGER64_EMBEDMANTIME[4],__ARRAY_INTEGER64_EMBEDMANTIME[5])]),NULL,0)),qbs_new_txt_len(" ",1)),(((qbs**)(__ARRAY_STRING_EMBEDMANHASH[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_STRING_EMBEDMANHASH[4],__ARRAY_STRING_EMBEDMANHASH[5])])),qbs_new_txt_len(" ",1)),qbs__tostr((int8)(((int8*)(__ARRAY_BYTE_EMBEDMANPACKED[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_BYTE_EMBEDMANPACKED[4],__ARRAY_BYTE_EMBEDMANPACKED[5])]),NULL,0)),qbs_new_txt_len(" ",1)),(((qbs**)(__ARRAY_STRING_EMBEDMANHAND[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_STRING_EMBEDMANHAND[4],__ARRAY_STRING_EMBEDMANHAND[5])])),qbs_new_txt_len(" ",1)),(((qbs**)(__ARRAY_STRING_EMBEDMANPATH[0]))[array_check((*_SUB_EMBEDMANSAVE_LONG_I)-__ARRAY_STRING_EMBEDMANPATH[4],__ARRAY_STRING_EMBEDMANPATH[5])])), 0, 0, 1);
-#line 330 "emit/embed.bas"
-if (is_error_pending()) goto skip438_5;
-#line 330 "emit/embed.bas"
-skip438_5:
-#line 330 "emit/embed.bas"
+#line 342 "emit/embed.bas"
+qbs_set(_FUNC_EMBEDMANTRIMEOL_STRING_EMBEDMANTRIMEOL,_FUNC_EMBEDMANTRIMEOL_STRING_LN);
+#line 342 "emit/embed.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 330 "emit/embed.bas"
-tab_spc_cr_size=1;
-#line 330 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,330,"embed.bas");}while(r);
-#line 331 "emit/embed.bas"
-fornext_continue_438_3:;
-#line 331 "emit/embed.bas"
+#line 342 "emit/embed.bas"
+if(!qbevent)break;evnt(30480,342,"embed.bas");}while(r);
+#line 343 "emit/embed.bas"
 }
-#line 331 "emit/embed.bas"
-fornext_exit_438_3:;
-#line 332 "emit/embed.bas"
-do{
-#line 332 "emit/embed.bas"
-sub_close(*_SUB_EMBEDMANSAVE_INTEGER_FF,1);
-#line 332 "emit/embed.bas"
-if(!qbevent)break;evnt(30480,332,"embed.bas");}while(r);
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
 exit_subfunc:;
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
 free_mem_lock(sf_mem_lock);
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
 #include "free438.txt"
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
 cmem_sp=tmp_cmem_sp;
-#line 333 "emit/embed.bas"
+#line 344 "emit/embed.bas"
+qbs_maketmp(_FUNC_EMBEDMANTRIMEOL_STRING_EMBEDMANTRIMEOL);return _FUNC_EMBEDMANTRIMEOL_STRING_EMBEDMANTRIMEOL;
+#line 344 "emit/embed.bas"
 }
