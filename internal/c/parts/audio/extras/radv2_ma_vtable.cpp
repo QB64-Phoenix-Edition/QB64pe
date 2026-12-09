@@ -10,11 +10,11 @@
 #define RAD_DETECT_REPEATS 1
 #include "radv2/player20.hpp"
 #include "radv2/validate20.hpp"
+#include <new>
 
 struct ma_radv2 {
     // This part is for miniaudio
     ma_data_source_base ds; /* The decoder can be used independently as a data source. */
-    ma_read_proc onRead;
     ma_seek_proc onSeek;
     ma_tell_proc onTell;
     void *pReadSeekTellUserData;
@@ -29,6 +29,12 @@ struct ma_radv2 {
     int sampleUpdate;   // Size of each update in samples after which the player must be updated
 };
 
+static void ma_radv2_init_opal(Opal *adlib) {
+    opalInit(adlib, MA_DEFAULT_SAMPLE_RATE);
+    // RADPlayer clears both register banks before it writes the OPL3 mode register.
+    opalWriteReg(adlib, 0x105, 1);
+}
+
 static ma_result ma_radv2_seek_to_pcm_frame(ma_radv2 *pRadv2, ma_uint64 frameIndex) {
     if (!pRadv2) {
         return MA_INVALID_ARGS;
@@ -36,7 +42,10 @@ static ma_result ma_radv2_seek_to_pcm_frame(ma_radv2 *pRadv2, ma_uint64 frameInd
 
     // We can only reset the player to the beginning
     if (frameIndex == 0) {
+        ma_radv2_init_opal(pRadv2->adlib);
         pRadv2->player->Stop();
+        opalFlushWriteBuf(pRadv2->adlib);
+        pRadv2->sampleCount = 0;
         return MA_SUCCESS;
     }
 
@@ -93,13 +102,13 @@ static ma_result ma_radv2_read_pcm_frames(ma_radv2 *pRadv2, void *pFramesOut, ma
 
     ma_result result = MA_SUCCESS; /* Must be initialized to MA_SUCCESS. */
     ma_uint64 totalFramesRead = 0;
-    ma_int16 *buffer = (ma_int16 *)pFramesOut;
+    auto *buffer = static_cast<int16_t *>(pFramesOut);
     bool repeat = false;
 
     while (totalFramesRead < frameCount) {
-        pRadv2->adlib->Sample(&buffer[0], &buffer[1]); // Get the left and right sample
-        buffer += 2;                                   // Increment the buffer pointer twice for 2 channels
-        ++totalFramesRead;                             // Increment the frame counter
+        opalSample(pRadv2->adlib, &buffer[0], &buffer[1]);
+        buffer += 2;
+        ++totalFramesRead;
 
         // Time to update player?
         pRadv2->sampleCount++;
@@ -196,20 +205,6 @@ static ma_data_source_vtable ma_data_source_vtable_radv2 = {
 };
 // clang-format on
 
-static int ma_radv2_of_callback__read(void *pUserData, unsigned char *pBufferOut, int bytesToRead) {
-    ma_radv2 *pRadv2 = (ma_radv2 *)pUserData;
-    ma_result result;
-    size_t bytesRead;
-
-    result = pRadv2->onRead(pRadv2->pReadSeekTellUserData, (void *)pBufferOut, bytesToRead, &bytesRead);
-
-    if (result != MA_SUCCESS) {
-        return -1;
-    }
-
-    return (int)bytesRead;
-}
-
 static int ma_radv2_of_callback__seek(void *pUserData, ma_int64 offset, int whence) {
     ma_radv2 *pRadv2 = (ma_radv2 *)pUserData;
     ma_result result;
@@ -276,6 +271,44 @@ static ma_result ma_radv2_init_internal(const ma_decoding_backend_config *pConfi
     return MA_SUCCESS;
 }
 
+static ma_result ma_radv2_init_tune(ma_radv2 *pRadv2, std::unique_ptr<uint8_t[]> tune, size_t tuneSize) {
+    // The RAD v1 validator allows one trailing zero byte for older tracks.
+    tune[tuneSize] = 0;
+    if (const auto *reason = RADValidate(tune.get(), tuneSize)) {
+        audio_log_warn("Not a valid RAD file: %s", reason);
+        return MA_INVALID_FILE;
+    }
+
+    std::unique_ptr<RADPlayer> player(new (std::nothrow) RADPlayer());
+    std::unique_ptr<Opal> adlib(new (std::nothrow) Opal);
+    if (!player || !adlib) {
+        return MA_OUT_OF_MEMORY;
+    }
+
+    ma_radv2_init_opal(adlib.get());
+    player->Init(
+        tune.get(),
+        [](void *arg, uint16_t reg, uint8_t data) {
+            // A RAD tick can key a voice off and back on. Give the chip time to see both writes.
+            opalWriteRegBuffered(static_cast<Opal *>(arg), reg, data);
+        },
+        adlib.get());
+
+    const auto hertz = player->GetHertz();
+    if (hertz <= 0) {
+        return MA_INVALID_FILE;
+    }
+
+    pRadv2->totalTime = player->ComputeTotalTime();
+    // Apply the reset writes before playback begins.
+    opalFlushWriteBuf(adlib.get());
+    pRadv2->sampleUpdate = MA_DEFAULT_SAMPLE_RATE / hertz;
+    pRadv2->player = player.release();
+    pRadv2->adlib = adlib.release();
+    pRadv2->tune = tune.release();
+    return MA_SUCCESS;
+}
+
 static ma_result ma_radv2_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell_proc onTell, void *pReadSeekTellUserData,
                                const ma_decoding_backend_config *pConfig, const ma_allocation_callbacks *pAllocationCallbacks, ma_radv2 *pRadv2) {
     (void)pAllocationCallbacks;
@@ -289,7 +322,6 @@ static ma_result ma_radv2_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell
         return MA_INVALID_ARGS; /* onRead and onSeek are mandatory. */
     }
 
-    pRadv2->onRead = onRead;
     pRadv2->onSeek = onSeek;
     pRadv2->onTell = onTell;
     pRadv2->pReadSeekTellUserData = pReadSeekTellUserData;
@@ -301,80 +333,32 @@ static ma_result ma_radv2_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell
 
     // Calculate the length
     auto file_size = ma_radv2_of_callback__tell(pRadv2);
-    if (file_size < 1) {
+    if (file_size < 1 || file_size >= std::numeric_limits<ptrdiff_t>::max()) {
         return MA_INVALID_FILE;
     }
 
-    // See to the beginning of the file
+    // Seek to the beginning of the file
     if (ma_radv2_of_callback__seek(pRadv2, 0, SEEK_SET) != 0) {
         return MA_BAD_SEEK;
     }
 
-    // Allocate some memory for the tune
-    pRadv2->tune = new uint8_t[file_size];
-    if (!pRadv2->tune) {
+    const auto tuneSize = static_cast<size_t>(file_size);
+    std::unique_ptr<uint8_t[]> tune(new (std::nothrow) uint8_t[tuneSize + 1]);
+    if (!tune) {
         return MA_OUT_OF_MEMORY;
     }
 
-    // Read the file
-    if (ma_radv2_of_callback__read(pRadv2, pRadv2->tune, (int)file_size) < 1) {
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
+    size_t bytesRead = 0;
+    if (onRead(pReadSeekTellUserData, tune.get(), tuneSize, &bytesRead) != MA_SUCCESS || bytesRead != tuneSize) {
         return MA_IO_ERROR;
     }
 
-    // Create the RADv2 Player objects
-    pRadv2->player = new RADPlayer();
-    if (!pRadv2->player) {
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_OUT_OF_MEMORY;
+    result = ma_radv2_init_tune(pRadv2, std::move(tune), tuneSize);
+    if (result != MA_SUCCESS) {
+        return result;
     }
 
-    // Create the RADv2 Opal object
-    pRadv2->adlib = new Opal(MA_DEFAULT_SAMPLE_RATE);
-    if (!pRadv2->adlib) {
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_OUT_OF_MEMORY;
-    }
-
-    // Check if the file is valid
-    if (RADValidate(pRadv2->tune, file_size)) {
-        delete pRadv2->adlib;
-        pRadv2->adlib = nullptr;
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        audio_log_warn("Not a valid RAD file");
-        return MA_INVALID_FILE;
-    }
-
-    // Initialize the player
-    // We'll use a lambda here and pass the pRadv2 pointer using 'arg'
-    pRadv2->player->Init(pRadv2->tune, [](void *arg, uint16_t reg, uint8_t data) { ((ma_radv2 *)arg)->adlib->Port(reg, data); }, pRadv2);
-
-    // Get the playback rate
-    if (pRadv2->player->GetHertz() < 0) {
-        delete pRadv2->adlib;
-        pRadv2->adlib = nullptr;
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_INVALID_FILE;
-    }
-
-    // Get the total playback time
-    pRadv2->totalTime = pRadv2->player->ComputeTotalTime();
-    // Setup some stuff
-    pRadv2->sampleCount = 0;
-    pRadv2->sampleUpdate = MA_DEFAULT_SAMPLE_RATE / pRadv2->player->GetHertz();
-
-    audio_log_trace("Loaded RAD music file from memory (%llu bytes)", file_size);
+    audio_log_trace("Loaded RAD music file from memory (%zu bytes)", tuneSize);
 
     return MA_SUCCESS;
 }
@@ -408,8 +392,8 @@ static ma_result ma_radv2_init_file(const char *pFilePath, const ma_decoding_bac
     }
 
     // Calculate the length
-    auto file_size = std::ftell(fd);
-    if (file_size < 1) {
+    const auto file_size = static_cast<ma_int64>(std::ftell(fd));
+    if (file_size < 1 || file_size >= std::numeric_limits<ptrdiff_t>::max()) {
         std::fclose(fd);
         return MA_INVALID_FILE;
     }
@@ -417,74 +401,24 @@ static ma_result ma_radv2_init_file(const char *pFilePath, const ma_decoding_bac
     // Seek to the beginning of the file
     std::rewind(fd);
 
-    // Allocate some memory for the tune
-    pRadv2->tune = new uint8_t[file_size];
-    if (!pRadv2->tune) {
+    const auto tuneSize = static_cast<size_t>(file_size);
+    std::unique_ptr<uint8_t[]> tune(new (std::nothrow) uint8_t[tuneSize + 1]);
+    if (!tune) {
         std::fclose(fd);
         return MA_OUT_OF_MEMORY;
     }
 
-    // Read the file
-    if (std::fread(pRadv2->tune, sizeof(uint8_t), file_size, fd) != file_size || ferror(fd)) {
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
+    if (std::fread(tune.get(), 1, tuneSize, fd) != tuneSize || std::ferror(fd)) {
         std::fclose(fd);
         return MA_IO_ERROR;
     }
 
-    // Close the file now that we've read it into memory
     std::fclose(fd);
 
-    // Create the RADv2 Player objects
-    pRadv2->player = new RADPlayer();
-    if (!pRadv2->player) {
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_OUT_OF_MEMORY;
+    result = ma_radv2_init_tune(pRadv2, std::move(tune), tuneSize);
+    if (result != MA_SUCCESS) {
+        return result;
     }
-
-    // Create the RADv2 Opal object
-    pRadv2->adlib = new Opal(MA_DEFAULT_SAMPLE_RATE);
-    if (!pRadv2->adlib) {
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_OUT_OF_MEMORY;
-    }
-
-    // Check if the file is valid
-    if (RADValidate(pRadv2->tune, file_size)) {
-        delete pRadv2->adlib;
-        pRadv2->adlib = nullptr;
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        audio_log_warn("Not a valid RAD file");
-        return MA_INVALID_FILE;
-    }
-
-    // Initialize the player
-    // We'll use a lambda here and pass the pRadv2 pointer using 'arg'
-    pRadv2->player->Init(pRadv2->tune, [](void *arg, uint16_t reg, uint8_t data) { ((ma_radv2 *)arg)->adlib->Port(reg, data); }, pRadv2);
-
-    // Get the playback rate
-    if (pRadv2->player->GetHertz() < 0) {
-        delete pRadv2->adlib;
-        pRadv2->adlib = nullptr;
-        delete pRadv2->player;
-        pRadv2->player = nullptr;
-        delete[] pRadv2->tune;
-        pRadv2->tune = nullptr;
-        return MA_INVALID_FILE;
-    }
-
-    // Get the total playback time
-    pRadv2->totalTime = pRadv2->player->ComputeTotalTime();
-    // Setup some stuff
-    pRadv2->sampleCount = 0;
-    pRadv2->sampleUpdate = MA_DEFAULT_SAMPLE_RATE / pRadv2->player->GetHertz();
 
     audio_log_trace("Loaded RAD music file from disk (%s)", pFilePath);
 
@@ -497,9 +431,6 @@ static void ma_radv2_uninit(ma_radv2 *pRadv2, const ma_allocation_callbacks *pAl
     }
 
     (void)pAllocationCallbacks;
-
-    // Stop any ongoing playback
-    pRadv2->player->Stop();
 
     delete pRadv2->adlib;
     pRadv2->adlib = nullptr;

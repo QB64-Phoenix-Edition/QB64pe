@@ -4,7 +4,7 @@
 //  This implements a data source that decodes MIDI files using:
 //  foo_midi (heavily modified) from https://github.com/stuerp/foo_midi (MIT license)
 //  libmidi (modified) https://github.com/stuerp/libmidi (MIT license)
-//  Opal (refactored) from https://www.3eality.com/productions/reality-adlib-tracker (Public Domain)
+//  Opal from https://github.com/RealBitdancer/opal (MIT license)
 //  primesynth (heavily modified) from https://github.com/mosmeh/primesynth (MIT license)
 //  stb_vorbis.c from https://github.com/nothings/stb (Public Domain)
 //  TinySoundFont from https://github.com/schellingb/TinySoundFont (MIT license)

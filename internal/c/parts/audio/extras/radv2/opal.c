@@ -8,7 +8,7 @@
     written from scratch. See THIRD_PARTY_LICENSES.md.
 */
 
-#include "opal/opal.h"
+#include "opal.h"
 
 #include <stdint.h>
 #include <string.h>
