@@ -2368,7 +2368,7 @@ SUB reginternal
     id.subfunc = 1
     id.callname = "func__sndnew"
     id.args = 4
-    id.arg = MKL$(ULONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(ULONGTYPE - ISPOINTER)
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(ULONGTYPE - ISPOINTER)
     id.specialformat = "?[,[?][,[?][,?]]]"
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_SNDNEW(frames&[, channels&][, bits&][, sampleRate&])"
