@@ -1,0 +1,5 @@
+$Console:Only
+
+CONST RESULTVALUE = 10 / (3 - 3)
+PRINT RESULTVALUE
+System

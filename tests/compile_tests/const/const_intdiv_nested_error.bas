@@ -1,0 +1,5 @@
+$Console:Only
+
+CONST RESULTVALUE = 1 + 10 \ .5
+PRINT RESULTVALUE
+System
