@@ -53,7 +53,7 @@ These libraries are pulled in if `_LOADIMAGE()` or `_SAVEIMAGE()` functionality 
 | :------ | :-----: | :----------- | :------- |
 | stb_image | MIT/Public Domain | license_stb_image.txt | internal/c/parts/video/image/stb/ |
 | nanosvg | zlib | license_nanosvg.txt | internal/c/parts/video/image/nanosvg/ |
-| tiny_webp | BSD-3-Clause | license_tiny_webp.txt | internal/c/parts/video/image/tiny_webp/ |
+| sg_webp | MIT and BSD-3-Clause | license_sg_webp.txt | internal/c/parts/video/image/sg_webp/ |
 | QOI | MIT | license_qoi.txt | internal/c/parts/video/image/qoi/ |
 | stb_image_write | MIT/Public Domain | license_stb_image_write.txt | internal/c/parts/video/image/stb/ |
 | HQx | Apache License v2 | license_hqx.txt | internal/c/parts/video/image/pixelscalers/ |
