@@ -24,9 +24,9 @@
 
 */
 
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #ifndef RAD_DETECT_REPEATS
 #    define RAD_DETECT_REPEATS 0
@@ -106,6 +106,7 @@ class RADPlayer {
             int8_t TransposeOctave;
             int8_t TransposeNote;
             uint8_t LastInstrument;
+            bool Updated;
         } Riff, IRiff;
     };
 
@@ -244,28 +245,18 @@ const int8_t RADPlayer::NoteSize[] = {0, 2, 1, 3, 1, 3, 2, 4};
 const uint16_t RADPlayer::ChanOffsets3[9] = {0, 1, 2, 0x100, 0x101, 0x102, 6, 7, 8};             // OPL3 first channel
 const uint16_t RADPlayer::Chn2Offsets3[9] = {3, 4, 5, 0x103, 0x104, 0x105, 0x106, 0x107, 0x108}; // OPL3 second channel
 const uint16_t RADPlayer::NoteFreq[] = {0x16b, 0x181, 0x198, 0x1b0, 0x1ca, 0x1e5, 0x202, 0x220, 0x241, 0x263, 0x287, 0x2ae};
-// clang-format off
-const uint16_t RADPlayer::OpOffsets3[9][4] = {
-    {  0x00B, 0x008, 0x003, 0x000  },
-    {  0x00C, 0x009, 0x004, 0x001  },
-    {  0x00D, 0x00A, 0x005, 0x002  },
-    {  0x10B, 0x108, 0x103, 0x100  },
-    {  0x10C, 0x109, 0x104, 0x101  },
-    {  0x10D, 0x10A, 0x105, 0x102  },
-    {  0x113, 0x110, 0x013, 0x010  },
-    {  0x114, 0x111, 0x014, 0x011  },
-    {  0x115, 0x112, 0x015, 0x012  }
-};
+const uint16_t RADPlayer::OpOffsets3[9][4] = {{0x00B, 0x008, 0x003, 0x000}, {0x00C, 0x009, 0x004, 0x001}, {0x00D, 0x00A, 0x005, 0x002},
+                                              {0x10B, 0x108, 0x103, 0x100}, {0x10C, 0x109, 0x104, 0x101}, {0x10D, 0x10A, 0x105, 0x102},
+                                              {0x113, 0x110, 0x013, 0x010}, {0x114, 0x111, 0x014, 0x011}, {0x115, 0x112, 0x015, 0x012}};
 const bool RADPlayer::AlgCarriers[7][4] = {
-    {  true, false, false, false  },  // 0 - 2op - op < op
-    {  true, true,  false, false  },  // 1 - 2op - op + op
-    {  true, false, false, false  },  // 2 - 4op - op < op < op < op
-    {  true, false, false, true   },  // 3 - 4op - op < op < op + op
-    {  true, false, true,  false  },  // 4 - 4op - op < op + op < op
-    {  true, false, true,  true   },  // 5 - 4op - op < op + op + op
-    {  true, true,  true,  true   },  // 6 - 4op - op + op + op + op
+    {true, false, false, false}, // 0 - 2op - op < op
+    {true, true, false, false},  // 1 - 2op - op + op
+    {true, false, false, false}, // 2 - 4op - op < op < op < op
+    {true, false, false, true},  // 3 - 4op - op < op < op + op
+    {true, false, true, false},  // 4 - 4op - op < op + op < op
+    {true, false, true, true},   // 5 - 4op - op < op + op + op
+    {true, true, true, true},    // 6 - 4op - op + op + op + op
 };
-// clang-format on
 
 //==================================================================================================
 // Initialise a RAD tune for playback.  This assumes the tune data is valid and does minimal data
@@ -1003,6 +994,8 @@ void RADPlayer::ResetFX(CEffects *fx) {
 void RADPlayer::TickRiff(int channum, CChannel::CRiff &riff, bool chan_riff) {
     uint8_t lineid;
 
+    riff.Updated = true;
+
     if (riff.SpeedCnt == 0) {
         ResetFX(&riff.FX);
         return;
@@ -1024,6 +1017,11 @@ void RADPlayer::TickRiff(int channum, CChannel::CRiff &riff, bool chan_riff) {
     if (trk && (*trk & 0x7F) == line) {
         lineid = *trk++;
 
+        // The current riff may be clobbered by recursive riffs.
+        // If this happens, this riff should exit early and not update the
+        // current playing riff pointer (or attempt a line jump).
+        riff.Updated = false;
+
         if (chan_riff) {
 
             // Channel riff: play current note
@@ -1044,6 +1042,11 @@ void RADPlayer::TickRiff(int channum, CChannel::CRiff &riff, bool chan_riff) {
                 PlayNote(channum, NoteNum, OctaveNum, InstNum, EffectNum, Param, SIRiff, col > 0 ? (col - 1) & 3 : 0);
             } while (!last);
         }
+
+        // Exit if another riff replaced or stopped this riff in the recursive call.
+        if (riff.Updated)
+            return;
+        riff.Updated = true;
 
         // Last line?
         if (lineid & 0x80)

@@ -6,11 +6,14 @@
 
     Call RADValidate with a pointer to your tune and the size in bytes.  It
     will return either NULL for all okay, or a pointer to a null-terminated
-    string describing what is wrong with the data.
+    string describing what is wrong with the data. RAD v1 data must have an
+    extra zero byte after the tune, which is not included in the size.
 
 */
 
-#include <cstdint>
+#include <stdint.h>
+
+const char *RADValidate(const void *data, size_t data_size);
 
 //==================================================================================================
 // The error strings are all supplied here in case you want to translate them to another language
@@ -64,23 +67,32 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
 
     // Instruments
     while (true) {
+        if (pos >= end)
+            return g_RADTruncated;
+
         uint8_t num = *(pos++);
 
-        if (num) {
-            pos += 11;
-
-            if (pos >= end)
-                return g_RADTruncated;
-        } else
+        if (num == 0)
             break;
+
+        if (num > 127)
+            return g_RADBadInstrument;
+
+        if (end - pos <= 11)
+            return g_RADTruncated;
+
+        pos += 11;
     }
 
     // Order list
+    if (pos >= end)
+        return g_RADTruncated;
+
     uint8_t num_orders = *(pos++);
     if (num_orders > 128)
         return g_RADOrderListTooLarge;
 
-    if (pos + num_orders >= end)
+    if (end - pos <= num_orders)
         return g_RADTruncated;
 
     for (i = 0; i < num_orders; i++) {
@@ -106,7 +118,7 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
     }
 
     // Pattern offset table
-    if (pos + 64 >= end)
+    if (end - pos <= 64)
         return g_RADTruncated;
 
     for (i = 0; i < 32; i++) {
@@ -116,7 +128,7 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
         pattern_offsets[i] = pattern_used[i] ? (pos[0] | (pos[1] << 8)) : 0;
         pos += 2;
 
-        if (pattern_used[i] && (start + pattern_offsets[i] >= end))
+        if (pattern_used[i] && pattern_offsets[i] >= end - start)
             return g_RADPattTruncated;
     }
 
@@ -129,6 +141,9 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
 
         do {
             // Line number
+            if (pos >= end)
+                return g_RADPattTruncated;
+
             uint8_t line_num = *(pos++);
             if ((line_num & 0x7F) >= 64)
                 return g_RADPattBadLineNum;
@@ -136,7 +151,7 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
             last_line = (line_num & 0x80) ? true : false;
 
             do {
-                if (pos + 2 >= end)
+                if (end - pos < 3)
                     return g_RADPattTruncated;
 
                 // Channel
@@ -160,6 +175,9 @@ static const char *RADValidate10(const void *data, const uint8_t *end) {
                 // Effect
                 uint8_t fx = (b2 & 0x0F);
                 if (fx) {
+                    if (pos >= end)
+                        return g_RADPattTruncated;
+
                     // Parameter
                     // uint8_t param = *pos;
                     pos++;

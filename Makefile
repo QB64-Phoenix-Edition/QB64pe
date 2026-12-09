@@ -403,7 +403,7 @@ ifneq ($(filter y,$(DEP_SCREENIMAGE) $(DEP_IMAGE_CODEC)),)
 	CXXFLAGS += -DDEPENDENCY_IMAGE_CODEC
 	QBLIB_NAME := $(addsuffix 1,$(QBLIB_NAME))
 
-	LICENSE_IN_USE += stb_image nanosvg qoi stb_image_write hqx mmpx sxbr
+	LICENSE_IN_USE += stb_image nanosvg qoi stb_image_write hqx mmpx sxbr sg_webp
 else
 	QBLIB_NAME := $(addsuffix 0,$(QBLIB_NAME))
 endif

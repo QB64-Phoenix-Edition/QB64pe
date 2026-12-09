@@ -15,21 +15,13 @@ const unsigned OPLPlayer::voice_num[18] = {0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x
 const unsigned OPLPlayer::oper_num[18] = {0x0, 0x1, 0x2, 0x8, 0x9, 0xA, 0x10, 0x11, 0x12, 0x100, 0x101, 0x102, 0x108, 0x109, 0x10A, 0x110, 0x111, 0x112};
 
 // ----------------------------------------------------------------------------
-OPLPlayer::OPLPlayer(int numChips, int frequency) {
-    m_numChips = numChips;
-    m_voices.resize(numChips * 18);
-    m_sampleFIFO.resize(m_numChips);
-
-    m_sampleRate = frequency;
-
+OPLPlayer::OPLPlayer(int numChips, int frequency)
+    : m_opl3(numChips), m_numChips(numChips), m_sampleRate(frequency), m_sampleFIFO(numChips), m_voices(numChips * 18) {
     reset();
 }
 
 // ----------------------------------------------------------------------------
-OPLPlayer::~OPLPlayer() {
-    for (auto &opl : m_opl3)
-        delete opl;
-}
+OPLPlayer::~OPLPlayer() = default;
 
 // ----------------------------------------------------------------------------
 bool OPLPlayer::loadPatches(const char *path) {
@@ -89,7 +81,7 @@ void OPLPlayer::updateMIDI() {
 
     for (unsigned i = 0; i < m_numChips; i++) {
         if (m_sampleFIFO[i].empty()) {
-            m_opl3[i]->Sample(&output.first, &output.second);
+            opalSample(&m_opl3[i], &output.first, &output.second);
         } else {
             output = m_sampleFIFO[i].front();
             m_sampleFIFO[i].pop();
@@ -107,13 +99,12 @@ void OPLPlayer::updateMIDI() {
 
 // ----------------------------------------------------------------------------
 void OPLPlayer::reset() {
-    for (auto &opl : m_opl3)
-        delete opl;
-
-    m_opl3.resize(m_numChips);
-    for (auto &opl : m_opl3) {
-        opl = new Opal(m_sampleRate);
-        opl->Port(REG_NEW, 1);
+    m_output = {};
+    for (unsigned i = 0; i < m_numChips; ++i) {
+        opalInit(&m_opl3[i], m_sampleRate);
+        opalWriteReg(&m_opl3[i], REG_NEW, 1);
+        while (!m_sampleFIFO[i].empty())
+            m_sampleFIFO[i].pop();
     }
 
     // reset MIDI channel and OPL voice status
@@ -158,14 +149,14 @@ void OPLPlayer::runSamples(int chip, unsigned count) {
     // (i.e. when forcing a voice off, changing 4op flags, etc.)
     while (count--) {
         std::pair<int16_t, int16_t> output;
-        m_opl3[chip]->Sample(&output.first, &output.second);
+        opalSample(&m_opl3[chip], &output.first, &output.second);
         m_sampleFIFO[chip].push(output);
     }
 }
 
 // ----------------------------------------------------------------------------
 void OPLPlayer::write(int chip, uint16_t addr, uint8_t data) {
-    m_opl3[chip]->Port(addr, data);
+    opalWriteReg(&m_opl3[chip], addr, data);
 }
 
 // ----------------------------------------------------------------------------

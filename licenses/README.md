@@ -53,7 +53,7 @@ These libraries are pulled in if `_LOADIMAGE()` or `_SAVEIMAGE()` functionality 
 | :------ | :-----: | :----------- | :------- |
 | stb_image | MIT/Public Domain | license_stb_image.txt | internal/c/parts/video/image/stb/ |
 | nanosvg | zlib | license_nanosvg.txt | internal/c/parts/video/image/nanosvg/ |
-| tiny_webp | BSD-3-Clause | license_tiny_webp.txt | internal/c/parts/video/image/tiny_webp/ |
+| sg_webp | MIT and BSD-3-Clause | license_sg_webp.txt | internal/c/parts/video/image/sg_webp/ |
 | QOI | MIT | license_qoi.txt | internal/c/parts/video/image/qoi/ |
 | stb_image_write | MIT/Public Domain | license_stb_image_write.txt | internal/c/parts/video/image/stb/ |
 | HQx | Apache License v2 | license_hqx.txt | internal/c/parts/video/image/pixelscalers/ |
@@ -101,10 +101,11 @@ These libraries are pulled in when using any sound-related functionality.
 | miniaudio | MIT/Public Domain | license_miniaudio.txt | internal/c/parts/audio/miniaudio/ |
 | foo_midi | MIT | license_foo_midi.txt | internal/c/parts/audio/extras/foo_midi/ & internal/c/parts/audio/extras/libmidi/ |
 | HivelyTracker | BSD-3-Clause | license_hivelytracker.txt | internal/c/parts/audio/extras/hivelytracker/ |
-| libxmp-lite  | MIT | license_libxmp-lite.txt | internal/c/parts/audio/extras/libxmp-lite/ |
+| libxmp-lite | MIT | license_libxmp-lite.txt | internal/c/parts/audio/extras/libxmp-lite/ |
 | primesynth | MIT | license_primesynth.txt | internal/c/parts/audio/extras/primesynth/ |
 | QOA | MIT | license_qoa.txt | internal/c/parts/audio/extras/qoa/ |
-| RADv2 | Public Domain | license_radv2.txt | internal/c/parts/audio/extras/radv2/ |
+| Opal | MIT | license_opal.txt | internal/c/parts/audio/extras/radv2/opal.c & opal.h |
+| RADv2 | Public Domain | license_radv2.txt | internal/c/parts/audio/extras/radv2/player20.hpp & validate20.hpp |
 | stb_vorbis | MIT/Public Domain | license_stb_vorbis.txt | internal/c/parts/audio/extras/stb/ |
 | TinySoundFont | MIT | license_tinysoundfont.txt | internal/c/parts/audio/extras/tinysoundfont/ |
 | ymfmidi | BSD-3-Clause | license_ymfmidi.txt | internal/c/parts/audio/extras/ymfmidi/ |

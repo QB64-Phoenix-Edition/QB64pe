@@ -7,10 +7,9 @@
 //
 //  Powered by:
 //      stb_image & stb_image_write (https://github.com/nothings/stb)
-//      tiny_webp (https://github.com/justus2510/tiny-webp)
 //      nanosvg (https://github.com/memononen/nanosvg)
 //      qoi (https://qoiformat.org)
-//      sg_curico & sg_pcx (https://github.com/a740g)
+//      sg_curico, sg_pcx & sg_webp (https://github.com/a740g)
 //      jo_gif (https://www.jonolick.com/code)
 //      pixelscalers (https://github.com/janert/pixelscalers)
 //      mmpx (https://github.com/ITotalJustice/mmpx)
@@ -31,9 +30,9 @@
 #include "qoi/qoi.h"
 #include "sg_curico/sg_curico.h"
 #include "sg_pcx/sg_pcx.h"
+#include "sg_webp/sg_webp.h"
 #include "stb/stb_image.h"
 #include "stb/stb_image_write.h"
-#include "tiny_webp/tiny_webp.h"
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -280,36 +279,7 @@ static uint32_t *image_qoi_load_from_memory(const uint8_t *buffer, size_t size, 
     return pixels;
 }
 
-/// @brief Loads a tiny_webp image file from disk.
-/// @param fileName The file path name to load.
-/// @param xOut Out: width in pixels. This cannot be NULL.
-/// @param yOut Out: height in pixels. This cannot be NULL.
-/// @param components Out: color channels. This cannot be NULL.
-/// @return A pointer to the raw pixel data in RGBA format or NULL on failure.
-static uint32_t *image_tiny_webp_load_from_file(const char *fileName, int32_t *xOut, int32_t *yOut, int *components) {
-    auto pixels = reinterpret_cast<uint32_t *>(twp_read(fileName, xOut, yOut, twp_FORMAT_RGBA, 0));
-    if (pixels) {
-        *components = sizeof(uint32_t);
-    }
-    return pixels;
-}
-
-/// @brief Loads a tiny_webp image file from memory.
-/// @param buffer The raw pointer to the file in memory.
-/// @param size The size of the file in memory.
-/// @param xOut Out: width in pixels. This cannot be NULL.
-/// @param yOut Out: height in pixels. This cannot be NULL.
-/// @param components Out: color channels. This cannot be NULL.
-/// @return A pointer to the raw pixel data in RGBA format or NULL on failure.
-static uint32_t *image_tiny_webp_load_from_memory(const uint8_t *buffer, size_t size, int32_t *xOut, int32_t *yOut, int *components) {
-    auto pixels = reinterpret_cast<uint32_t *>(twp_read_from_memory(const_cast<uint8_t *>(buffer), size, xOut, yOut, twp_FORMAT_RGBA, 0));
-    if (pixels) {
-        *components = sizeof(uint32_t);
-    }
-    return pixels;
-}
-
-/// @brief Decodes an image file from a file using the sg_pcx & stb_image libraries.
+/// @brief Decodes an image file from disk.
 /// @param fileName A valid filename
 /// @param xOut Out: width in pixels. This cannot be NULL
 /// @param yOut Out: height in pixels. This cannot be NULL
@@ -325,8 +295,10 @@ static uint32_t *image_decode_from_file(const char *fileName, int32_t *xOut, int
     image_log_trace("Image dimensions (stb_image) = (%i, %i)", *xOut, *yOut);
 
     if (!pixels) {
-        pixels = image_tiny_webp_load_from_file(fileName, xOut, yOut, &compOut);
-        image_log_trace("Image dimensions (tiny_webp) = (%i, %i)", *xOut, *yOut);
+        pixels = reinterpret_cast<uint32_t *>(sg_webp_read(fileName, xOut, yOut));
+        if (pixels)
+            compOut = 4;
+        image_log_trace("Image dimensions (sg_webp) = (%i, %i)", *xOut, *yOut);
 
         if (!pixels) {
             pixels = pcx_load_file(fileName, xOut, yOut, &compOut);
@@ -360,7 +332,7 @@ static uint32_t *image_decode_from_file(const char *fileName, int32_t *xOut, int
     return pixels;
 }
 
-/// @brief Decodes an image file from memory using the sg_pcx & stb_image libraries
+/// @brief Decodes an image file from memory.
 /// @param data The raw pointer to the file in memory
 /// @param size The size of the file in memory
 /// @param xOut Out: width in pixels. This cannot be NULL
@@ -377,8 +349,10 @@ static uint32_t *image_decode_from_memory(const uint8_t *data, size_t size, int3
     image_log_trace("Image dimensions (stb_image) = (%i, %i)", *xOut, *yOut);
 
     if (!pixels) {
-        pixels = image_tiny_webp_load_from_memory(data, size, xOut, yOut, &compOut);
-        image_log_trace("Image dimensions (tiny_webp) = (%i, %i)", *xOut, *yOut);
+        pixels = reinterpret_cast<uint32_t *>(sg_webp_read_from_memory(data, size, xOut, yOut));
+        if (pixels)
+            compOut = 4;
+        image_log_trace("Image dimensions (sg_webp) = (%i, %i)", *xOut, *yOut);
 
         if (!pixels) {
             pixels = pcx_load_memory(data, size, xOut, yOut, &compOut);
@@ -796,8 +770,8 @@ int32_t func__loadimage(qbs *qbsFileName, int32_t bpp, qbs *qbsRequirements, int
 /// @param qbsRequirements Optional: Extra format and setting arguments
 /// @param passed Optional parameters
 void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements, int32_t passed) {
-    enum struct SaveFormat { PNG = 0, QOI, BMP, TGA, JPG, HDR, GIF, ICO };
-    static const char *formatName[] = {"png", "qoi", "bmp", "tga", "jpg", "hdr", "gif", "ico"};
+    enum struct SaveFormat { PNG = 0, QOI, BMP, TGA, JPG, HDR, GIF, ICO, WEBP };
+    static const char *formatName[] = {"png", "qoi", "bmp", "tga", "jpg", "hdr", "gif", "ico", "webp"};
 
     if (new_error) // leave if there was an error
         return;
@@ -870,41 +844,20 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
     std::string fileName(reinterpret_cast<char *>(qbsFileName->chr), qbsFileName->len);
     filepath_fix_directory(fileName);
 
-    // Check if fileName has a valid extension and add one if it does not have one
-    if (fileName.length() > 4) { // must be at least n.ext
-        auto fileExtension = fileName.substr(fileName.length() - 4);
-        std::transform(fileExtension.begin(), fileExtension.end(), fileExtension.begin(), ::tolower);
-
-        image_log_trace("File extension: %s", fileExtension.c_str());
-
-        size_t i;
-        for (i = 0; i < _countof(formatName); i++) {
-            std::string formatExtension;
-
-            formatExtension = ".";
-            formatExtension.append(formatName[i]);
-
-            image_log_trace("Check extension name: %s", formatExtension.c_str());
-
-            if (fileExtension == formatExtension) {
-                image_log_trace("Extension (%s) matches with format %i", formatExtension.c_str(), i);
-                format = (SaveFormat)i;
-                image_log_trace("Format selected by extension: %s", formatName[size_t(format)]);
-                break;
-            }
+    // A recognized filename extension takes precedence over the requirements.
+    size_t i = 0;
+    for (; i < _countof(formatName); ++i) {
+        if (filepath_has_extension(fileName.c_str(), formatName[i])) {
+            format = static_cast<SaveFormat>(i);
+            image_log_trace("Format selected by extension: %s", formatName[i]);
+            break;
         }
+    }
 
-        if (i >= _countof(formatName)) { // no matches
-            image_log_trace("No matching extension. Adding .%s", formatName[size_t(format)]);
-
-            fileName.append(".");
-            fileName.append(formatName[size_t(format)]);
-        }
-    } else {
-        // Simply add the selected format's extension
+    if (i == _countof(formatName)) {
         image_log_trace("Adding extension: .%s", formatName[size_t(format)]);
 
-        fileName.append(".");
+        fileName += '.';
         fileName.append(formatName[size_t(format)]);
     }
 
@@ -1005,6 +958,13 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
 
         if (!qoi_write(fileName.c_str(), pixels.data(), &desc)) {
             image_log_error("qoi_write() failed");
+            error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        }
+    } break;
+
+    case SaveFormat::WEBP: {
+        if (!sg_webp_write(fileName.c_str(), reinterpret_cast<const unsigned char *>(pixels.data()), width, height)) {
+            image_log_error("sg_webp_write() failed");
             error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
         }
     } break;

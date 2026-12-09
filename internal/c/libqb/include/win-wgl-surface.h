@@ -18,13 +18,14 @@
 class WinWglSurface {
   public:
     using RefreshFunction = void (*)(GLFWwindow *);
+    using DpiChangeFunction = void (*)(GLFWwindow *, bool beginning);
 
     WinWglSurface() = default;
     WinWglSurface(const WinWglSurface &) = delete;
     WinWglSurface &operator=(const WinWglSurface &) = delete;
     ~WinWglSurface() { Destroy(); }
 
-    bool Create(GLFWwindow *owner, RefreshFunction refresh = nullptr) {
+    bool Create(GLFWwindow *owner, RefreshFunction refresh = nullptr, DpiChangeFunction dpiChange = nullptr) {
         // Transparent/EGL windows retain GLFW's original drawable path. This
         // helper never accesses GLFW private structures or changes its sources.
         if (glfwGetWindowAttrib(owner, GLFW_TRANSPARENT_FRAMEBUFFER) == GLFW_TRUE ||
@@ -33,6 +34,7 @@ class WinWglSurface {
 
         window = owner;
         refreshFunction = refresh;
+        dpiChangeFunction = dpiChange;
         parent = glfwGetWin32Window(owner);
         context = glfwGetWGLContext(owner);
         if (!parent || !context)
@@ -191,6 +193,7 @@ class WinWglSurface {
         // identity token; removing the subclass removes their consumer.
         inSizeMove = refreshPending = false;
         refreshFunction = nullptr;
+        dpiChangeFunction = nullptr;
         // Unbind before releasing the DC or destroying its HWND. Do not delete
         // the HGLRC: its owner is the unmodified GLFW context implementation.
         if (dc && wglGetCurrentDC() == dc)
@@ -283,6 +286,22 @@ class WinWglSurface {
                 self->refreshFunction(self->window);
             return 0;
         }
+        // WM_DPICHANGED (0x02E0) is not exposed by every SDK when targeting
+        // Vista. Use its documented message value without raising WINVER.
+        constexpr UINT dpiChangedMessage = 0x02E0;
+        // GLFW applies the suggested rectangle before notifying content scale.
+        // Bracket that native operation so its nested WM_SIZE messages cannot
+        // publish intermediate geometry, and the old DPI-scaled size limits
+        // cannot clamp the new rectangle. Keep fullscreen, maximized and
+        // minimized windows on their existing paths. GLFW still owns the
+        // suggested rectangle, the window procedure and the DPI notification.
+        if (message == dpiChangedMessage && self->dpiChangeFunction && self->window &&
+            !glfwGetWindowMonitor(self->window) && !IsZoomed(hwnd) && !IsIconic(hwnd)) {
+            self->dpiChangeFunction(self->window, true);
+            const LRESULT result = self->defSubclass(hwnd, message, wParam, lParam);
+            self->dpiChangeFunction(self->window, false);
+            return result;
+        }
         if (message == WM_ENTERSIZEMOVE)
             self->inSizeMove = true;
         else if (message == WM_EXITSIZEMOVE)
@@ -311,6 +330,7 @@ class WinWglSurface {
     bool inSizeMove = false, refreshPending = false;
     UINT refreshMessage = 0;
     RefreshFunction refreshFunction = nullptr;
+    DpiChangeFunction dpiChangeFunction = nullptr;
     HMODULE subclassModule = nullptr, dwmModule = nullptr;
     SetSubclassFn setSubclass = nullptr;
     RemoveSubclassFn removeSubclass = nullptr;

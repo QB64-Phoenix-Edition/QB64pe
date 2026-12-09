@@ -158,7 +158,7 @@ class OPLPlayer {
     // silence a voice immediately
     void silenceVoice(OPLVoice &voice);
 
-    std::vector<Opal *> m_opl3;
+    std::vector<Opal> m_opl3;
     unsigned m_numChips;
 
     int m_sampleRate; // output sample rate (default 44.1k)
