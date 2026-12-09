@@ -112,14 +112,15 @@ QOA_OBJS := $(patsubst %.c,$(PATH_INTERNAL_C)/parts/audio/extras/qoa/%.o,$(QOA_S
 $(PATH_INTERNAL_C)/parts/audio/extras/qoa/%.o: $(PATH_INTERNAL_C)/parts/audio/extras/qoa/%.c
 	$(CC) -O3 $(CFLAGS) -Wall $< -c -o $@
 
-# radv2
+# Opal (RAD and MIDI)
 
-OPAL_SRCS := opal.cpp
+OPAL_DIR := $(PATH_INTERNAL_C)/parts/audio/extras/radv2
+OPAL_OBJS := $(OPAL_DIR)/opal.o
 
-OPAL_OBJS := $(patsubst %.cpp,$(PATH_INTERNAL_C)/parts/audio/extras/radv2/%.o,$(OPAL_SRCS))
+$(OPAL_OBJS): $(OPAL_DIR)/opal.c $(OPAL_DIR)/opal.h
+	$(CC) -O3 $(CFLAGS) -Wall $< -c -o $@
 
-$(PATH_INTERNAL_C)/parts/audio/extras/radv2/%.o: $(PATH_INTERNAL_C)/parts/audio/extras/radv2/%.cpp
-	$(CXX) -O3 $(CXXFLAGS) -Wall $< -c -o $@
+$(PATH_INTERNAL_C)/parts/audio/extras/radv2_ma_vtable.o: $(OPAL_DIR)/opal.h $(OPAL_DIR)/player20.hpp $(OPAL_DIR)/validate20.hpp
 
 # stb_vorbis
 
@@ -146,6 +147,9 @@ YMFMIDI_SRCS := \
 	player.cpp
 
 YMFMIDI_OBJS := $(patsubst %.cpp,$(PATH_INTERNAL_C)/parts/audio/extras/ymfmidi/%.o,$(YMFMIDI_SRCS))
+
+$(YMFMIDI_OBJS) $(PATH_INTERNAL_C)/parts/audio/extras/foo_midi/OpalPlayer.o $(PATH_INTERNAL_C)/parts/audio/extras/midi_ma_vtable.o: \
+	$(PATH_INTERNAL_C)/parts/audio/extras/ymfmidi/player.h $(OPAL_DIR)/opal.h
 
 $(PATH_INTERNAL_C)/parts/audio/extras/ymfmidi/%.o: $(PATH_INTERNAL_C)/parts/audio/extras/ymfmidi/%.cpp
 	$(CXX) -O3 $(CXXFLAGS) -Wall $< -c -o $@
