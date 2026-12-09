@@ -536,8 +536,10 @@ FUNCTION ParseMod& (exp$, state AS ParserState)
             IF IntDiv&(exp$, state) = 0 THEN FixupErrorMessage state, "MOD": EXIT FUNCTION
 
             IF (num.typ AND ISUNSIGNED) OR (state.num.typ AND ISUNSIGNED) THEN
+                IF state.num.ui = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
                 ParseNumSetUI num, UINTEGER64TYPE - ISPOINTER, num.ui MOD state.num.ui
             ELSE
+                IF state.num.i = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
                 ParseNumSetI num, INTEGER64TYPE - ISPOINTER, num.i MOD state.num.i
             END IF
         ELSE
@@ -563,8 +565,10 @@ FUNCTION IntDiv& (exp$, state AS ParserState)
             IF Factor&(exp$, state) = 0 THEN FixupErrorMessage state, "\": EXIT FUNCTION
 
             IF (num.typ AND ISUNSIGNED) OR (state.num.typ AND ISUNSIGNED) THEN
+                IF state.num.ui = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
                 ParseNumSetUI num, UINTEGER64TYPE - ISPOINTER, num.ui \ state.num.ui
             ELSE
+                IF state.num.i = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
                 ParseNumSetI num, INTEGER64TYPE - ISPOINTER, num.i \ state.num.i
             END IF
         ELSE
@@ -601,6 +605,7 @@ FUNCTION Factor& (exp$, state AS ParserState)
             IF Unary&(exp$, state) = 0 THEN FixupErrorMessage state, "/": EXIT FUNCTION
 
             ' Regular division is always done as floating-point
+            IF state.num.f = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
             ParseNumSetF num, FLOATTYPE - ISPOINTER, num.f / state.num.f
         ELSE
             IF CONST_EVAL_DEBUG THEN _ECHO "Factor done!"
@@ -666,6 +671,7 @@ FUNCTION Exponent& (exp$, state AS ParserState)
             IF Unary&(exp$, state) = 0 THEN FixupErrorMessage state, "ROOT": EXIT FUNCTION
 
             IF num.f < 0 AND state.num.f >= 1 THEN sig = -1: num.f = -num.f ELSE sig = 1
+            IF state.num.f = 0 THEN state.errStr = "ERROR - Division by zero": EXIT FUNCTION
             expon## = (1## / state.num.f)
             IF expon## <> INT(expon##) AND state.num.f < 1 THEN sig = SGN(num.f): num.f = ABS(num.f)
 
@@ -785,6 +791,7 @@ SUB ParseNumSetS (num AS ParseNum, s AS STRING)
 END SUB
 
 SUB FixupErrorMessage (state AS ParserState, op AS STRING)
+    IF state.errStr = "ERROR - Division by zero" THEN EXIT SUB
     IF state.num.s = "" THEN state.errStr = "ERROR - Expected variable/value after '" + op + "'"
 END SUB
 

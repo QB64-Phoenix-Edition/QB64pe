@@ -1,0 +1,5 @@
+$Console:Only
+
+CONST RESULTVALUE = 10 MOD 0~&&
+PRINT RESULTVALUE
+System
