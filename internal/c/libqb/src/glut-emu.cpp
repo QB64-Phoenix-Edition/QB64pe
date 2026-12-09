@@ -502,6 +502,9 @@ class GLUTEmu {
                     if (!winSurface.Create(window, [](GLFWwindow *win) {
                             auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
                             instance->WindowRefresh(true);
+                        }, [](GLFWwindow *win, bool beginning) {
+                            auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                            instance->HandleWinDpiChange(beginning);
                         })) {
                         glfwDestroyWindow(window);
                         window = nullptr;
@@ -551,11 +554,16 @@ class GLUTEmu {
                         auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
                         instance->monitor = instance->WindowGetCurrentMonitorInfo();
 #if defined(QB64_WINDOWS)
-                        // WM_DPICHANGED can dispatch WM_SIZE before this notification.
-                        // Read the native client and its current DPI together in either case.
-                        instance->SyncWinDpiSize();
-                        instance->WindowSetSizeLimits(instance->windowMinWidth, instance->windowMinHeight, instance->windowMaxWidth,
-                                                      instance->windowMaxHeight);
+                        // The Win32 parent subclass completes the entire DPI
+                        // transaction, including reapplying native limits. Do
+                        // not reapply them or publish geometry inside it. The
+                        // original callback path remains for windows without
+                        // that hook and for other window modes.
+                        if (!instance->winDpiChangeDepth) {
+                            instance->SyncWinDpiSize();
+                            instance->WindowSetSizeLimits(instance->windowMinWidth, instance->windowMinHeight, instance->windowMaxWidth,
+                                                          instance->windowMaxHeight);
+                        }
 #else
                         instance->StoreWindowContentScale(xScale, yScale);
 #endif
@@ -1140,7 +1148,20 @@ class GLUTEmu {
 
         if (window != nullptr) {
             // GLFW keeps native limits including those used when leaving fullscreen.
+#if defined(QB64_WINDOWS)
+            auto [sx, sy] = WindowedClientScale();
+            if (winDpiChangeDepth && usesDpiScaledClient) {
+                // Restore limits using the final native content scale, without
+                // changing the published scale early: SyncWinDpiSize must still
+                // detect a DPI-only change when it commits the new geometry.
+                float xScale = 1.0f, yScale = 1.0f;
+                glfwGetWindowContentScale(window, &xScale, &yScale);
+                sx = std::isfinite(xScale) && xScale > 0.0f ? xScale : 1.0f;
+                sy = std::isfinite(yScale) && yScale > 0.0f ? yScale : 1.0f;
+            }
+#else
             const auto [sx, sy] = WindowedClientScale();
+#endif
             const auto minWidthScreen = (windowMinWidth < 0 ? GLFW_DONT_CARE : ScaleClientDimension(windowMinWidth, sx));
             const auto minHeightScreen = (windowMinHeight < 0 ? GLFW_DONT_CARE : ScaleClientDimension(windowMinHeight, sy));
             const auto maxWidthScreen = (windowMaxWidth < 0 ? GLFW_DONT_CARE : ScaleClientDimension(windowMaxWidth, sx));
@@ -1192,6 +1213,14 @@ class GLUTEmu {
         if (!windowRefreshFunction || isWindowHidden || isWindowMinimized)
             return;
 
+#if defined(QB64_WINDOWS)
+        // Restoring native limits can synchronously cause paint notifications.
+        // Keep the request, but do not render with half-committed DPI geometry.
+        if (winDpiChangeDepth) {
+            isWindowRefreshPending = true;
+            return;
+        }
+#endif
         // Expose and resize notifications can be nested while rendering, e.g.
         // from a native modal loop. Do not draw recursively. Retain a nested
         // damage request for the next idle render or for Win32's move loop.
@@ -1916,7 +1945,78 @@ class GLUTEmu {
     }
 
 #if defined(QB64_WINDOWS)
+    void HandleWinDpiChange(bool beginning) {
+        // The parent HWND and all GLFW callbacks are on the owner thread.
+        // Preserve the outer transaction across any nested DPI messages.
+        if (!usesDpiScaledClient)
+            return;
+        if (beginning) {
+            if (winDpiChangeDepth++ == 0) {
+                // GLFW stores size limits in native client pixels. A minimum
+                // of 640 logical pixels becomes 960 at 150% DPI. Leaving that
+                // limit installed while returning to 100% can prevent the
+                // suggested rectangle from shrinking to 640. Clear only the
+                // native limits; keep the logical limits in our window state.
+                if (windowMinWidth >= 0 || windowMinHeight >= 0 || windowMaxWidth >= 0 || windowMaxHeight >= 0)
+                    glfwSetWindowSizeLimits(window, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE);
+            }
+            return;
+        }
+        if (winDpiChangeDepth > 1) {
+            --winDpiChangeDepth;
+            return;
+        }
+        if (!winDpiChangeDepth)
+            return;
+
+        // Reinstall the logical limits at the new DPI while the guard is
+        // still active: GLFW may synchronously resize/repaint when doing so.
+        WindowSetSizeLimits(windowMinWidth, windowMinHeight, windowMaxWidth, windowMaxHeight);
+
+        // The published windowWidth/windowHeight still describe the logical
+        // client before WM_DPICHANGED: SyncWinDpiSize has been guarded for the
+        // entire transaction. Windows' suggested OUTER rectangle can produce
+        // a client size off by several pixels after non-client DPI rounding.
+        // Converting that size back to logical units would make a DPI-only
+        // move look like a BASIC resize. In the text IDE, even a small height
+        // deficit can remove a whole row and accumulate on every round trip.
+        // Derive the new native CLIENT size from the unchanged logical size,
+        // not from the rounded suggested rectangle. Keep the native position
+        // chosen by GLFW/Windows and use GLFW's existing client-size API.
+        // A single correction is sufficient; do not loop or fabricate a size
+        // if the OS constrains the request. The final sync reports the actual
+        // result, and ordinary user/programmatic resizes outside this DPI
+        // transaction continue to follow the normal callback path.
+        float xScale = 1.0f, yScale = 1.0f;
+        glfwGetWindowContentScale(window, &xScale, &yScale);
+        const double sx = std::isfinite(xScale) && xScale > 0.0f ? xScale : 1.0f;
+        const double sy = std::isfinite(yScale) && yScale > 0.0f ? yScale : 1.0f;
+        const auto oldScale = WindowGetContentScale();
+        if ((sx != oldScale.first || sy != oldScale.second) && windowWidth > 0 && windowHeight > 0 &&
+            !glfwGetWindowMonitor(window) && glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != GLFW_TRUE &&
+            glfwGetWindowAttrib(window, GLFW_ICONIFIED) != GLFW_TRUE) {
+            const int targetWidth = ScaleClientDimension(windowWidth, sx);
+            const int targetHeight = ScaleClientDimension(windowHeight, sy);
+            int actualWidth = 0, actualHeight = 0;
+            glfwGetWindowSize(window, &actualWidth, &actualHeight);
+            if (actualWidth > 0 && actualHeight > 0 && (actualWidth != targetWidth || actualHeight != targetHeight)) {
+                libqb_log_trace("Windows DPI client correction: %dx%d -> %dx%d (logical %dx%d)", actualWidth, actualHeight,
+                                targetWidth, targetHeight, windowWidth, windowHeight);
+                glfwSetWindowSize(window, targetWidth, targetHeight);
+            }
+        }
+
+        // Commit only after native limits and client geometry are coherent.
+        // Both resize callbacks and repaint stay guarded until this point.
+        --winDpiChangeDepth;
+        SyncWinDpiSize();
+        if (isWindowRefreshPending)
+            winSurface.RequestRefresh();
+    }
+
     void SyncWinDpiSize() {
+        if (winDpiChangeDepth)
+            return; // A nested WM_SIZE/content-scale callback is not the final geometry.
         if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE)
             return; // Keep the last usable geometry while minimized.
         if (!winSurface.Resize()) {
@@ -2392,6 +2492,7 @@ class GLUTEmu {
     WinWglSurface winSurface; // libqb owns the drawable, GLFW owns the context
     int nativeWindowWidth = 0, nativeWindowHeight = 0; // last Win32 client pixels
     bool metricsFullscreen = false;                   // units used by cached Win32 geometry
+    unsigned int winDpiChangeDepth = 0;               // owner-thread WM_DPICHANGED transaction
 #endif
     bool usesDpiScaledClient = false;      // set once at window creation
     bool isWindowRefreshing = false;      // owner-thread guard against nested paint
