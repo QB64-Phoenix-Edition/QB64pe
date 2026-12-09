@@ -603,7 +603,7 @@ class CurIcoImage {
 
                 // Read and apply the mask
                 MaskToAlpha(src, *out_data, width, height);
-            }
+            } break;
 
             case (1llu << 24): {
                 // This is a 24bpp (888 format) image
