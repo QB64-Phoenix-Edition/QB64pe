@@ -1,4 +1,4 @@
-Dim Shared listOfKeywords$, listOfCustomKeywords$, customKeywordsLength As Long
+DIM SHARED listOfKeywords$, listOfCustomKeywords$, customKeywordsLength AS LONG
 
 ' Metacommands alphabetical (1st line = QB64, 2nd line = QB4.5, 3rd line = OpenGL)
 listOfKeywords$ = "@" +_

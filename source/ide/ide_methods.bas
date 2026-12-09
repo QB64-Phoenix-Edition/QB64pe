@@ -14393,7 +14393,7 @@ SUB ideQBJSBuildBox
         IF cx THEN SCREEN , , 0, 0: LOCATE cy, cx, 1: SCREEN , , 1, 0
 
         '-------- run build steps --------------------------------
-        Q$ = CHR$(34)  ' double quote character
+        Q$ = CHR$(34) ' double quote character
         EQ$ = "^" + Q$ ' escaped double quote
         skipEvents = 0
         IF webBuildStatus$ = "Compiling qbjs-build tool..." THEN
@@ -14405,7 +14405,7 @@ SUB ideQBJSBuildBox
             webBuildStatus$ = "Building..."
             skipEvents = 1
 
-        ELSEIF webBuildStatus$ = "Building..." Then
+        ELSEIF webBuildStatus$ = "Building..." THEN
             qbjsWarningFile$ = _CWD$ + ".qbjs-warnings-" + _TRIM$(STR$(TIMER))
             IF _FILEEXISTS(qbjsWarningFile$) THEN KILL qbjsWarningFile$
             qbjsOpts$ = "-port:" + qbjsPort$ + " " + Q$ + "-warnings:" + qbjsWarningFile$ + Q$
@@ -14431,7 +14431,7 @@ SUB ideQBJSBuildBox
             END IF
             exitCode = 0
             IF _FILEEXISTS(_CWD$ + ".qbjs-exit-code") THEN
-                exitCode = Val(_ReadFile$(_CWD$ + ".qbjs-exit-code"))
+                exitCode = VAL(_READFILE$(_CWD$ + ".qbjs-exit-code"))
                 KILL _CWD$ + ".qbjs-exit-code"
             END IF
 
@@ -14500,7 +14500,7 @@ SUB ideQBJSBuildBox
         END IF
         IF K$ = CHR$(27) OR (focus = closeBut AND info <> 0) THEN
             GOSUB UpdateSettings
-            EXIT FUNCTION
+            EXIT SUB
         END IF
         IF focus = buildBut AND info <> 0 THEN
             GOSUB UpdateSettings
@@ -14509,7 +14509,7 @@ SUB ideQBJSBuildBox
             IF INSTR(_OS$, "WIN") > 0 THEN
                 IF NOT _FILEEXISTS(_CWD$ + "internal\support\converter\qbjs-build.exe") THEN qbjsBuildExists = 0
             ELSE
-                If NOT _FILEEXISTS(_CWD$ + "internal/support/converter/qbjs-build") THEN qbjsBuildExists = 0
+                IF NOT _FILEEXISTS(_CWD$ + "internal/support/converter/qbjs-build") THEN qbjsBuildExists = 0
             END IF
 
             IF NOT qbjsBuildExists THEN
@@ -14521,13 +14521,13 @@ SUB ideQBJSBuildBox
         END IF
         IF focus = gotoBut AND info <> 0 THEN
             sel = o(warnList).sel
-            If sel > 0 AND sel <= UBOUND(errorLines) THEN
+            IF sel > 0 AND sel <= UBOUND(errorLines) THEN
                 sidx = INSTR(errorLines(sel), ":") + 1
                 eidx = INSTR(sidx, errorLines(sel), ":")
                 IF sidx > 0 _ANDALSO eidx > 0 THEN
-                    linenum$ = Mid$(errorLines(sel), sidx, eidx - sidx)
+                    linenum$ = MID$(errorLines(sel), sidx, eidx - sidx)
                     idecy = VAL(linenum$)
-                    EXIT FUNCTION
+                    EXIT SUB
                 END IF
             END IF
         END IF
@@ -14536,16 +14536,16 @@ SUB ideQBJSBuildBox
         mousedown = 0
         mouseup = 0
     LOOP
-    EXIT FUNCTION
+    EXIT SUB
 
-UpdateWarnings:
+    UpdateWarnings:
     qbjsErrors$ = ""
     REDIM errorLines(0) AS STRING
     IF _FILEEXISTS(qbjsWarningFile$) THEN
-        Open qbjsWarningFile$ FOR INPUT AS #150
+        OPEN qbjsWarningFile$ FOR INPUT AS #150
         DO
             LINE INPUT #150, eline$
-            IF _Trim$(eline$) <> "" THEN
+            IF _TRIM$(eline$) <> "" THEN
                 IF qbjsErrors$ <> "" THEN qbjsErrors$ = qbjsErrors$ + sep
                 qbjsErrors$ = qbjsErrors$ + eline$
                 eli = UBOUND(errorLines) + 1
@@ -14556,39 +14556,39 @@ UpdateWarnings:
         CLOSE #150
         KILL qbjsWarningFile$
     END IF
-    IF UBound(errorLines) < 1 THEN
+    IF UBOUND(errorLines) < 1 THEN
         idetxt$(o(warningsLst).txt) = "-- Build completed with no errors or warnings --"
     ELSE
         idetxt$(o(warningsLst).txt) = qbjsErrors$
     END IF
     RETURN
 
-ReadSettings:
+    ReadSettings:
     result = ReadConfigSetting("QBJS", "Port", qbjsPort$): IF NOT result THEN qbjsPort$ = "8080"
     result = ReadConfigSetting("QBJS", "CompileOnly", compileOnly$): IF NOT result THEN compileOnly$ = "0"
     result = ReadConfigSetting("QBJS", "CopyProjectFiles", copyProjectFiles$): IF NOT result THEN copyProjectFiles$ = "1"
     idetxt$(o(portBox).txt) = qbjsPort$
-    o(coChk).sel = Val(compileOnly$)
-    o(cpfChk).sel = Val(copyProjectFiles$)
+    o(coChk).sel = VAL(compileOnly$)
+    o(cpfChk).sel = VAL(copyProjectFiles$)
     RETURN
 
-UpdateSettings:
+    UpdateSettings:
     qbjsPort$ = idetxt$(o(portBox).txt)
-    compileOnly$ = _Trim$(Str$(o(coChk).sel))
-    copyProjectFiles$ = _Trim$(Str$(o(cpfChk).sel))
+    compileOnly$ = _TRIM$(STR$(o(coChk).sel))
+    copyProjectFiles$ = _TRIM$(STR$(o(cpfChk).sel))
     WriteConfigSetting "QBJS", "Port", qbjsPort$
     WriteConfigSetting "QBJS", "CompileOnly", compileOnly$
     WriteConfigSetting "QBJS", "CopyProjectFiles", copyProjectFiles$
     RETURN
 
-LaunchHelpURL:
+    LaunchHelpURL:
     url$ = "https://github.com/boxgaming/qbjs/wiki/QBasic-Language-Support"
     IF INSTR(_OS$, "WIN") > 0 THEN
         SHELL _DONTWAIT _HIDE "start " + url$
     ELSEIF INSTR(_OS$, "MAC") THEN
-        Shell _DONTWAIT _HIDE "open " + url$
+        SHELL _DONTWAIT _HIDE "open " + url$
     ELSE ' LINUX
-        Shell _DONTWAIT _HIDE "xdg-open " + url$
+        SHELL _DONTWAIT _HIDE "xdg-open " + url$
     END IF
     RETURN
 END SUB

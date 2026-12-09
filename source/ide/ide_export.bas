@@ -278,7 +278,7 @@ SUB ExportCodeAs (docFormat$)
     SELECT CASE LCASE$(docFormat$)
         CASE "html": tmp$ = "<!DOCTYPE html><html lang=" + CHR$(34) + "en" + CHR$(34) + "><head><meta charset=" + CHR$(34) + "UTF-8" + CHR$(34) + "><title>" + AnsiTextToUtf8Text$(pNam$) + "</title></head><body><pre style=" + CHR$(34) + "font-size: 18px; background-color: " + bgc$ + "; color: " + txc$ + ";" + CHR$(34) + ">"
         CASE "rich": tmp$ = "{\rtf1\ansi\deff0{\fonttbl{\f0 Courier New;}}{\colortbl " + rtc$ + "}\pard\f0\fs32\cbpat6\paperh23811\paperw16838\margl142\margr142\margt142\margb142"
-        CASE "disc": tmp$ = "```ansi" + cEol$ + CHR$(27) + "[0;0;1;38m"
+        CASE "disc": tmp$ = "```ansi" + cEol$ + CHR$(27) + "[0;0;1;39m"
         CASE "foru": tmp$ = "[qb=export]"
         CASE "wiki": tmp$ = "{{CodeStart}}"
         CASE ELSE: RETURN
@@ -360,7 +360,7 @@ SUB ExportCodeAs (docFormat$)
             END SELECT
         CASE "disc"
             SELECT CASE LCASE$(what$)
-                CASE "co", "nu", "qu": tmp$ = CHR$(27) + "[38m"
+                CASE "co", "nu", "qu": tmp$ = CHR$(27) + "[39m"
                 CASE ELSE: RETURN
             END SELECT
         CASE "foru"
@@ -517,8 +517,8 @@ SUB ExportCodeAs (docFormat$)
             ePos& = ePos& + pal% + lkl% + 108
         CASE "disc"
             'linking to wiki not supported in Discord, hence we do coloring only
-            IF me% OR pc% THEN lkc$ = CHR$(27) + "[32m": ELSE lkc$ = CHR$(27) + "[34m"
-            MID$(eTxt$, ePos&, lkl% + 10) = lkc$ + lnk$ + CHR$(27) + "[38m"
+            IF me% OR pc% THEN lkc$ = CHR$(27) + "[36m": ELSE lkc$ = CHR$(27) + "[34m"
+            MID$(eTxt$, ePos&, lkl% + 10) = lkc$ + lnk$ + CHR$(27) + "[39m"
             ePos& = ePos& + lkl% + 10
         CASE "foru"
             IF me% OR pc% THEN lkc$ = "#55FF55": ELSE lkc$ = "#4593D8"
@@ -548,7 +548,7 @@ SUB ExportCodeAs (docFormat$)
             MID$(eTxt$, ePos&, kwl% + 10) = "\cf2 " + kw$ + "\cf0 "
             ePos& = ePos& + kwl% + 10
         CASE "disc"
-            MID$(eTxt$, ePos&, kwl% + 10) = CHR$(27) + "[36m" + kw$ + CHR$(27) + "[38m"
+            MID$(eTxt$, ePos&, kwl% + 10) = CHR$(27) + "[35m" + kw$ + CHR$(27) + "[39m"
             ePos& = ePos& + kwl% + 10
         CASE "foru"
             MID$(eTxt$, ePos&, kwl% + 23) = "[color=#55FF55]" + kw$ + "[/color]"
@@ -646,7 +646,8 @@ FUNCTION StripDiscordANSI$ (clip$)
     '--- strip all ANSI sequences we use for Discord exports (if any) ---
     temp$ = StrRemove$(temp$, CHR$(27) + "[0;0;1;37m")
     temp$ = StrRemove$(temp$, CHR$(27) + "[0;0;1;38m")
-    FOR i% = 0 TO 8
+    temp$ = StrRemove$(temp$, CHR$(27) + "[0;0;1;39m")
+    FOR i% = 0 TO 9
         temp$ = StrRemove$(temp$, CHR$(27) + "[3" + _TOSTR$(i%) + "m")
     NEXT i%
     '--- strip block end (if any) ---

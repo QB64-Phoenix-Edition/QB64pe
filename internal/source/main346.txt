@@ -1,176 +1,306 @@
-#line 152 "utilities/type.bas"
-int32 FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM(qbs*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR,int32*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION,int32*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_LOWER_BOUND,int32*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_ELEMENT_COUNT){
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
+qbs* FUNC_TYPEVALUE2SYMBOL(int32*_FUNC_TYPEVALUE2SYMBOL_LONG_T){
+#line 176 "utilities/type.bas"
 qbs *tqbs;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 ptrszint tmp_long;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 int32 tmp_fileno;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 #include "data346.txt"
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 mem_lock *sf_mem_lock;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 new_mem_lock();
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 sf_mem_lock->type=3;
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 libqb_check_stack();
-#line 152 "utilities/type.bas"
+#line 176 "utilities/type.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 153 "utilities/type.bas"
+#line 178 "utilities/type.bas"
 S_346_1:;
-#line 153 "utilities/type.bas"
-if ((-(*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION<= 0 ))||is_error_pending()){
-#line 153 "utilities/type.bas"
-if(qbevent){evnt(30475,153,"type.bas");if(r)goto S_346_1;}
-#line 153 "utilities/type.bas"
+#line 178 "utilities/type.bas"
+if ((*_FUNC_TYPEVALUE2SYMBOL_LONG_T&*__LONG_ISSTRING)||is_error_pending()){
+#line 178 "utilities/type.bas"
+if(qbevent){evnt(30475,178,"type.bas");if(r)goto S_346_1;}
+#line 179 "utilities/type.bas"
+S_346_2:;
+#line 179 "utilities/type.bas"
+if ((*_FUNC_TYPEVALUE2SYMBOL_LONG_T&*__LONG_ISFIXEDLENGTH)||is_error_pending()){
+#line 179 "utilities/type.bas"
+if(qbevent){evnt(30475,179,"type.bas");if(r)goto S_346_2;}
+#line 179 "utilities/type.bas"
 do{
-#line 153 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION= 1 ;
-#line 153 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,153,"type.bas");}while(r);
-#line 153 "utilities/type.bas"
-}
-#line 154 "utilities/type.bas"
-S_346_4:;
-#line 154 "utilities/type.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION>_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR->len)))||is_error_pending()){
-#line 154 "utilities/type.bas"
-if(qbevent){evnt(30475,154,"type.bas");if(r)goto S_346_4;}
-#line 154 "utilities/type.bas"
+#line 179 "utilities/type.bas"
+SUB_GIVE_ERROR(qbs_new_txt_len("Cannot convert expression type to symbol",40));
+#line 179 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 179 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,179,"type.bas");}while(r);
+#line 179 "utilities/type.bas"
 do{
-#line 154 "utilities/type.bas"
+#line 179 "utilities/type.bas"
 goto exit_subfunc;
-#line 154 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,154,"type.bas");}while(r);
-#line 154 "utilities/type.bas"
+#line 179 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,179,"type.bas");}while(r);
+#line 179 "utilities/type.bas"
 }
-#line 156 "utilities/type.bas"
+#line 180 "utilities/type.bas"
 do{
-#line 156 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_NEXT_SEPARATOR=func_instr(*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION,_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR,qbs_new_txt_len(";",1),0|1);
-#line 156 "utilities/type.bas"
+#line 180 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL,qbs_new_txt_len("$",1));
+#line 180 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 156 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,156,"type.bas");}while(r);
-#line 157 "utilities/type.bas"
-S_346_8:;
-#line 157 "utilities/type.bas"
-if ((*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_NEXT_SEPARATOR)||is_error_pending()){
-#line 157 "utilities/type.bas"
-if(qbevent){evnt(30475,157,"type.bas");if(r)goto S_346_8;}
-#line 158 "utilities/type.bas"
+#line 180 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,180,"type.bas");}while(r);
+#line 181 "utilities/type.bas"
 do{
-#line 158 "utilities/type.bas"
-qbs_set(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_PAIR,func_mid(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR,*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION,*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_NEXT_SEPARATOR-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION,0|1));
-#line 158 "utilities/type.bas"
+#line 181 "utilities/type.bas"
+goto exit_subfunc;
+#line 181 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,181,"type.bas");}while(r);
+#line 182 "utilities/type.bas"
+}
+#line 184 "utilities/type.bas"
+do{
+#line 184 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("",0));
+#line 184 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 158 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,158,"type.bas");}while(r);
-#line 159 "utilities/type.bas"
+#line 184 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,184,"type.bas");}while(r);
+#line 186 "utilities/type.bas"
+S_346_10:;
+#line 186 "utilities/type.bas"
+if ((*_FUNC_TYPEVALUE2SYMBOL_LONG_T&*__LONG_ISUNSIGNED)||is_error_pending()){
+#line 186 "utilities/type.bas"
+if(qbevent){evnt(30475,186,"type.bas");if(r)goto S_346_10;}
+#line 186 "utilities/type.bas"
 do{
-#line 159 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION=*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_NEXT_SEPARATOR+ 1 ;
-#line 159 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,159,"type.bas");}while(r);
-#line 160 "utilities/type.bas"
+#line 186 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("~",1));
+#line 186 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 186 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,186,"type.bas");}while(r);
+#line 186 "utilities/type.bas"
+}
+#line 188 "utilities/type.bas"
+do{
+#line 188 "utilities/type.bas"
+*_FUNC_TYPEVALUE2SYMBOL_LONG_B=*_FUNC_TYPEVALUE2SYMBOL_LONG_T& 4095ll ;
+#line 188 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,188,"type.bas");}while(r);
+#line 190 "utilities/type.bas"
+S_346_14:;
+#line 190 "utilities/type.bas"
+if ((*_FUNC_TYPEVALUE2SYMBOL_LONG_T&*__LONG_ISOFFSETINBITS)||is_error_pending()){
+#line 190 "utilities/type.bas"
+if(qbevent){evnt(30475,190,"type.bas");if(r)goto S_346_14;}
+#line 191 "utilities/type.bas"
+S_346_15:;
+#line 191 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B> 1 ))||is_error_pending()){
+#line 191 "utilities/type.bas"
+if(qbevent){evnt(30475,191,"type.bas");if(r)goto S_346_15;}
+#line 191 "utilities/type.bas"
+do{
+#line 191 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("`",1)),qbs__tostr((int32)(*_FUNC_TYPEVALUE2SYMBOL_LONG_B),NULL,0)));
+#line 191 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 191 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,191,"type.bas");}while(r);
+#line 191 "utilities/type.bas"
 }else{
-#line 161 "utilities/type.bas"
+#line 191 "utilities/type.bas"
 do{
-#line 161 "utilities/type.bas"
-qbs_set(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_PAIR,func_mid(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR,*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION,NULL,0));
-#line 161 "utilities/type.bas"
+#line 191 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("`",1)));
+#line 191 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 161 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,161,"type.bas");}while(r);
-#line 162 "utilities/type.bas"
-do{
-#line 162 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_DESCRIPTOR_POSITION=_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_DESCRIPTOR->len+ 1 ;
-#line 162 "utilities/type.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 162 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,162,"type.bas");}while(r);
-#line 163 "utilities/type.bas"
+#line 191 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,191,"type.bas");}while(r);
+#line 191 "utilities/type.bas"
 }
-#line 165 "utilities/type.bas"
+#line 192 "utilities/type.bas"
 do{
-#line 165 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_COMMA_POS=func_instr(NULL,_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_PAIR,qbs_new_txt_len(",",1),0);
-#line 165 "utilities/type.bas"
+#line 192 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL,_FUNC_TYPEVALUE2SYMBOL_STRING_S);
+#line 192 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 165 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,165,"type.bas");}while(r);
-#line 166 "utilities/type.bas"
-S_346_16:;
-#line 166 "utilities/type.bas"
-if ((-(*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_COMMA_POS== 0 ))||is_error_pending()){
-#line 166 "utilities/type.bas"
-if(qbevent){evnt(30475,166,"type.bas");if(r)goto S_346_16;}
-#line 166 "utilities/type.bas"
+#line 192 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,192,"type.bas");}while(r);
+#line 193 "utilities/type.bas"
 do{
-#line 166 "utilities/type.bas"
+#line 193 "utilities/type.bas"
 goto exit_subfunc;
-#line 166 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,166,"type.bas");}while(r);
-#line 166 "utilities/type.bas"
+#line 193 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,193,"type.bas");}while(r);
+#line 194 "utilities/type.bas"
 }
-#line 168 "utilities/type.bas"
+#line 196 "utilities/type.bas"
+S_346_23:;
+#line 196 "utilities/type.bas"
+if ((*_FUNC_TYPEVALUE2SYMBOL_LONG_T&*__LONG_ISFLOAT)||is_error_pending()){
+#line 196 "utilities/type.bas"
+if(qbevent){evnt(30475,196,"type.bas");if(r)goto S_346_23;}
+#line 197 "utilities/type.bas"
+S_346_24:;
+#line 197 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 32 ))||is_error_pending()){
+#line 197 "utilities/type.bas"
+if(qbevent){evnt(30475,197,"type.bas");if(r)goto S_346_24;}
+#line 197 "utilities/type.bas"
 do{
-#line 168 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_LOWER_BOUND=qbr(qbs_val<long double>(qbs_left(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_PAIR,*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_COMMA_POS- 1 )));
-#line 168 "utilities/type.bas"
+#line 197 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("!",1));
+#line 197 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 168 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,168,"type.bas");}while(r);
-#line 169 "utilities/type.bas"
+#line 197 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,197,"type.bas");}while(r);
+#line 197 "utilities/type.bas"
+}
+#line 198 "utilities/type.bas"
+S_346_27:;
+#line 198 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 64 ))||is_error_pending()){
+#line 198 "utilities/type.bas"
+if(qbevent){evnt(30475,198,"type.bas");if(r)goto S_346_27;}
+#line 198 "utilities/type.bas"
 do{
-#line 169 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_ELEMENT_COUNT=qbr(qbs_val<long double>(func_mid(_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_STRING_PAIR,*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_COMMA_POS+ 1 ,NULL,0)));
-#line 169 "utilities/type.bas"
+#line 198 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("#",1));
+#line 198 "utilities/type.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 169 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,169,"type.bas");}while(r);
-#line 170 "utilities/type.bas"
-S_346_21:;
-#line 170 "utilities/type.bas"
-if ((-(*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_ELEMENT_COUNT<= 0 ))||is_error_pending()){
-#line 170 "utilities/type.bas"
-if(qbevent){evnt(30475,170,"type.bas");if(r)goto S_346_21;}
-#line 170 "utilities/type.bas"
+#line 198 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,198,"type.bas");}while(r);
+#line 198 "utilities/type.bas"
+}
+#line 199 "utilities/type.bas"
+S_346_30:;
+#line 199 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 256 ))||is_error_pending()){
+#line 199 "utilities/type.bas"
+if(qbevent){evnt(30475,199,"type.bas");if(r)goto S_346_30;}
+#line 199 "utilities/type.bas"
 do{
-#line 170 "utilities/type.bas"
+#line 199 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("##",2));
+#line 199 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 199 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,199,"type.bas");}while(r);
+#line 199 "utilities/type.bas"
+}
+#line 200 "utilities/type.bas"
+do{
+#line 200 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL,_FUNC_TYPEVALUE2SYMBOL_STRING_S);
+#line 200 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 200 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,200,"type.bas");}while(r);
+#line 201 "utilities/type.bas"
+do{
+#line 201 "utilities/type.bas"
 goto exit_subfunc;
-#line 170 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,170,"type.bas");}while(r);
-#line 170 "utilities/type.bas"
+#line 201 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,201,"type.bas");}while(r);
+#line 202 "utilities/type.bas"
 }
-#line 172 "utilities/type.bas"
+#line 204 "utilities/type.bas"
+S_346_36:;
+#line 204 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 8 ))||is_error_pending()){
+#line 204 "utilities/type.bas"
+if(qbevent){evnt(30475,204,"type.bas");if(r)goto S_346_36;}
+#line 204 "utilities/type.bas"
 do{
-#line 172 "utilities/type.bas"
-*_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_PARSENEXTUDTARRAYDESCRIPTORDIM= -1 ;
-#line 172 "utilities/type.bas"
-if(!qbevent)break;evnt(30475,172,"type.bas");}while(r);
-#line 173 "utilities/type.bas"
+#line 204 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("%%",2)));
+#line 204 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 204 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,204,"type.bas");}while(r);
+#line 204 "utilities/type.bas"
+}
+#line 205 "utilities/type.bas"
+S_346_39:;
+#line 205 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 16 ))||is_error_pending()){
+#line 205 "utilities/type.bas"
+if(qbevent){evnt(30475,205,"type.bas");if(r)goto S_346_39;}
+#line 205 "utilities/type.bas"
+do{
+#line 205 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("%",1)));
+#line 205 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 205 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,205,"type.bas");}while(r);
+#line 205 "utilities/type.bas"
+}
+#line 206 "utilities/type.bas"
+S_346_42:;
+#line 206 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 32 ))||is_error_pending()){
+#line 206 "utilities/type.bas"
+if(qbevent){evnt(30475,206,"type.bas");if(r)goto S_346_42;}
+#line 206 "utilities/type.bas"
+do{
+#line 206 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("&",1)));
+#line 206 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 206 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,206,"type.bas");}while(r);
+#line 206 "utilities/type.bas"
+}
+#line 207 "utilities/type.bas"
+S_346_45:;
+#line 207 "utilities/type.bas"
+if ((-(*_FUNC_TYPEVALUE2SYMBOL_LONG_B== 64 ))||is_error_pending()){
+#line 207 "utilities/type.bas"
+if(qbevent){evnt(30475,207,"type.bas");if(r)goto S_346_45;}
+#line 207 "utilities/type.bas"
+do{
+#line 207 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_add(_FUNC_TYPEVALUE2SYMBOL_STRING_S,qbs_new_txt_len("&&",2)));
+#line 207 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 207 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,207,"type.bas");}while(r);
+#line 207 "utilities/type.bas"
+}
+#line 208 "utilities/type.bas"
+do{
+#line 208 "utilities/type.bas"
+qbs_set(_FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL,_FUNC_TYPEVALUE2SYMBOL_STRING_S);
+#line 208 "utilities/type.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 208 "utilities/type.bas"
+if(!qbevent)break;evnt(30475,208,"type.bas");}while(r);
+#line 210 "utilities/type.bas"
 exit_subfunc:;
-#line 173 "utilities/type.bas"
+#line 210 "utilities/type.bas"
 free_mem_lock(sf_mem_lock);
-#line 173 "utilities/type.bas"
+#line 210 "utilities/type.bas"
 #include "free346.txt"
-#line 173 "utilities/type.bas"
+#line 210 "utilities/type.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 173 "utilities/type.bas"
+#line 210 "utilities/type.bas"
 cmem_sp=tmp_cmem_sp;
-#line 173 "utilities/type.bas"
-return *_FUNC_PARSENEXTUDTARRAYDESCRIPTORDIM_LONG_PARSENEXTUDTARRAYDESCRIPTORDIM;
-#line 173 "utilities/type.bas"
+#line 210 "utilities/type.bas"
+qbs_maketmp(_FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL);return _FUNC_TYPEVALUE2SYMBOL_STRING_TYPEVALUE2SYMBOL;
+#line 210 "utilities/type.bas"
 }
