@@ -4,6 +4,7 @@
 #include "glut-emu.h"
 #include "graphics.h"
 #include "main-thread.h"
+#include "mutex.h"
 #include "window.h"
 #include <algorithm>
 #include <cmath>
@@ -295,13 +296,32 @@ int32_t func__hasfocus() {
     return QB_BOOL(GLUTEmu_WindowIsFocused());
 }
 
+// Multiple windows: which extra window the window commands (_TITLE, _SCREENMOVE, ...) act on.
+// _DEST's window if _DEST is shown in an extra window; the main window if _DEST is the display page;
+// otherwise the top window. Returns 0 for the main window.
+static int32_t multiwin_target() {
+    if (!libqb_is_glut_up())
+        return 0;
+    int32_t dest = -func__dest();
+    if (dest == -func__display())
+        return 0;
+    if (GLUTEmu_MultiExists(dest))
+        return dest;
+    int32_t top = GLUTEmu_MultiTop();
+    return top > 0 ? top : 0;
+}
+
 int32_t func__screenx() {
     NEEDS_GLUT(0);
+    if (auto id = multiwin_target())
+        return GLUTEmu_MultiGetPosition(id).first;
     return GLUTEmu_WindowGetPosition().first;
 }
 
 int32_t func__screeny() {
     NEEDS_GLUT(0);
+    if (auto id = multiwin_target())
+        return GLUTEmu_MultiGetPosition(id).second;
     return GLUTEmu_WindowGetPosition().second;
 }
 
@@ -316,6 +336,11 @@ void sub__screenmove(int32_t x, int32_t y, int32_t passed) {
     }
 
     // We will allow this to pass through even if GLUTEmu is not ready, so that the window position can be cached and applied when GLUTEmu creates the window.
+
+    if (auto id = multiwin_target()) {
+        GLUTEmu_MultiMove(id, x, y, passed != 2);
+        return;
+    }
 
     if (passed == 2) {
         GLUTEmu_WindowMove(x, y);
@@ -352,6 +377,10 @@ void sub__windowsizelimit(int32_t minX, int32_t minY, int32_t maxX, int32_t maxY
 }
 
 void sub__screenshow() {
+    if (auto id = multiwin_target()) {
+        GLUTEmu_MultiSetHidden(id, false);
+        return;
+    }
     libqb_start_glut_thread();
 
     screen_hide = 0;
@@ -360,6 +389,10 @@ void sub__screenshow() {
 }
 
 void sub__screenhide() {
+    if (auto id = multiwin_target()) {
+        GLUTEmu_MultiSetHidden(id, true);
+        return;
+    }
     if (screen_hide)
         return;
 
@@ -372,15 +405,21 @@ void sub__screenhide() {
 }
 
 int32_t func__screenhide() {
+    if (auto id = multiwin_target())
+        return GLUTEmu_MultiIsHidden(id) ? -1 : 0;
     return -screen_hide;
 }
 
 void sub__title(qbs *title) {
+    if (auto id = multiwin_target()) {
+        GLUTEmu_MultiSetTitle(id, std::string_view(reinterpret_cast<const char *>(title->chr), title->len));
+        return;
+    }
     GLUTEmu_WindowSetTitle(std::string_view(reinterpret_cast<const char *>(title->chr), title->len));
 }
 
 qbs *func__title() {
-    auto title = GLUTEmu_WindowGetTitle();
+    std::string title = multiwin_target() ? GLUTEmu_MultiGetTitle(multiwin_target()) : std::string(GLUTEmu_WindowGetTitle());
 
     // qbs_new_txt_len() only points at the text, and title is gone once we return, so copy it
     auto tqbs = qbs_new(title.length(), 1);
@@ -480,6 +519,356 @@ uintptr_t func__windowhandle(int32_t type, int32_t passed) {
     return reinterpret_cast<uintptr_t>(GLUTEmu_WindowGetNativeHandle(type));
 }
 
-int32_t func_windowexists() {
-    return QB_BOOL(libqb_is_glut_up());
+//----------------------------------------------------------------------------------------------------
+// Multiple windows: _NEWSCREEN, _CLOSESCREEN, _SCREENORDER, _SCREENTOP, _MOUSESCREEN, _SCREENEXISTS(h&)
+// Window id 0 = the main window (it shows the display page); extra windows use the image index.
+//----------------------------------------------------------------------------------------------------
+
+static libqb_mutex *multiwin_mutex() {
+    static libqb_mutex *m = libqb_mutex_new();
+    return m;
+}
+
+// QB64 handle -> window id (0 = main, >0 = extra image index), -1 = not a window handle. 0 means the top window.
+static int32_t multiwin_id_from_handle(int32_t handle) {
+    if (handle == 0)
+        return GLUTEmu_MultiTop();
+    if (handle > 0)
+        return -1;
+    if (handle == func__display())
+        return 0;
+    return -handle;
+}
+
+static int32_t multiwin_handle_from_id(int32_t id) {
+    if (id < 0)
+        return 0;
+    if (id == 0)
+        return func__display();
+    return -id;
+}
+
+// image index of the top window if it is an extra window, else 0 (used by _DEST 0 / _SOURCE 0)
+int32_t multiwin_top_image() {
+    if (!libqb_is_glut_up())
+        return 0;
+    auto top = GLUTEmu_MultiTop();
+    if (top > 0 && top < nextimg && img[top].valid)
+        return top;
+    return 0;
+}
+
+// Converts every extra window's image to a BGRA frame and hands it to the window. Called by display().
+void multiwin_build_frames() {
+    if (!libqb_is_glut_up())
+        return;
+    libqb_mutex_guard guard(multiwin_mutex());
+    auto list = GLUTEmu_MultiList();
+    if (list.empty())
+        return;
+    static std::vector<uint32_t> buf;
+    for (auto &entry : list) {
+        int32_t i = entry.id;
+        if (i <= 0 || i >= nextimg)
+            continue;
+        img_struct *im = &img[i];
+        if (!im->valid || im->text)
+            continue;
+        int32_t w = im->width, h = im->height;
+        if (w != entry.width || h != entry.height)
+            continue;
+        size_t n = size_t(w) * size_t(h);
+        buf.resize(n);
+        if (!entry.transparent) {
+            if (im->bytes_per_pixel == 4) {
+                const uint32_t *src = im->offset32;
+                for (size_t k = 0; k < n; k++)
+                    buf[k] = src[k] | 0xFF000000u;
+            } else if (im->bytes_per_pixel == 1 && im->pal) {
+                const uint8_t *src = im->offset;
+                const uint32_t *pal = im->pal;
+                for (size_t k = 0; k < n; k++)
+                    buf[k] = pal[src[k]] | 0xFF000000u;
+            } else {
+                continue;
+            }
+        } else {
+            // _TRANSPARENT: keep the alpha channel (premultiplied for the desktop compositor);
+            // 256-colour images: the _CLEARCOLOR index is see-through
+            auto premul = [](uint32_t c) -> uint32_t {
+                uint32_t a = c >> 24;
+                if (a == 255)
+                    return c;
+                if (a == 0)
+                    return 0;
+                uint32_t r = ((c >> 16) & 255) * a / 255, g = ((c >> 8) & 255) * a / 255, b = (c & 255) * a / 255;
+                return (a << 24) | (r << 16) | (g << 8) | b;
+            };
+            if (im->bytes_per_pixel == 4) {
+                const uint32_t *src = im->offset32;
+                for (size_t k = 0; k < n; k++)
+                    buf[k] = premul(src[k]);
+            } else if (im->bytes_per_pixel == 1 && im->pal) {
+                const uint8_t *src = im->offset;
+                const uint32_t *pal = im->pal;
+                int32_t clear = im->transparent_color;
+                for (size_t k = 0; k < n; k++)
+                    buf[k] = (int32_t(src[k]) == clear) ? 0u : premul(pal[src[k]]);
+            } else {
+                continue;
+            }
+        }
+        GLUTEmu_MultiSubmitFrame(i, buf.data(), w, h);
+    }
+}
+
+// Called by _FREEIMAGE before an image is freed. Closes its window; returns false (error raised) when it is the last window.
+bool multiwin_release_image(int32_t index) {
+    if (!libqb_is_glut_up() || index <= 0 || !GLUTEmu_MultiExists(index))
+        return true;
+    if (GLUTEmu_MultiOpenCount() <= 1) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return false;
+    }
+    libqb_mutex_guard guard(multiwin_mutex());
+    GLUTEmu_MultiDestroy(index);
+    return true;
+}
+
+// _NEWSCREEN imageHandle&[, [_TOP|_BOTTOM][, [style&][, opacity%]]]
+// Shows an existing image (made with _NEWIMAGE, _LOADIMAGE, _COPYIMAGE...) in a window of its own.
+// The image handle must already exist. Showing an image that already has a window does nothing.
+void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
+    if (is_error_pending())
+        return;
+    bool top = true;
+    if (!(passed & 2))
+        flags = 0;
+    if (!(passed & 4))
+        opacity = 255;
+    if ((flags & ~MULTIWIN_STYLE_ALL) || opacity < 0 || opacity > 255) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    if (passed & 1) {
+        if (position != MULTIWIN_TOP && position != MULTIWIN_BOTTOM) {
+            error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+            return;
+        }
+        top = (position == MULTIWIN_TOP);
+    }
+    if (handle >= 0) { // must be an image handle (negative); 0 / screen page numbers are not accepted
+        error(QB_ERROR_INVALID_HANDLE);
+        return;
+    }
+    int32_t i = -handle;
+    if (i >= nextimg || !img[i].valid) {
+        error(QB_ERROR_INVALID_HANDLE);
+        return;
+    }
+    OPTIONAL_GLUT();
+
+    if (handle == func__display()) { // reopen the main window
+        if (GLUTEmu_MultiExists(0))
+            return;
+        GLUTEmu_MultiShowMain(true);
+        if (!top)
+            GLUTEmu_MultiOrder(0, MULTIWIN_BOTTOM);
+        if (passed & 2)
+            GLUTEmu_MultiSetStyle(0, flags);
+        if (passed & 4)
+            GLUTEmu_MultiSetOpacity(0, opacity);
+        return;
+    }
+
+    if (img[i].text || (img[i].bytes_per_pixel != 1 && img[i].bytes_per_pixel != 4)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // text-mode images can not be shown in an extra window (yet)
+        return;
+    }
+    if (GLUTEmu_MultiExists(i))
+        return; // already in a window
+
+    if (!GLUTEmu_MultiCreate(i, img[i].width, img[i].height, top, "", flags, opacity)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    multiwin_build_frames();
+}
+
+void sub__closescreen(int32_t handle) {
+    if (is_error_pending())
+        return;
+    if (!libqb_is_glut_up()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id) || GLUTEmu_MultiOpenCount() <= 1) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // not a window, or the last open window
+        return;
+    }
+    if (id == 0) {
+        GLUTEmu_MultiShowMain(false);
+    } else {
+        libqb_mutex_guard guard(multiwin_mutex());
+        GLUTEmu_MultiDestroy(id);
+    }
+}
+
+void sub__screenorder(int32_t handle, int32_t op) {
+    if (is_error_pending())
+        return;
+    if (op < MULTIWIN_UP || op > MULTIWIN_BOTTOM || !libqb_is_glut_up()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiOrder(id, op))
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+// _SCREENORDER handleArray(): lowest index = top window; entries that are not open windows are skipped
+struct multiwin_array_ref {
+    uint64_t offset;
+    int32_t length;
+};
+
+void sub__screenorder_array(void *arrayRef) {
+    if (is_error_pending() || !arrayRef || !libqb_is_glut_up())
+        return;
+    auto *ref = reinterpret_cast<multiwin_array_ref *>(arrayRef);
+    auto *handles = reinterpret_cast<const int32_t *>(uintptr_t(ref->offset));
+    size_t count = size_t(ref->length) / sizeof(int32_t);
+    std::vector<int32_t> ids;
+    for (size_t k = 0; k < count; k++) {
+        int32_t h = handles[k];
+        if (h >= 0) // 0 = empty slot, positive numbers are not window handles
+            continue;
+        int32_t id = multiwin_id_from_handle(h);
+        if (id >= 0 && GLUTEmu_MultiExists(id))
+            ids.push_back(id);
+    }
+    if (!ids.empty())
+        GLUTEmu_MultiOrderList(ids);
+}
+
+// layers: 0 = top layer ... 255 = bottom layer, new windows start at 128
+void sub__setscreenorder(int32_t handle, int32_t position) {
+    if (is_error_pending())
+        return;
+    if (!libqb_is_glut_up()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id) || !GLUTEmu_MultiSetLayer(id, position))
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__setscreenorder(int32_t handle) {
+    if (!libqb_is_glut_up())
+        return 128;
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
+    return GLUTEmu_MultiGetLayer(id);
+}
+
+void sub__screenstyle(int32_t handle, int32_t flags) {
+    if (is_error_pending())
+        return;
+    int32_t id = libqb_is_glut_up() ? multiwin_id_from_handle(handle) : -1;
+    if (id < 0 || !GLUTEmu_MultiExists(id) || (flags & ~MULTIWIN_STYLE_ALL)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    GLUTEmu_MultiSetStyle(id, flags);
+}
+
+int32_t func__screenstyle(int32_t handle) {
+    int32_t id = libqb_is_glut_up() ? multiwin_id_from_handle(handle) : -1;
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
+    return GLUTEmu_MultiGetStyle(id);
+}
+
+void sub__screenopacity(int32_t handle, int32_t opacity) {
+    if (is_error_pending())
+        return;
+    int32_t id = libqb_is_glut_up() ? multiwin_id_from_handle(handle) : -1;
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    GLUTEmu_MultiSetOpacity(id, opacity);
+}
+
+int32_t func__screenopacity(int32_t handle) {
+    int32_t id = libqb_is_glut_up() ? multiwin_id_from_handle(handle) : -1;
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
+    return GLUTEmu_MultiGetOpacity(id);
+}
+
+int32_t func__multiwin_borderless() {
+    return MULTIWIN_STYLE_BORDERLESS;
+}
+
+int32_t func__multiwin_alwaysontop() {
+    return MULTIWIN_STYLE_ALWAYSONTOP;
+}
+
+int32_t func__multiwin_mousepass() {
+    return MULTIWIN_STYLE_MOUSEPASS;
+}
+
+int32_t func__multiwin_sizeable() {
+    return MULTIWIN_STYLE_SIZEABLE;
+}
+
+int32_t func__multiwin_transparent() {
+    return MULTIWIN_STYLE_TRANSPARENT;
+}
+
+int32_t func__screentop() {
+    if (!libqb_is_glut_up())
+        return func__display();
+    return multiwin_handle_from_id(GLUTEmu_MultiTop());
+}
+
+int32_t func__mousescreen() {
+    if (!libqb_is_glut_up())
+        return 0;
+    return multiwin_handle_from_id(GLUTEmu_MultiHover());
+}
+
+int32_t func__multiwin_up() {
+    return MULTIWIN_UP;
+}
+
+int32_t func__multiwin_down() {
+    return MULTIWIN_DOWN;
+}
+
+int32_t func__multiwin_top() {
+    return MULTIWIN_TOP;
+}
+
+int32_t func__multiwin_bottom() {
+    return MULTIWIN_BOTTOM;
+}
+
+int32_t func_windowexists(int32_t handle, int32_t passed) {
+    if (!passed)
+        return QB_BOOL(libqb_is_glut_up());
+    if (!libqb_is_glut_up())
+        return QB_FALSE;
+    int32_t id = multiwin_id_from_handle(handle);
+    return QB_BOOL(id >= 0 && GLUTEmu_MultiExists(id));
 }

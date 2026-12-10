@@ -1,445 +1,183 @@
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 void SUB_ADDWARNING(int32*_SUB_ADDWARNING_LONG_WHICHLINENUMBER,int32*_SUB_ADDWARNING_LONG_INCLUDELEVEL,int32*_SUB_ADDWARNING_LONG_INCLINENUMBER,qbs*_SUB_ADDWARNING_STRING_INCFILENAME,qbs*_SUB_ADDWARNING_STRING_HEADER,qbs*_SUB_ADDWARNING_STRING_TEXT){
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 qbs *tqbs;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 ptrszint tmp_long;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 int32 tmp_fileno;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 #include "data138.txt"
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 mem_lock *sf_mem_lock;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 new_mem_lock();
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 sf_mem_lock->type=3;
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 libqb_check_stack();
-#line 30326 "qb64pe.bas"
+#line 30351 "qb64pe.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 30327 "qb64pe.bas"
+#line 30352 "qb64pe.bas"
 do{
-#line 30327 "qb64pe.bas"
+#line 30352 "qb64pe.bas"
 *__BYTE_WARNINGSISSUED= -1 ;
-#line 30327 "qb64pe.bas"
-if(!qbevent)break;evnt(30327);}while(r);
-#line 30328 "qb64pe.bas"
-do{
-#line 30328 "qb64pe.bas"
-*__LONG_TOTALWARNINGS=*__LONG_TOTALWARNINGS+ 1 ;
-#line 30328 "qb64pe.bas"
-if(!qbevent)break;evnt(30328);}while(r);
-#line 30330 "qb64pe.bas"
-S_138_3:;
-#line 30330 "qb64pe.bas"
-if (((-(*__LONG_IDEMODE== 0 ))&*__BYTE_SHOWWARNINGS)||is_error_pending()){
-#line 30330 "qb64pe.bas"
-if(qbevent){evnt(30330);if(r)goto S_138_3;}
-#line 30331 "qb64pe.bas"
-do{
-#line 30331 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISSOURCE,FUNC_GETFILEPATH(__STRING_CMDLINESRCFILE));
-#line 30331 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30331 "qb64pe.bas"
-if(!qbevent)break;evnt(30331);}while(r);
-#line 30332 "qb64pe.bas"
-do{
-#line 30332 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISSOURCE,func_mid(__STRING_CMDLINESRCFILE,_SUB_ADDWARNING_STRING_THISSOURCE->len+ 1 ,NULL,0));
-#line 30332 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30332 "qb64pe.bas"
-if(!qbevent)break;evnt(30332);}while(r);
-#line 30333 "qb64pe.bas"
-do{
-#line 30333 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,FUNC_GETFILEPATH(_SUB_ADDWARNING_STRING_INCFILENAME));
-#line 30333 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30333 "qb64pe.bas"
-if(!qbevent)break;evnt(30333);}while(r);
-#line 30334 "qb64pe.bas"
-do{
-#line 30334 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,func_mid(_SUB_ADDWARNING_STRING_INCFILENAME,_SUB_ADDWARNING_STRING_THISINCNAME->len+ 1 ,NULL,0));
-#line 30334 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30334 "qb64pe.bas"
-if(!qbevent)break;evnt(30334);}while(r);
-#line 30336 "qb64pe.bas"
-S_138_8:;
-#line 30336 "qb64pe.bas"
-if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
-#line 30336 "qb64pe.bas"
-if(qbevent){evnt(30336);if(r)goto S_138_8;}
-#line 30336 "qb64pe.bas"
-do{
-#line 30336 "qb64pe.bas"
-qbg_sub_color( 15 ,NULL,NULL,NULL,1);
-#line 30336 "qb64pe.bas"
-if(!qbevent)break;evnt(30336);}while(r);
-#line 30336 "qb64pe.bas"
-}
-#line 30337 "qb64pe.bas"
-S_138_11:;
-#line 30337 "qb64pe.bas"
-if (((-(*_SUB_ADDWARNING_LONG_INCLUDELEVEL> 0 ))&(-(*_SUB_ADDWARNING_LONG_INCLINENUMBER> 0 )))||is_error_pending()){
-#line 30337 "qb64pe.bas"
-if(qbevent){evnt(30337);if(r)goto S_138_11;}
-#line 30338 "qb64pe.bas"
-do{
-#line 30338 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30338 "qb64pe.bas"
-qbs_set(tqbs,_SUB_ADDWARNING_STRING_THISINCNAME);
-#line 30338 "qb64pe.bas"
-if (is_error_pending()) goto skip138_6;
-#line 30338 "qb64pe.bas"
-makefit(tqbs);
-#line 30338 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30338 "qb64pe.bas"
-qbs_set(tqbs,qbs_new_txt_len(":",1));
-#line 30338 "qb64pe.bas"
-if (is_error_pending()) goto skip138_6;
-#line 30338 "qb64pe.bas"
-makefit(tqbs);
-#line 30338 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30338 "qb64pe.bas"
-skip138_6:
-#line 30338 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30338 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30338 "qb64pe.bas"
-if(!qbevent)break;evnt(30338);}while(r);
-#line 30339 "qb64pe.bas"
-do{
-#line 30339 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30339 "qb64pe.bas"
-qbs_set(tqbs,qbs__tostr((int32)(*_SUB_ADDWARNING_LONG_INCLINENUMBER),NULL,0));
-#line 30339 "qb64pe.bas"
-if (is_error_pending()) goto skip138_7;
-#line 30339 "qb64pe.bas"
-makefit(tqbs);
-#line 30339 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30339 "qb64pe.bas"
-qbs_set(tqbs,qbs_new_txt_len(": ",2));
-#line 30339 "qb64pe.bas"
-if (is_error_pending()) goto skip138_7;
-#line 30339 "qb64pe.bas"
-makefit(tqbs);
-#line 30339 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30339 "qb64pe.bas"
-skip138_7:
-#line 30339 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30339 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30339 "qb64pe.bas"
-if(!qbevent)break;evnt(30339);}while(r);
-#line 30340 "qb64pe.bas"
-}else{
-#line 30341 "qb64pe.bas"
-do{
-#line 30341 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30341 "qb64pe.bas"
-qbs_set(tqbs,_SUB_ADDWARNING_STRING_THISSOURCE);
-#line 30341 "qb64pe.bas"
-if (is_error_pending()) goto skip138_8;
-#line 30341 "qb64pe.bas"
-makefit(tqbs);
-#line 30341 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30341 "qb64pe.bas"
-qbs_set(tqbs,qbs_new_txt_len(":",1));
-#line 30341 "qb64pe.bas"
-if (is_error_pending()) goto skip138_8;
-#line 30341 "qb64pe.bas"
-makefit(tqbs);
-#line 30341 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30341 "qb64pe.bas"
-skip138_8:
-#line 30341 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30341 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30341 "qb64pe.bas"
-if(!qbevent)break;evnt(30341);}while(r);
-#line 30342 "qb64pe.bas"
-do{
-#line 30342 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30342 "qb64pe.bas"
-qbs_set(tqbs,qbs__tostr((int32)(*_SUB_ADDWARNING_LONG_WHICHLINENUMBER),NULL,0));
-#line 30342 "qb64pe.bas"
-if (is_error_pending()) goto skip138_9;
-#line 30342 "qb64pe.bas"
-makefit(tqbs);
-#line 30342 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30342 "qb64pe.bas"
-qbs_set(tqbs,qbs_new_txt_len(": ",2));
-#line 30342 "qb64pe.bas"
-if (is_error_pending()) goto skip138_9;
-#line 30342 "qb64pe.bas"
-makefit(tqbs);
-#line 30342 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30342 "qb64pe.bas"
-skip138_9:
-#line 30342 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30342 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30342 "qb64pe.bas"
-if(!qbevent)break;evnt(30342);}while(r);
-#line 30343 "qb64pe.bas"
-}
-#line 30345 "qb64pe.bas"
-S_138_18:;
-#line 30345 "qb64pe.bas"
-if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
-#line 30345 "qb64pe.bas"
-if(qbevent){evnt(30345);if(r)goto S_138_18;}
-#line 30345 "qb64pe.bas"
-do{
-#line 30345 "qb64pe.bas"
-qbg_sub_color( 13 ,NULL,NULL,NULL,1);
-#line 30345 "qb64pe.bas"
-if(!qbevent)break;evnt(30345);}while(r);
-#line 30345 "qb64pe.bas"
-}
-#line 30346 "qb64pe.bas"
-do{
-#line 30346 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30346 "qb64pe.bas"
-qbs_set(tqbs,qbs_new_txt_len("warning: ",9));
-#line 30346 "qb64pe.bas"
-if (is_error_pending()) goto skip138_10;
-#line 30346 "qb64pe.bas"
-makefit(tqbs);
-#line 30346 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30346 "qb64pe.bas"
-skip138_10:
-#line 30346 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30346 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30346 "qb64pe.bas"
-if(!qbevent)break;evnt(30346);}while(r);
-#line 30347 "qb64pe.bas"
-S_138_22:;
-#line 30347 "qb64pe.bas"
-if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
-#line 30347 "qb64pe.bas"
-if(qbevent){evnt(30347);if(r)goto S_138_22;}
-#line 30347 "qb64pe.bas"
-do{
-#line 30347 "qb64pe.bas"
-qbg_sub_color( 7 ,NULL,NULL,NULL,1);
-#line 30347 "qb64pe.bas"
-if(!qbevent)break;evnt(30347);}while(r);
-#line 30347 "qb64pe.bas"
-}
-#line 30348 "qb64pe.bas"
-do{
-#line 30348 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30348 "qb64pe.bas"
-qbs_set(tqbs,_SUB_ADDWARNING_STRING_HEADER);
-#line 30348 "qb64pe.bas"
-if (is_error_pending()) goto skip138_11;
-#line 30348 "qb64pe.bas"
-makefit(tqbs);
-#line 30348 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30348 "qb64pe.bas"
-qbs_print(nothingstring,1);
-#line 30348 "qb64pe.bas"
-skip138_11:
-#line 30348 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30348 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30348 "qb64pe.bas"
-if(!qbevent)break;evnt(30348);}while(r);
-#line 30350 "qb64pe.bas"
-S_138_26:;
-#line 30350 "qb64pe.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(_SUB_ADDWARNING_STRING_TEXT->len> 0 )))||is_error_pending()){
-#line 30350 "qb64pe.bas"
-if(qbevent){evnt(30350);if(r)goto S_138_26;}
-#line 30351 "qb64pe.bas"
-S_138_27:;
-#line 30351 "qb64pe.bas"
-if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
-#line 30351 "qb64pe.bas"
-if(qbevent){evnt(30351);if(r)goto S_138_27;}
-#line 30351 "qb64pe.bas"
-do{
-#line 30351 "qb64pe.bas"
-qbg_sub_color( 2 ,NULL,NULL,NULL,1);
-#line 30351 "qb64pe.bas"
-if(!qbevent)break;evnt(30351);}while(r);
-#line 30351 "qb64pe.bas"
-}
-#line 30352 "qb64pe.bas"
-do{
-#line 30352 "qb64pe.bas"
-tqbs=qbs_new(0,0);
-#line 30352 "qb64pe.bas"
-qbs_set(tqbs,func_space( 4 ));
-#line 30352 "qb64pe.bas"
-if (is_error_pending()) goto skip138_13;
-#line 30352 "qb64pe.bas"
-makefit(tqbs);
-#line 30352 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30352 "qb64pe.bas"
-qbs_set(tqbs,_SUB_ADDWARNING_STRING_TEXT);
-#line 30352 "qb64pe.bas"
-if (is_error_pending()) goto skip138_13;
-#line 30352 "qb64pe.bas"
-makefit(tqbs);
-#line 30352 "qb64pe.bas"
-qbs_print(tqbs,0);
-#line 30352 "qb64pe.bas"
-qbs_print(nothingstring,1);
-#line 30352 "qb64pe.bas"
-skip138_13:
-#line 30352 "qb64pe.bas"
-qbs_free(tqbs);
-#line 30352 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
 #line 30352 "qb64pe.bas"
 if(!qbevent)break;evnt(30352);}while(r);
 #line 30353 "qb64pe.bas"
-S_138_31:;
-#line 30353 "qb64pe.bas"
-if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
-#line 30353 "qb64pe.bas"
-if(qbevent){evnt(30353);if(r)goto S_138_31;}
-#line 30353 "qb64pe.bas"
 do{
 #line 30353 "qb64pe.bas"
-qbg_sub_color( 7 ,NULL,NULL,NULL,1);
+*__LONG_TOTALWARNINGS=*__LONG_TOTALWARNINGS+ 1 ;
 #line 30353 "qb64pe.bas"
 if(!qbevent)break;evnt(30353);}while(r);
-#line 30353 "qb64pe.bas"
-}
-#line 30354 "qb64pe.bas"
-}
 #line 30355 "qb64pe.bas"
-S_138_35:;
+S_138_3:;
 #line 30355 "qb64pe.bas"
-}else{
+if (((-(*__LONG_IDEMODE== 0 ))&*__BYTE_SHOWWARNINGS)||is_error_pending()){
 #line 30355 "qb64pe.bas"
-if (*__LONG_IDEMODE){
-#line 30355 "qb64pe.bas"
-if(qbevent){evnt(30355);if(r)goto S_138_35;}
+if(qbevent){evnt(30355);if(r)goto S_138_3;}
 #line 30356 "qb64pe.bas"
-S_138_36:;
+do{
 #line 30356 "qb64pe.bas"
-if ((~(*__BYTE_IGNOREWARNINGS))||is_error_pending()){
+qbs_set(_SUB_ADDWARNING_STRING_THISSOURCE,FUNC_GETFILEPATH(__STRING_CMDLINESRCFILE));
 #line 30356 "qb64pe.bas"
-if(qbevent){evnt(30356);if(r)goto S_138_36;}
-#line 30357 "qb64pe.bas"
-S_138_37:;
-#line 30357 "qb64pe.bas"
-if ((-(*_SUB_ADDWARNING_LONG_WHICHLINENUMBER>*__LONG_MAXLINENUMBER))||is_error_pending()){
-#line 30357 "qb64pe.bas"
-if(qbevent){evnt(30357);if(r)goto S_138_37;}
+qbs_cleanup(qbs_tmp_base,0);
+#line 30356 "qb64pe.bas"
+if(!qbevent)break;evnt(30356);}while(r);
 #line 30357 "qb64pe.bas"
 do{
 #line 30357 "qb64pe.bas"
-*__LONG_MAXLINENUMBER=*_SUB_ADDWARNING_LONG_WHICHLINENUMBER;
+qbs_set(_SUB_ADDWARNING_STRING_THISSOURCE,func_mid(__STRING_CMDLINESRCFILE,_SUB_ADDWARNING_STRING_THISSOURCE->len+ 1 ,NULL,0));
+#line 30357 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
 #line 30357 "qb64pe.bas"
 if(!qbevent)break;evnt(30357);}while(r);
-#line 30357 "qb64pe.bas"
-}
 #line 30358 "qb64pe.bas"
-S_138_40:;
+do{
 #line 30358 "qb64pe.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(__STRING_LASTWARNINGHEADER,_SUB_ADDWARNING_STRING_HEADER)))||is_error_pending()){
+qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,FUNC_GETFILEPATH(_SUB_ADDWARNING_STRING_INCFILENAME));
 #line 30358 "qb64pe.bas"
-if(qbevent){evnt(30358);if(r)goto S_138_40;}
+qbs_cleanup(qbs_tmp_base,0);
+#line 30358 "qb64pe.bas"
+if(!qbevent)break;evnt(30358);}while(r);
 #line 30359 "qb64pe.bas"
 do{
 #line 30359 "qb64pe.bas"
-qbs_set(__STRING_LASTWARNINGHEADER,_SUB_ADDWARNING_STRING_HEADER);
+qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,func_mid(_SUB_ADDWARNING_STRING_INCFILENAME,_SUB_ADDWARNING_STRING_THISINCNAME->len+ 1 ,NULL,0));
 #line 30359 "qb64pe.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 30359 "qb64pe.bas"
 if(!qbevent)break;evnt(30359);}while(r);
-#line 30360 "qb64pe.bas"
-do{
-#line 30360 "qb64pe.bas"
-return_point[next_return_point++]=12;
-#line 30360 "qb64pe.bas"
-if (next_return_point>=return_points) more_return_points();
-#line 30360 "qb64pe.bas"
-goto LABEL_INCREASEWARNINGCOUNT;
-#line 30360 "qb64pe.bas"
-RETURN_12:;
-#line 30360 "qb64pe.bas"
-if(!qbevent)break;evnt(30360);}while(r);
+#line 30361 "qb64pe.bas"
+S_138_8:;
+#line 30361 "qb64pe.bas"
+if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
+#line 30361 "qb64pe.bas"
+if(qbevent){evnt(30361);if(r)goto S_138_8;}
 #line 30361 "qb64pe.bas"
 do{
 #line 30361 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNING[4],__ARRAY_STRING_WARNING[5]);
-#line 30361 "qb64pe.bas"
-if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNING[0]))[tmp_long],_SUB_ADDWARNING_STRING_HEADER);
-#line 30361 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
+qbg_sub_color( 15 ,NULL,NULL,NULL,1);
 #line 30361 "qb64pe.bas"
 if(!qbevent)break;evnt(30361);}while(r);
-#line 30362 "qb64pe.bas"
-do{
-#line 30362 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGLINES[4],__ARRAY_LONG_WARNINGLINES[5]);
-#line 30362 "qb64pe.bas"
-if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGLINES[0]))[tmp_long]= 0 ;
-#line 30362 "qb64pe.bas"
-if(!qbevent)break;evnt(30362);}while(r);
-#line 30363 "qb64pe.bas"
+#line 30361 "qb64pe.bas"
 }
-#line 30365 "qb64pe.bas"
+#line 30362 "qb64pe.bas"
+S_138_11:;
+#line 30362 "qb64pe.bas"
+if (((-(*_SUB_ADDWARNING_LONG_INCLUDELEVEL> 0 ))&(-(*_SUB_ADDWARNING_LONG_INCLINENUMBER> 0 )))||is_error_pending()){
+#line 30362 "qb64pe.bas"
+if(qbevent){evnt(30362);if(r)goto S_138_11;}
+#line 30363 "qb64pe.bas"
 do{
+#line 30363 "qb64pe.bas"
+tqbs=qbs_new(0,0);
+#line 30363 "qb64pe.bas"
+qbs_set(tqbs,_SUB_ADDWARNING_STRING_THISINCNAME);
+#line 30363 "qb64pe.bas"
+if (is_error_pending()) goto skip138_6;
+#line 30363 "qb64pe.bas"
+makefit(tqbs);
+#line 30363 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30363 "qb64pe.bas"
+qbs_set(tqbs,qbs_new_txt_len(":",1));
+#line 30363 "qb64pe.bas"
+if (is_error_pending()) goto skip138_6;
+#line 30363 "qb64pe.bas"
+makefit(tqbs);
+#line 30363 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30363 "qb64pe.bas"
+skip138_6:
+#line 30363 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30363 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30363 "qb64pe.bas"
+if(!qbevent)break;evnt(30363);}while(r);
+#line 30364 "qb64pe.bas"
+do{
+#line 30364 "qb64pe.bas"
+tqbs=qbs_new(0,0);
+#line 30364 "qb64pe.bas"
+qbs_set(tqbs,qbs__tostr((int32)(*_SUB_ADDWARNING_LONG_INCLINENUMBER),NULL,0));
+#line 30364 "qb64pe.bas"
+if (is_error_pending()) goto skip138_7;
+#line 30364 "qb64pe.bas"
+makefit(tqbs);
+#line 30364 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30364 "qb64pe.bas"
+qbs_set(tqbs,qbs_new_txt_len(": ",2));
+#line 30364 "qb64pe.bas"
+if (is_error_pending()) goto skip138_7;
+#line 30364 "qb64pe.bas"
+makefit(tqbs);
+#line 30364 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30364 "qb64pe.bas"
+skip138_7:
+#line 30364 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30364 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30364 "qb64pe.bas"
+if(!qbevent)break;evnt(30364);}while(r);
 #line 30365 "qb64pe.bas"
-return_point[next_return_point++]=13;
-#line 30365 "qb64pe.bas"
-if (next_return_point>=return_points) more_return_points();
-#line 30365 "qb64pe.bas"
-goto LABEL_INCREASEWARNINGCOUNT;
-#line 30365 "qb64pe.bas"
-RETURN_13:;
-#line 30365 "qb64pe.bas"
-if(!qbevent)break;evnt(30365);}while(r);
+}else{
 #line 30366 "qb64pe.bas"
 do{
 #line 30366 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNING[4],__ARRAY_STRING_WARNING[5]);
+tqbs=qbs_new(0,0);
 #line 30366 "qb64pe.bas"
-if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNING[0]))[tmp_long],_SUB_ADDWARNING_STRING_TEXT);
+qbs_set(tqbs,_SUB_ADDWARNING_STRING_THISSOURCE);
+#line 30366 "qb64pe.bas"
+if (is_error_pending()) goto skip138_8;
+#line 30366 "qb64pe.bas"
+makefit(tqbs);
+#line 30366 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30366 "qb64pe.bas"
+qbs_set(tqbs,qbs_new_txt_len(":",1));
+#line 30366 "qb64pe.bas"
+if (is_error_pending()) goto skip138_8;
+#line 30366 "qb64pe.bas"
+makefit(tqbs);
+#line 30366 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30366 "qb64pe.bas"
+skip138_8:
+#line 30366 "qb64pe.bas"
+qbs_free(tqbs);
 #line 30366 "qb64pe.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 30366 "qb64pe.bas"
@@ -447,102 +185,364 @@ if(!qbevent)break;evnt(30366);}while(r);
 #line 30367 "qb64pe.bas"
 do{
 #line 30367 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGLINES[4],__ARRAY_LONG_WARNINGLINES[5]);
+tqbs=qbs_new(0,0);
 #line 30367 "qb64pe.bas"
-if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGLINES[0]))[tmp_long]=*_SUB_ADDWARNING_LONG_WHICHLINENUMBER;
+qbs_set(tqbs,qbs__tostr((int32)(*_SUB_ADDWARNING_LONG_WHICHLINENUMBER),NULL,0));
+#line 30367 "qb64pe.bas"
+if (is_error_pending()) goto skip138_9;
+#line 30367 "qb64pe.bas"
+makefit(tqbs);
+#line 30367 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30367 "qb64pe.bas"
+qbs_set(tqbs,qbs_new_txt_len(": ",2));
+#line 30367 "qb64pe.bas"
+if (is_error_pending()) goto skip138_9;
+#line 30367 "qb64pe.bas"
+makefit(tqbs);
+#line 30367 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30367 "qb64pe.bas"
+skip138_9:
+#line 30367 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30367 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
 #line 30367 "qb64pe.bas"
 if(!qbevent)break;evnt(30367);}while(r);
 #line 30368 "qb64pe.bas"
-S_138_49:;
-#line 30368 "qb64pe.bas"
-if ((-(*_SUB_ADDWARNING_LONG_INCLUDELEVEL> 0 ))||is_error_pending()){
-#line 30368 "qb64pe.bas"
-if(qbevent){evnt(30368);if(r)goto S_138_49;}
-#line 30369 "qb64pe.bas"
-do{
-#line 30369 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,FUNC_GETFILEPATH(_SUB_ADDWARNING_STRING_INCFILENAME));
-#line 30369 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 30369 "qb64pe.bas"
-if(!qbevent)break;evnt(30369);}while(r);
+}
+#line 30370 "qb64pe.bas"
+S_138_18:;
+#line 30370 "qb64pe.bas"
+if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
+#line 30370 "qb64pe.bas"
+if(qbevent){evnt(30370);if(r)goto S_138_18;}
 #line 30370 "qb64pe.bas"
 do{
 #line 30370 "qb64pe.bas"
-qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,func_mid(_SUB_ADDWARNING_STRING_INCFILENAME,_SUB_ADDWARNING_STRING_THISINCNAME->len+ 1 ,NULL,0));
-#line 30370 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
+qbg_sub_color( 13 ,NULL,NULL,NULL,1);
 #line 30370 "qb64pe.bas"
 if(!qbevent)break;evnt(30370);}while(r);
+#line 30370 "qb64pe.bas"
+}
 #line 30371 "qb64pe.bas"
 do{
 #line 30371 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGINCLINES[4],__ARRAY_LONG_WARNINGINCLINES[5]);
+tqbs=qbs_new(0,0);
 #line 30371 "qb64pe.bas"
-if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGINCLINES[0]))[tmp_long]=*_SUB_ADDWARNING_LONG_INCLINENUMBER;
+qbs_set(tqbs,qbs_new_txt_len("warning: ",9));
+#line 30371 "qb64pe.bas"
+if (is_error_pending()) goto skip138_10;
+#line 30371 "qb64pe.bas"
+makefit(tqbs);
+#line 30371 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30371 "qb64pe.bas"
+skip138_10:
+#line 30371 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30371 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
 #line 30371 "qb64pe.bas"
 if(!qbevent)break;evnt(30371);}while(r);
 #line 30372 "qb64pe.bas"
+S_138_22:;
+#line 30372 "qb64pe.bas"
+if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
+#line 30372 "qb64pe.bas"
+if(qbevent){evnt(30372);if(r)goto S_138_22;}
+#line 30372 "qb64pe.bas"
 do{
 #line 30372 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNINGINCFILES[4],__ARRAY_STRING_WARNINGINCFILES[5]);
-#line 30372 "qb64pe.bas"
-if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNINGINCFILES[0]))[tmp_long],_SUB_ADDWARNING_STRING_THISINCNAME);
-#line 30372 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
+qbg_sub_color( 7 ,NULL,NULL,NULL,1);
 #line 30372 "qb64pe.bas"
 if(!qbevent)break;evnt(30372);}while(r);
+#line 30372 "qb64pe.bas"
+}
 #line 30373 "qb64pe.bas"
-}else{
-#line 30374 "qb64pe.bas"
 do{
-#line 30374 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGINCLINES[4],__ARRAY_LONG_WARNINGINCLINES[5]);
-#line 30374 "qb64pe.bas"
-if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGINCLINES[0]))[tmp_long]= 0 ;
-#line 30374 "qb64pe.bas"
-if(!qbevent)break;evnt(30374);}while(r);
-#line 30375 "qb64pe.bas"
-do{
-#line 30375 "qb64pe.bas"
-tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNINGINCFILES[4],__ARRAY_STRING_WARNINGINCFILES[5]);
-#line 30375 "qb64pe.bas"
-if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNINGINCFILES[0]))[tmp_long],qbs_new_txt_len("",0));
-#line 30375 "qb64pe.bas"
+#line 30373 "qb64pe.bas"
+tqbs=qbs_new(0,0);
+#line 30373 "qb64pe.bas"
+qbs_set(tqbs,_SUB_ADDWARNING_STRING_HEADER);
+#line 30373 "qb64pe.bas"
+if (is_error_pending()) goto skip138_11;
+#line 30373 "qb64pe.bas"
+makefit(tqbs);
+#line 30373 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30373 "qb64pe.bas"
+qbs_print(nothingstring,1);
+#line 30373 "qb64pe.bas"
+skip138_11:
+#line 30373 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30373 "qb64pe.bas"
 qbs_cleanup(qbs_tmp_base,0);
+#line 30373 "qb64pe.bas"
+if(!qbevent)break;evnt(30373);}while(r);
 #line 30375 "qb64pe.bas"
-if(!qbevent)break;evnt(30375);}while(r);
+S_138_26:;
+#line 30375 "qb64pe.bas"
+if ((qbs_cleanup(qbs_tmp_base,-(_SUB_ADDWARNING_STRING_TEXT->len> 0 )))||is_error_pending()){
+#line 30375 "qb64pe.bas"
+if(qbevent){evnt(30375);if(r)goto S_138_26;}
+#line 30376 "qb64pe.bas"
+S_138_27:;
+#line 30376 "qb64pe.bas"
+if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
+#line 30376 "qb64pe.bas"
+if(qbevent){evnt(30376);if(r)goto S_138_27;}
+#line 30376 "qb64pe.bas"
+do{
+#line 30376 "qb64pe.bas"
+qbg_sub_color( 2 ,NULL,NULL,NULL,1);
+#line 30376 "qb64pe.bas"
+if(!qbevent)break;evnt(30376);}while(r);
 #line 30376 "qb64pe.bas"
 }
 #line 30377 "qb64pe.bas"
-}
+do{
+#line 30377 "qb64pe.bas"
+tqbs=qbs_new(0,0);
+#line 30377 "qb64pe.bas"
+qbs_set(tqbs,func_space( 4 ));
+#line 30377 "qb64pe.bas"
+if (is_error_pending()) goto skip138_13;
+#line 30377 "qb64pe.bas"
+makefit(tqbs);
+#line 30377 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30377 "qb64pe.bas"
+qbs_set(tqbs,_SUB_ADDWARNING_STRING_TEXT);
+#line 30377 "qb64pe.bas"
+if (is_error_pending()) goto skip138_13;
+#line 30377 "qb64pe.bas"
+makefit(tqbs);
+#line 30377 "qb64pe.bas"
+qbs_print(tqbs,0);
+#line 30377 "qb64pe.bas"
+qbs_print(nothingstring,1);
+#line 30377 "qb64pe.bas"
+skip138_13:
+#line 30377 "qb64pe.bas"
+qbs_free(tqbs);
+#line 30377 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30377 "qb64pe.bas"
+if(!qbevent)break;evnt(30377);}while(r);
+#line 30378 "qb64pe.bas"
+S_138_31:;
+#line 30378 "qb64pe.bas"
+if ((~(*__BYTE_MONOCHROMELOGGINGMODE))||is_error_pending()){
+#line 30378 "qb64pe.bas"
+if(qbevent){evnt(30378);if(r)goto S_138_31;}
+#line 30378 "qb64pe.bas"
+do{
+#line 30378 "qb64pe.bas"
+qbg_sub_color( 7 ,NULL,NULL,NULL,1);
+#line 30378 "qb64pe.bas"
+if(!qbevent)break;evnt(30378);}while(r);
 #line 30378 "qb64pe.bas"
 }
-#line 30378 "qb64pe.bas"
+#line 30379 "qb64pe.bas"
 }
-#line 30379 "qb64pe.bas"
-do{
-#line 30379 "qb64pe.bas"
-goto exit_subfunc;
-#line 30379 "qb64pe.bas"
-if(!qbevent)break;evnt(30379);}while(r);
 #line 30380 "qb64pe.bas"
-LABEL_INCREASEWARNINGCOUNT:;
+S_138_35:;
 #line 30380 "qb64pe.bas"
-if(qbevent){evnt(30380);r=0;}
+}else{
+#line 30380 "qb64pe.bas"
+if (*__LONG_IDEMODE){
+#line 30380 "qb64pe.bas"
+if(qbevent){evnt(30380);if(r)goto S_138_35;}
 #line 30381 "qb64pe.bas"
+S_138_36:;
+#line 30381 "qb64pe.bas"
+if ((~(*__BYTE_IGNOREWARNINGS))||is_error_pending()){
+#line 30381 "qb64pe.bas"
+if(qbevent){evnt(30381);if(r)goto S_138_36;}
+#line 30382 "qb64pe.bas"
+S_138_37:;
+#line 30382 "qb64pe.bas"
+if ((-(*_SUB_ADDWARNING_LONG_WHICHLINENUMBER>*__LONG_MAXLINENUMBER))||is_error_pending()){
+#line 30382 "qb64pe.bas"
+if(qbevent){evnt(30382);if(r)goto S_138_37;}
+#line 30382 "qb64pe.bas"
 do{
-#line 30381 "qb64pe.bas"
-*__LONG_WARNINGLISTITEMS=*__LONG_WARNINGLISTITEMS+ 1 ;
-#line 30381 "qb64pe.bas"
-if(!qbevent)break;evnt(30381);}while(r);
 #line 30382 "qb64pe.bas"
-S_138_62:;
+*__LONG_MAXLINENUMBER=*_SUB_ADDWARNING_LONG_WHICHLINENUMBER;
 #line 30382 "qb64pe.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(*__LONG_WARNINGLISTITEMS>func_ubound(__ARRAY_STRING_WARNING,1,1))))||is_error_pending()){
+if(!qbevent)break;evnt(30382);}while(r);
 #line 30382 "qb64pe.bas"
-if(qbevent){evnt(30382);if(r)goto S_138_62;}
+}
 #line 30383 "qb64pe.bas"
+S_138_40:;
+#line 30383 "qb64pe.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(__STRING_LASTWARNINGHEADER,_SUB_ADDWARNING_STRING_HEADER)))||is_error_pending()){
+#line 30383 "qb64pe.bas"
+if(qbevent){evnt(30383);if(r)goto S_138_40;}
+#line 30384 "qb64pe.bas"
+do{
+#line 30384 "qb64pe.bas"
+qbs_set(__STRING_LASTWARNINGHEADER,_SUB_ADDWARNING_STRING_HEADER);
+#line 30384 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30384 "qb64pe.bas"
+if(!qbevent)break;evnt(30384);}while(r);
+#line 30385 "qb64pe.bas"
+do{
+#line 30385 "qb64pe.bas"
+return_point[next_return_point++]=12;
+#line 30385 "qb64pe.bas"
+if (next_return_point>=return_points) more_return_points();
+#line 30385 "qb64pe.bas"
+goto LABEL_INCREASEWARNINGCOUNT;
+#line 30385 "qb64pe.bas"
+RETURN_12:;
+#line 30385 "qb64pe.bas"
+if(!qbevent)break;evnt(30385);}while(r);
+#line 30386 "qb64pe.bas"
+do{
+#line 30386 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNING[4],__ARRAY_STRING_WARNING[5]);
+#line 30386 "qb64pe.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNING[0]))[tmp_long],_SUB_ADDWARNING_STRING_HEADER);
+#line 30386 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30386 "qb64pe.bas"
+if(!qbevent)break;evnt(30386);}while(r);
+#line 30387 "qb64pe.bas"
+do{
+#line 30387 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGLINES[4],__ARRAY_LONG_WARNINGLINES[5]);
+#line 30387 "qb64pe.bas"
+if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGLINES[0]))[tmp_long]= 0 ;
+#line 30387 "qb64pe.bas"
+if(!qbevent)break;evnt(30387);}while(r);
+#line 30388 "qb64pe.bas"
+}
+#line 30390 "qb64pe.bas"
+do{
+#line 30390 "qb64pe.bas"
+return_point[next_return_point++]=13;
+#line 30390 "qb64pe.bas"
+if (next_return_point>=return_points) more_return_points();
+#line 30390 "qb64pe.bas"
+goto LABEL_INCREASEWARNINGCOUNT;
+#line 30390 "qb64pe.bas"
+RETURN_13:;
+#line 30390 "qb64pe.bas"
+if(!qbevent)break;evnt(30390);}while(r);
+#line 30391 "qb64pe.bas"
+do{
+#line 30391 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNING[4],__ARRAY_STRING_WARNING[5]);
+#line 30391 "qb64pe.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNING[0]))[tmp_long],_SUB_ADDWARNING_STRING_TEXT);
+#line 30391 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30391 "qb64pe.bas"
+if(!qbevent)break;evnt(30391);}while(r);
+#line 30392 "qb64pe.bas"
+do{
+#line 30392 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGLINES[4],__ARRAY_LONG_WARNINGLINES[5]);
+#line 30392 "qb64pe.bas"
+if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGLINES[0]))[tmp_long]=*_SUB_ADDWARNING_LONG_WHICHLINENUMBER;
+#line 30392 "qb64pe.bas"
+if(!qbevent)break;evnt(30392);}while(r);
+#line 30393 "qb64pe.bas"
+S_138_49:;
+#line 30393 "qb64pe.bas"
+if ((-(*_SUB_ADDWARNING_LONG_INCLUDELEVEL> 0 ))||is_error_pending()){
+#line 30393 "qb64pe.bas"
+if(qbevent){evnt(30393);if(r)goto S_138_49;}
+#line 30394 "qb64pe.bas"
+do{
+#line 30394 "qb64pe.bas"
+qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,FUNC_GETFILEPATH(_SUB_ADDWARNING_STRING_INCFILENAME));
+#line 30394 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30394 "qb64pe.bas"
+if(!qbevent)break;evnt(30394);}while(r);
+#line 30395 "qb64pe.bas"
+do{
+#line 30395 "qb64pe.bas"
+qbs_set(_SUB_ADDWARNING_STRING_THISINCNAME,func_mid(_SUB_ADDWARNING_STRING_INCFILENAME,_SUB_ADDWARNING_STRING_THISINCNAME->len+ 1 ,NULL,0));
+#line 30395 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30395 "qb64pe.bas"
+if(!qbevent)break;evnt(30395);}while(r);
+#line 30396 "qb64pe.bas"
+do{
+#line 30396 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGINCLINES[4],__ARRAY_LONG_WARNINGINCLINES[5]);
+#line 30396 "qb64pe.bas"
+if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGINCLINES[0]))[tmp_long]=*_SUB_ADDWARNING_LONG_INCLINENUMBER;
+#line 30396 "qb64pe.bas"
+if(!qbevent)break;evnt(30396);}while(r);
+#line 30397 "qb64pe.bas"
+do{
+#line 30397 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNINGINCFILES[4],__ARRAY_STRING_WARNINGINCFILES[5]);
+#line 30397 "qb64pe.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNINGINCFILES[0]))[tmp_long],_SUB_ADDWARNING_STRING_THISINCNAME);
+#line 30397 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30397 "qb64pe.bas"
+if(!qbevent)break;evnt(30397);}while(r);
+#line 30398 "qb64pe.bas"
+}else{
+#line 30399 "qb64pe.bas"
+do{
+#line 30399 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_LONG_WARNINGINCLINES[4],__ARRAY_LONG_WARNINGINCLINES[5]);
+#line 30399 "qb64pe.bas"
+if (!is_error_pending()) ((int32*)(__ARRAY_LONG_WARNINGINCLINES[0]))[tmp_long]= 0 ;
+#line 30399 "qb64pe.bas"
+if(!qbevent)break;evnt(30399);}while(r);
+#line 30400 "qb64pe.bas"
+do{
+#line 30400 "qb64pe.bas"
+tmp_long=array_check((*__LONG_WARNINGLISTITEMS)-__ARRAY_STRING_WARNINGINCFILES[4],__ARRAY_STRING_WARNINGINCFILES[5]);
+#line 30400 "qb64pe.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(__ARRAY_STRING_WARNINGINCFILES[0]))[tmp_long],qbs_new_txt_len("",0));
+#line 30400 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 30400 "qb64pe.bas"
+if(!qbevent)break;evnt(30400);}while(r);
+#line 30401 "qb64pe.bas"
+}
+#line 30402 "qb64pe.bas"
+}
+#line 30403 "qb64pe.bas"
+}
+#line 30403 "qb64pe.bas"
+}
+#line 30404 "qb64pe.bas"
+do{
+#line 30404 "qb64pe.bas"
+goto exit_subfunc;
+#line 30404 "qb64pe.bas"
+if(!qbevent)break;evnt(30404);}while(r);
+#line 30405 "qb64pe.bas"
+LABEL_INCREASEWARNINGCOUNT:;
+#line 30405 "qb64pe.bas"
+if(qbevent){evnt(30405);r=0;}
+#line 30406 "qb64pe.bas"
+do{
+#line 30406 "qb64pe.bas"
+*__LONG_WARNINGLISTITEMS=*__LONG_WARNINGLISTITEMS+ 1 ;
+#line 30406 "qb64pe.bas"
+if(!qbevent)break;evnt(30406);}while(r);
+#line 30407 "qb64pe.bas"
+S_138_62:;
+#line 30407 "qb64pe.bas"
+if ((qbs_cleanup(qbs_tmp_base,-(*__LONG_WARNINGLISTITEMS>func_ubound(__ARRAY_STRING_WARNING,1,1))))||is_error_pending()){
+#line 30407 "qb64pe.bas"
+if(qbevent){evnt(30407);if(r)goto S_138_62;}
+#line 30408 "qb64pe.bas"
 do{
 if (__ARRAY_STRING_WARNING[2]&2){
 error(10);
@@ -625,9 +625,9 @@ __ARRAY_STRING_WARNING[5]=alloc_new_desc[5];
 __ARRAY_STRING_WARNING[6]=alloc_new_desc[6];
 __ARRAY_STRING_WARNING[7]=alloc_new_desc[7];
 }
-#line 30383 "qb64pe.bas"
-if(!qbevent)break;evnt(30383);}while(r);
-#line 30384 "qb64pe.bas"
+#line 30408 "qb64pe.bas"
+if(!qbevent)break;evnt(30408);}while(r);
+#line 30409 "qb64pe.bas"
 do{
 if (__ARRAY_LONG_WARNINGLINES[2]&2){
 error(10);
@@ -714,9 +714,9 @@ __ARRAY_LONG_WARNINGLINES[5]=alloc_new_desc[5];
 __ARRAY_LONG_WARNINGLINES[6]=alloc_new_desc[6];
 __ARRAY_LONG_WARNINGLINES[7]=alloc_new_desc[7];
 }
-#line 30384 "qb64pe.bas"
-if(!qbevent)break;evnt(30384);}while(r);
-#line 30385 "qb64pe.bas"
+#line 30409 "qb64pe.bas"
+if(!qbevent)break;evnt(30409);}while(r);
+#line 30410 "qb64pe.bas"
 do{
 if (__ARRAY_LONG_WARNINGINCLINES[2]&2){
 error(10);
@@ -803,9 +803,9 @@ __ARRAY_LONG_WARNINGINCLINES[5]=alloc_new_desc[5];
 __ARRAY_LONG_WARNINGINCLINES[6]=alloc_new_desc[6];
 __ARRAY_LONG_WARNINGINCLINES[7]=alloc_new_desc[7];
 }
-#line 30385 "qb64pe.bas"
-if(!qbevent)break;evnt(30385);}while(r);
-#line 30386 "qb64pe.bas"
+#line 30410 "qb64pe.bas"
+if(!qbevent)break;evnt(30410);}while(r);
+#line 30411 "qb64pe.bas"
 do{
 if (__ARRAY_STRING_WARNINGINCFILES[2]&2){
 error(10);
@@ -888,25 +888,25 @@ __ARRAY_STRING_WARNINGINCFILES[5]=alloc_new_desc[5];
 __ARRAY_STRING_WARNINGINCFILES[6]=alloc_new_desc[6];
 __ARRAY_STRING_WARNINGINCFILES[7]=alloc_new_desc[7];
 }
-#line 30386 "qb64pe.bas"
-if(!qbevent)break;evnt(30386);}while(r);
-#line 30387 "qb64pe.bas"
+#line 30411 "qb64pe.bas"
+if(!qbevent)break;evnt(30411);}while(r);
+#line 30412 "qb64pe.bas"
 }
-#line 30388 "qb64pe.bas"
+#line 30413 "qb64pe.bas"
 do{
-#line 30388 "qb64pe.bas"
+#line 30413 "qb64pe.bas"
 #include "ret138.txt"
-#line 30388 "qb64pe.bas"
-if(!qbevent)break;evnt(30388);}while(r);
-#line 30389 "qb64pe.bas"
+#line 30413 "qb64pe.bas"
+if(!qbevent)break;evnt(30413);}while(r);
+#line 30414 "qb64pe.bas"
 exit_subfunc:;
-#line 30389 "qb64pe.bas"
+#line 30414 "qb64pe.bas"
 free_mem_lock(sf_mem_lock);
-#line 30389 "qb64pe.bas"
+#line 30414 "qb64pe.bas"
 #include "free138.txt"
-#line 30389 "qb64pe.bas"
+#line 30414 "qb64pe.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 30389 "qb64pe.bas"
+#line 30414 "qb64pe.bas"
 cmem_sp=tmp_cmem_sp;
-#line 30389 "qb64pe.bas"
+#line 30414 "qb64pe.bas"
 }

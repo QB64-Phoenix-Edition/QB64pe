@@ -15,6 +15,7 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 enum class GLUTEmu_WindowHint : int {
     WindowResizable = GLFW_RESIZABLE,
@@ -313,3 +314,43 @@ void GLUTEmu_MainLoop();
 double GLUTEmu_TimeGet();
 void GLUTEmu_TimeSet(double time);
 void GLUTEmu_ProgramExit(int exitCode);
+
+// Multi-window support (extra windows that show a QB64 image). Window id 0 is the main window;
+// extra windows use the image index (QB64 handle = -id).
+// window style flags (_BORDERLESS, _ALWAYSONTOP, _MOUSEPASS, _SIZEABLE, _TRANSPARENT)
+#define MULTIWIN_STYLE_BORDERLESS 1
+#define MULTIWIN_STYLE_ALWAYSONTOP 2
+#define MULTIWIN_STYLE_MOUSEPASS 4
+#define MULTIWIN_STYLE_SIZEABLE 8
+#define MULTIWIN_STYLE_TRANSPARENT 16
+#define MULTIWIN_STYLE_ALL 31
+
+struct GLUTEmu_MultiInfo {
+    int32_t id, width, height;
+    bool transparent;
+};
+
+bool GLUTEmu_MultiCreate(int32_t id, int32_t width, int32_t height, bool top, std::string_view title, int32_t flags = 0, int32_t opacity = 255);
+void GLUTEmu_MultiDestroy(int32_t id);
+void GLUTEmu_MultiShowMain(bool show);
+void GLUTEmu_MultiSubmitFrame(int32_t id, const uint32_t *pixels, int32_t width, int32_t height);
+std::vector<GLUTEmu_MultiInfo> GLUTEmu_MultiList();
+bool GLUTEmu_MultiExists(int32_t id);
+int32_t GLUTEmu_MultiOpenCount();
+int32_t GLUTEmu_MultiTop();
+bool GLUTEmu_MultiOrder(int32_t id, int32_t op);
+int32_t GLUTEmu_MultiHover();
+int32_t GLUTEmu_MultiEventWindow();
+void GLUTEmu_MultiSetTitle(int32_t id, std::string_view title);
+std::string GLUTEmu_MultiGetTitle(int32_t id);
+void GLUTEmu_MultiMove(int32_t id, int x, int y, bool center);
+std::pair<int, int> GLUTEmu_MultiGetPosition(int32_t id);
+void GLUTEmu_MultiSetHidden(int32_t id, bool hide);
+bool GLUTEmu_MultiIsHidden(int32_t id);
+void GLUTEmu_MultiOrderList(const std::vector<int32_t> &ids);
+bool GLUTEmu_MultiSetLayer(int32_t id, int32_t layer);
+int32_t GLUTEmu_MultiGetLayer(int32_t id);
+void GLUTEmu_MultiSetStyle(int32_t id, int32_t flags);
+int32_t GLUTEmu_MultiGetStyle(int32_t id);
+void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity);
+int32_t GLUTEmu_MultiGetOpacity(int32_t id);

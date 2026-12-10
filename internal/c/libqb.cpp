@@ -17704,6 +17704,8 @@ void sub__freeimage(int32_t i, int32_t passed) {
         error(5);
         return;
     } // The SCREEN's pages cannot be freed!
+    if (!multiwin_release_image(i))
+        return; // the image is shown in the last open window
     if (write_page_index == i)
         sub__dest(-display_page_index);
     if (read_page_index == i)
@@ -17732,6 +17734,11 @@ void freeallimages() {
 void sub__source(int32_t i) {
     if (is_error_pending())
         return;
+    if (i == 0) { // multiple windows: 0 = the top window
+        auto t = multiwin_top_image();
+        if (t)
+            i = -t;
+    }
     if (i >= 0) { // validate i
         validatepage(i);
         i = page[i];
@@ -17753,6 +17760,11 @@ void sub__source(int32_t i) {
 void sub__dest(int32_t i) {
     if (is_error_pending())
         return;
+    if (i == 0) { // multiple windows: 0 = the top window
+        auto t = multiwin_top_image();
+        if (t)
+            i = -t;
+    }
     if (i >= 0) { // validate i
         validatepage(i);
         i = page[i];
@@ -23633,7 +23645,9 @@ void key_update() {
     // use display page 0
     static int32 olddest;
     olddest = func__dest();
-    sub__dest(0);
+    validatepage(0); // the real SCREEN page 0 (not the top window)
+    write_page_index = page[0];
+    write_page = &img[write_page_index];
     static img_struct *i;
     i = write_page;
 
@@ -26371,6 +26385,8 @@ void display() {
         lock_display = 2;
         Sleep(0);
     }
+
+    multiwin_build_frames(); // extra windows opened with _NEWSCREEN
 
     if (screen_hide) {
         display_called = 1;

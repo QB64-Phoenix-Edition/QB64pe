@@ -3868,8 +3868,196 @@ SUB reginternal
     id.n = "_ScreenExists"
     id.subfunc = 1
     id.callname = "func_windowexists"
-    id.hr_syntax = "_SCREENEXISTS"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENEXISTS or _SCREENEXISTS(screenHandle&)"
     regid
+
+    '--- multiple windows ---
+    clearid
+    id.n = "_NewScreen"
+    id.subfunc = 2
+    id.callname = "sub__newscreen"
+    id.args = 4
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,[?][,[?][,?]]]"
+    id.hr_syntax = "_NEWSCREEN imageHandle&[, [{_TOP|_BOTTOM}][, [styleFlags&][, opacity%]]]"
+    regid
+
+    clearid
+    id.n = "_CloseScreen"
+    id.subfunc = 2
+    id.callname = "sub__closescreen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_CLOSESCREEN screenHandle&"
+    regid
+
+    clearid
+    id.n = "_ScreenOrder"
+    id.subfunc = 2
+    id.callname = "sub__screenorder"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENORDER screenHandle&, {_UP|_DOWN|_TOP|_BOTTOM} or _SCREENORDER handleArray&()"
+    regid
+
+    clearid
+    id.n = "_ScreenOrderArray"
+    id.subfunc = 2
+    id.callname = "sub__screenorder_array"
+    id.args = 1
+    id.arg = MKL$(-3)
+    id.hr_syntax = "_SCREENORDER handleArray&()"
+    regid
+
+    clearid
+    id.n = "_SetScreenOrder"
+    id.subfunc = 2
+    id.callname = "sub__setscreenorder"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SETSCREENORDER screenHandle&, position%"
+    regid
+
+    clearid
+    id.n = "_SetScreenOrder"
+    id.subfunc = 1
+    id.callname = "func__setscreenorder"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SETSCREENORDER(screenHandle&)"
+    regid
+
+    clearid
+    id.n = "_ScreenStyle"
+    id.subfunc = 2
+    id.callname = "sub__screenstyle"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENSTYLE screenHandle&, styleFlags&"
+    regid
+
+    clearid
+    id.n = "_ScreenStyle"
+    id.subfunc = 1
+    id.callname = "func__screenstyle"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENSTYLE(screenHandle&)"
+    regid
+
+    clearid
+    id.n = "_ScreenOpacity"
+    id.subfunc = 2
+    id.callname = "sub__screenopacity"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENOPACITY screenHandle&, opacity%"
+    regid
+
+    clearid
+    id.n = "_ScreenOpacity"
+    id.subfunc = 1
+    id.callname = "func__screenopacity"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENOPACITY(screenHandle&)"
+    regid
+
+    clearid
+    id.n = "_Borderless"
+    id.subfunc = 1
+    id.callname = "func__multiwin_borderless"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_BORDERLESS"
+    regid
+
+    clearid
+    id.n = "_AlwaysOnTop"
+    id.subfunc = 1
+    id.callname = "func__multiwin_alwaysontop"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_ALWAYSONTOP"
+    regid
+
+    clearid
+    id.n = "_MousePass"
+    id.subfunc = 1
+    id.callname = "func__multiwin_mousepass"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSEPASS"
+    regid
+
+    clearid
+    id.n = "_Sizeable"
+    id.subfunc = 1
+    id.callname = "func__multiwin_sizeable"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SIZEABLE"
+    regid
+
+    clearid
+    id.n = "_Transparent"
+    id.subfunc = 1
+    id.callname = "func__multiwin_transparent"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_TRANSPARENT"
+    regid
+
+    clearid
+    id.n = "_ScreenTop"
+    id.subfunc = 1
+    id.callname = "func__screentop"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENTOP"
+    regid
+
+    clearid
+    id.n = "_MouseScreen"
+    id.subfunc = 1
+    id.callname = "func__mousescreen"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSESCREEN"
+    regid
+
+    clearid
+    id.n = "_Up"
+    id.subfunc = 1
+    id.callname = "func__multiwin_up"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_UP"
+    regid
+
+    clearid
+    id.n = "_Down"
+    id.subfunc = 1
+    id.callname = "func__multiwin_down"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_DOWN"
+    regid
+
+    clearid
+    id.n = "_Top"
+    id.subfunc = 1
+    id.callname = "func__multiwin_top"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_TOP"
+    regid
+
+    clearid
+    id.n = "_Bottom"
+    id.subfunc = 1
+    id.callname = "func__multiwin_bottom"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_BOTTOM"
+    regid
+
 
     clearid
     id.n = "_ControlChr"

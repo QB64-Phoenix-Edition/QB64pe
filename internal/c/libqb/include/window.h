@@ -60,4 +60,34 @@ int32_t func__totaldroppedfiles();
 qbs *func__droppedfile(int32_t fileIndex, int32_t passed);
 
 uintptr_t func__windowhandle(int32_t type = 0, int32_t passed = 0);
-int32_t func_windowexists();
+int32_t func_windowexists(int32_t handle = 0, int32_t passed = 0);
+
+// Multiple windows
+#define MULTIWIN_UP 1
+#define MULTIWIN_DOWN 2
+#define MULTIWIN_TOP 3
+#define MULTIWIN_BOTTOM 4
+void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed);
+void sub__screenorder_array(void *arrayRef);
+void sub__setscreenorder(int32_t handle, int32_t position);
+int32_t func__setscreenorder(int32_t handle);
+void sub__screenstyle(int32_t handle, int32_t flags);
+int32_t func__screenstyle(int32_t handle);
+void sub__screenopacity(int32_t handle, int32_t opacity);
+int32_t func__screenopacity(int32_t handle);
+int32_t func__multiwin_borderless();
+int32_t func__multiwin_alwaysontop();
+int32_t func__multiwin_mousepass();
+int32_t func__multiwin_sizeable();
+int32_t func__multiwin_transparent();
+void sub__closescreen(int32_t handle);
+void sub__screenorder(int32_t handle, int32_t op);
+int32_t func__screentop();
+int32_t func__mousescreen();
+int32_t func__multiwin_up();
+int32_t func__multiwin_down();
+int32_t func__multiwin_top();
+int32_t func__multiwin_bottom();
+int32_t multiwin_top_image();
+void multiwin_build_frames();
+bool multiwin_release_image(int32_t index);
