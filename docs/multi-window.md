@@ -95,6 +95,10 @@ Programs that never call `_NEWSCREEN` behave exactly as before.
 `_NEWSCREEN` windows), side by side and staggered. Drag any window and the other two snap along
 (S = snap on/off, R = re-arrange, Space = pause, Esc = quit). Tested by `multi-window/tests/harness4.py`.
 
+`multi-window/examples/VIEWER.BAS` - a picture viewer: a keyboard/mouse file tree in the main window and the
+picture in a `_NEWSCREEN` window that is 5/8 of the desktop height, its width following the picture's aspect ratio.
+When a picture needs a different size it makes a new view image and window and frees the old one.
+
 `_SCREENX` / `_SCREENY` of an extra window return its last known position without waiting for the window thread,
 and `_SCREENMOVE` of an extra window does not wait either, so a program keeps running while Windows is dragging a window.
 
