@@ -9,7 +9,7 @@ b& = _NEWIMAGE(160, 120, 256): _DEST b&: CLS , 1
 c& = _NEWIMAGE(120, 90, 32): _DEST c&: CLS , _RGB32(255, 255, 0)
 _DEST mainH&
 OPEN "log.txt" FOR OUTPUT AS #1
-_NEWSCREEN a&: _NEWSCREEN b&: _NEWSCREEN c&
+r& = _NEWSCREEN(a&): r& = _NEWSCREEN(b&): r& = _NEWSCREEN(c&)
 DIM o(3) AS LONG
 o(0) = 0: o(1) = c&: o(2) = 0: o(3) = b&
 _SCREENORDER o()
@@ -45,12 +45,12 @@ _SCREENOPACITY mainH&, 200
 PRINT #1, "5 main opacity="; _SCREENOPACITY(mainH&)
 _SCREENOPACITY mainH&, 255
 d& = _NEWIMAGE(100, 80, 32): _DEST d&: CLS , _RGBA32(0, 0, 255, 128): _DEST mainH&
-_NEWSCREEN d&, _BOTTOM, _TRANSPARENT OR _BORDERLESS, 200: r& = d&
+r& = _NEWSCREEN(d&, _BOTTOM, _TRANSPARENT OR _BORDERLESS, 200)
 PRINT #1, "6 flags newscreen ok "; (r& = d&); " style="; _SCREENSTYLE(d&); " opacity="; _SCREENOPACITY(d&); " top still main "; (_SCREENTOP = mainH&)
 e& = _NEWIMAGE(90, 70, 32)
-_NEWSCREEN e&, , _SIZEABLE: r& = e&
+r& = _NEWSCREEN(e&, , _SIZEABLE)
 PRINT #1, "6 skipped arg ok "; (r& = e&); " style="; _SCREENSTYLE(e&)
-errHit = 0: _NEWSCREEN _NEWIMAGE(10, 10, 32), _TOP, 64
+errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), _TOP, 64)
 PRINT #1, "6 bad flags err="; errHit
 _CLOSESCREEN e&
 _SETSCREENORDER c&, 0

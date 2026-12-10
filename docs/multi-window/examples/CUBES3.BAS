@@ -56,7 +56,7 @@ DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS ' wait until the main window is up
 win(1) = _DISPLAY
 FOR i = 2 TO NWIN
     win(i) = _NEWIMAGE(W, H, 32)
-    _NEWSCREEN win(i)
+    IF _NEWSCREEN(win(i)) = 0 THEN PRINT "Could not open window"; i: END
 NEXT
 frameImg = _NEWIMAGE(W, H, 32) ' the cube is rendered here once per frame
 

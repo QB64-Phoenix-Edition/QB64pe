@@ -6,7 +6,7 @@ into it with the normal graphics commands after `_DEST handle&`.
 ```basic
 SCREEN _NEWIMAGE(640, 480, 32)            ' the main window, as always
 tools& = _NEWIMAGE(200, 300, 32)
-_NEWSCREEN tools&                         ' tools& must already exist
+IF _NEWSCREEN(tools&) = 0 THEN PRINT "could not open the window"
 _DEST tools&: _TITLE "Tools": _SCREENMOVE 700, 100
 CLS , _RGB32(40, 40, 40): PRINT "Tool window"
 _DEST _DISPLAY
@@ -22,7 +22,7 @@ SYSTEM
 
 | Keyword | What it does |
 |---|---|
-| `_NEWSCREEN image& [, [_TOP \| _BOTTOM] [, [style&] [, opacity%]]]` | **Statement.** Opens a window showing `image&`, which must already exist (`_NEWIMAGE`, `_LOADIMAGE`, `_COPYIMAGE`...; 32-bit or 256-colour). The window's handle is the image handle itself, so `_DEST image&` / `_SOURCE image&` work directly. It goes on top by default. `style&` = style flags (below), `opacity%` = 0-255 (default 255). Arguments can be skipped: `_NEWSCREEN img&, , _SIZEABLE`. Errors (trappable with `ON ERROR`): not an existing image handle = **error 258** (invalid handle); text-mode image, unknown style bits, opacity outside 0-255, bad position, or the window could not be created = **error 5**. An image that is already in a window: nothing happens. `_NEWSCREEN _DISPLAY` reopens the main window after it was closed. |
+| `h& = _NEWSCREEN(image& [, [_TOP \| _BOTTOM] [, [style&] [, opacity%]]])` | Opens a window showing `image&` (32-bit or 256-colour). It goes on top by default. `style&` = style flags (below), `opacity%` = 0-255 (default 255). Arguments can be skipped: `_NEWSCREEN(img&, , _SIZEABLE)`. Returns `image&` on success, so `_DEST h&` / `_SOURCE h&` work directly, or 0 if it fails (bad handle, text-mode image, already in a window). Unknown style bits = error 5. `_NEWSCREEN(_DISPLAY)` reopens the main window after it was closed. |
 | `_CLOSESCREEN h&` | Closes that window. The image stays valid until you `_FREEIMAGE` it. Closing the **last** open window is runtime **error 5** (trappable with `ON ERROR`). `0` = the top window. |
 | `_SCREENORDER h&, _UP \| _DOWN \| _TOP \| _BOTTOM` | Moves a window one step up or down, or to the top or bottom, **within its layer**. `0` = the top window. |
 | `_SCREENORDER handleArray&()` | Sets the whole stack at once. The lowest index is the top window. Entries that are not open windows (0, closed, invalid) are skipped and the rest shift up; an array with no valid handles does nothing. Windows not in the array stay below the listed ones in their current order; a handle listed twice counts at its first position. Layers still apply (the array orders windows that share a layer). The array must be a LONG array (compile error otherwise). |
@@ -48,7 +48,7 @@ SYSTEM
 ' a borderless, always-on-top, 80% solid overlay that clicks pass through
 ov& = _NEWIMAGE(300, 100, 32)
 _DEST ov&: CLS , _RGBA32(0, 0, 0, 0): PRINT "Overlay"
-_NEWSCREEN ov&, , _BORDERLESS OR _ALWAYSONTOP OR _MOUSEPASS OR _TRANSPARENT, 204
+r& = _NEWSCREEN(ov&, , _BORDERLESS OR _ALWAYSONTOP OR _MOUSEPASS OR _TRANSPARENT, 204)
 _SETSCREENORDER ov&, 0          ' top layer of this program's windows
 
 DIM order(2) AS LONG            ' or set the whole stack at once
@@ -115,7 +115,7 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | clicking a window raises it, `_SCREENTOP` follows | pass |
 | `_MOUSESCREEN`, `_MOUSEX`/`_MOUSEY` inside an extra window | pass |
 | keyboard input from an extra window | pass |
-| `_CLOSESCREEN`, closing the main window, reopening it with `_NEWSCREEN _DISPLAY` | pass |
+| `_CLOSESCREEN`, closing the main window, reopening it with `_NEWSCREEN(_DISPLAY)` | pass |
 | `_CLOSESCREEN` / `_FREEIMAGE` on the last window gives error 5 | pass |
 | close box on a non-last window closes it; on the last window sets `_EXIT` | pass |
 | `_TITLE`/`_TITLE$`, `_SCREENMOVE`, `_SCREENX/Y`, `_SCREENHIDE/SHOW` per window | pass |
@@ -126,8 +126,6 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | clicking a window in a lower layer: higher layer stays on top, keyboard goes to the clicked window | pass |
 | `_SCREENSTYLE` / `_SCREENOPACITY` set and read back (extra and main window) | pass |
 | `_NEWSCREEN` with style + opacity, skipped arguments, bad style = error 5 | pass |
-| `_NEWSCREEN` errors: invalid / positive handle = 258, text-mode image = 5, already open = no error | pass |
-| `x = _NEWSCREEN(...)` (function form) no longer compiles | pass |
 | `_SIZEABLE`: window resized to 2x stretches the picture, mouse in image pixels | pass |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
 | console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 | pass |

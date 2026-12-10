@@ -67,7 +67,7 @@ int32_t func_windowexists(int32_t handle = 0, int32_t passed = 0);
 #define MULTIWIN_DOWN 2
 #define MULTIWIN_TOP 3
 #define MULTIWIN_BOTTOM 4
-void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed);
+int32_t func__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed);
 void sub__screenorder_array(void *arrayRef);
 void sub__setscreenorder(int32_t handle, int32_t position);
 int32_t func__setscreenorder(int32_t handle);

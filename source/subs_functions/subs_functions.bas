@@ -3878,12 +3878,13 @@ SUB reginternal
     '--- multiple windows ---
     clearid
     id.n = "_NewScreen"
-    id.subfunc = 2
-    id.callname = "sub__newscreen"
+    id.subfunc = 1
+    id.callname = "func__newscreen"
     id.args = 4
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "?[,[?][,[?][,?]]]"
-    id.hr_syntax = "_NEWSCREEN imageHandle&[, [{_TOP|_BOTTOM}][, [styleFlags&][, opacity%]]]"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [{_TOP|_BOTTOM}][, [styleFlags&][, opacity%]]])"
     regid
 
     clearid

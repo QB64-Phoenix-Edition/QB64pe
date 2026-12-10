@@ -289,12 +289,13 @@ bool multiwin_release_image(int32_t index) {
     return true;
 }
 
-void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
+int32_t func__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
     (void)handle;
     (void)position;
     (void)flags;
     (void)opacity;
     (void)passed;
+    return 0;
 }
 
 void sub__screenorder_array(void *arrayRef) {

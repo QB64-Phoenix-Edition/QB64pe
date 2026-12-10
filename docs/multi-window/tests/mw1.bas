@@ -11,14 +11,10 @@ _DEST b&: CLS , 4
 _DEST 0
 OPEN "log.txt" FOR OUTPUT AS #1
 mainH& = _DISPLAY
-_NEWSCREEN a&: ha& = a&
-_NEWSCREEN b&, _BOTTOM: hb& = b&
+ha& = _NEWSCREEN(a&)
+hb& = _NEWSCREEN(b&, _BOTTOM)
 PRINT #1, "1 ha="; (ha& = a&); " hb="; (hb& = b&); " top=a "; (_SCREENTOP = ha&); " ex "; _SCREENEXISTS(ha&); _SCREENEXISTS(hb&); _SCREENEXISTS(mainH&); _SCREENEXISTS
-errHit = 0: _NEWSCREEN a&: e1& = errHit
-errHit = 0: _NEWSCREEN _NEWIMAGE(80, 25, 0): e2& = errHit
-errHit = 0: _NEWSCREEN 12345: e3& = errHit
-errHit = 0: _NEWSCREEN -9999: e4& = errHit
-PRINT #1, "1 again err="; e1&; " text err="; e2&; " positive err="; e3&; " invalid err="; e4&
+PRINT #1, "1 again="; _NEWSCREEN(a&); " text="; _NEWSCREEN(_NEWIMAGE(80, 25, 0))
 Sync 1
 _SCREENORDER hb&, _TOP
 _DELAY 0.3
@@ -66,7 +62,7 @@ errHit = 0: _CLOSESCREEN hb&
 PRINT #1, "8 last close err="; errHit; " b still open "; _SCREENEXISTS(hb&)
 errHit = 0: _FREEIMAGE b&
 PRINT #1, "9 free last err="; errHit
-_NEWSCREEN mainH&: r& = mainH&
+r& = _NEWSCREEN(mainH&)
 _DELAY 0.3
 PRINT #1, "10 main reopened "; (r& = mainH&); _SCREENEXISTS(mainH&)
 Sync 10

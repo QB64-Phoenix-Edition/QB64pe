@@ -635,42 +635,43 @@ bool multiwin_release_image(int32_t index) {
     return true;
 }
 
-// _NEWSCREEN imageHandle&[, [_TOP|_BOTTOM][, [style&][, opacity%]]]
+// h& = _NEWSCREEN(imageHandle&[, [_TOP|_BOTTOM][, [style&][, opacity%]]])
 // Shows an existing image (made with _NEWIMAGE, _LOADIMAGE, _COPYIMAGE...) in a window of its own.
-// The image handle must already exist. Showing an image that already has a window does nothing.
-void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
+// Returns the window's handle (the same value as the image handle, so _DEST/_SOURCE work with it),
+// or 0 if no window was opened (text-mode image, image already in a window).
+int32_t func__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
     if (is_error_pending())
-        return;
+        return 0;
     bool top = true;
     if (!(passed & 2))
         flags = 0;
     if (!(passed & 4))
         opacity = 255;
-    if ((flags & ~MULTIWIN_STYLE_ALL) || opacity < 0 || opacity > 255) {
+    if (flags & ~MULTIWIN_STYLE_ALL) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-        return;
+        return 0;
     }
     if (passed & 1) {
         if (position != MULTIWIN_TOP && position != MULTIWIN_BOTTOM) {
             error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-            return;
+            return 0;
         }
         top = (position == MULTIWIN_TOP);
     }
-    if (handle >= 0) { // must be an image handle (negative); 0 / screen page numbers are not accepted
-        error(QB_ERROR_INVALID_HANDLE);
-        return;
+    if (handle >= 0) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
     }
     int32_t i = -handle;
     if (i >= nextimg || !img[i].valid) {
         error(QB_ERROR_INVALID_HANDLE);
-        return;
+        return 0;
     }
-    OPTIONAL_GLUT();
+    OPTIONAL_GLUT(0);
 
     if (handle == func__display()) { // reopen the main window
         if (GLUTEmu_MultiExists(0))
-            return;
+            return 0;
         GLUTEmu_MultiShowMain(true);
         if (!top)
             GLUTEmu_MultiOrder(0, MULTIWIN_BOTTOM);
@@ -678,21 +679,18 @@ void sub__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opa
             GLUTEmu_MultiSetStyle(0, flags);
         if (passed & 4)
             GLUTEmu_MultiSetOpacity(0, opacity);
-        return;
+        return handle;
     }
 
-    if (img[i].text || (img[i].bytes_per_pixel != 1 && img[i].bytes_per_pixel != 4)) {
-        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // text-mode images can not be shown in an extra window (yet)
-        return;
-    }
+    if (img[i].text || (img[i].bytes_per_pixel != 1 && img[i].bytes_per_pixel != 4))
+        return 0; // text-mode images can not be shown in an extra window (yet)
     if (GLUTEmu_MultiExists(i))
-        return; // already in a window
+        return 0; // already in a window
 
-    if (!GLUTEmu_MultiCreate(i, img[i].width, img[i].height, top, "", flags, opacity)) {
-        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-        return;
-    }
+    if (!GLUTEmu_MultiCreate(i, img[i].width, img[i].height, top, "", flags, opacity))
+        return 0;
     multiwin_build_frames();
+    return handle;
 }
 
 void sub__closescreen(int32_t handle) {

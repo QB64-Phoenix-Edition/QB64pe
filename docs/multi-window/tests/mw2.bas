@@ -17,7 +17,7 @@ LOOP UNTIL (got AND k$ <> "") OR TIMER - t# > 4
 PRINT #1, "1 single: click="; got; mx; my; " key="; k$; " mousescreen=main "; (_MOUSESCREEN = mainH&); " top=main "; (_SCREENTOP = mainH&)
 a& = _NEWIMAGE(200, 150, 32)
 _DEST a&: CLS , _RGB32(0, 255, 0)
-_NEWSCREEN a&: ha& = a&
+ha& = _NEWSCREEN(a&)
 _DEST a&
 _TITLE "AAA"
 _SCREENMOVE 100, 50
