@@ -2433,6 +2433,14 @@ void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_Bu
     const bool isCapsLock = bool(modifiers & GLUTEmu_KeyboardKeyModifier::CapsLock);
     const bool useKeypadNumber = isNumLock && !isShift;
 
+    // GLFW reports Ctrl+Pause as Pause with the Control modifier.
+    // Keep Super (treated as Ctrl for text translation) distinct from Ctrl+Break.
+    const auto translateButtonKey = [&]() {
+        if (key == GLUTEmu_KeyboardKey::Pause && (modifiers & GLUTEmu_KeyboardKeyModifier::Control))
+            return VK + QBVK_BREAK;
+        return TranslateKey(key, isShift, isControl, isAlt, isCapsLock, useKeypadNumber, scancode);
+    };
+
     if (action == GLUTEmu_ButtonAction::Released) {
         if (releaseOfPendingKeyWithoutCharacter)
             return;
@@ -2459,7 +2467,7 @@ void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_Bu
             }
         }
 
-        const int qbKey = TranslateKey(key, isShift, isControl, isAlt, isCapsLock, useKeypadNumber, scancode);
+        const int qbKey = translateButtonKey();
         if (qbKey != -1)
             keyboard_keyup(qbKey);
         return;
@@ -2474,7 +2482,7 @@ void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_Bu
     } else {
         s_ignoreNextCharCallback = true;
 
-        const int qbKey = TranslateKey(key, isShift, isControl, isAlt, isCapsLock, useKeypadNumber, scancode);
+        const int qbKey = translateButtonKey();
         if (qbKey != -1) {
             const int keyInt = int(key);
             if (keyInt >= 0 && keyInt <= kGlfwKeyLast)
