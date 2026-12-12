@@ -25375,6 +25375,73 @@ void hardware_img_tri3d(float dst_x1, float dst_y1, float dst_z1, float dst_x2, 
 
 static int32 software_screen_hardware_frame = 0;
 
+// HiDPI: when the desktop scale is fractional (125%, 150%, ...) and the program has not asked for any scaling
+// of its own, the logical-to-physical step done by glViewport would stretch the screen with nearest-neighbour
+// sampling, so some pixels end up 1 physical pixel wide and others 2 (uneven, wobbly text in the IDE).
+// "Sharp bilinear" avoids that: scale up by a whole number with nearest-neighbour into an off-screen texture,
+// then let linear filtering shrink it to the final size. Only the edges between pixels get blended.
+static int32 dpi_sharp_frame = 0; // off-screen hardware image used for the integer pre-scale
+static int32 dpi_sharp_frame_w = 0, dpi_sharp_frame_h = 0;
+
+// Returns 0 when the screen can be shown as before (no scaling or an exact integer scale),
+// 1 when it should be drawn with linear filtering, or the integer pre-scale factor (2 or more).
+static int32 display_dpi_prescale_factor() {
+    if (environment_2d__screen_smooth || environment_2d__screen_x_scale != 1.0f || environment_2d__screen_y_scale != 1.0f)
+        return 0; // the program chose its own scaling (_RESIZE / _FULLSCREEN) or there is nothing to scale
+    if (environment__window_width <= 0 || environment__window_height <= 0)
+        return 0;
+    const auto framebuffer_size = GLUTEmu_WindowGetFramebufferSize();
+    if (framebuffer_size.first <= 0 || framebuffer_size.second <= 0)
+        return 0;
+    const double sx = (double)framebuffer_size.first / (double)environment__window_width;
+    const double sy = (double)framebuffer_size.second / (double)environment__window_height;
+    static constexpr double epsilon = 0.01;
+    if (std::fabs(sx - std::round(sx)) < epsilon && std::fabs(sy - std::round(sy)) < epsilon)
+        return 0; // 100%, 200%, 300%...: nearest-neighbour is already exact
+    const auto factor = (int32)std::ceil(std::max(sx, sy) - epsilon);
+    if (factor < 2 || !framebufferobjects_supported)
+        return 1; // shrinking, or no off-screen rendering: plain linear filtering
+    return factor;
+}
+
+static void display_put_software_screen(hardware_img_struct *frame, int32 use_alpha) {
+    const int32 factor = display_dpi_prescale_factor();
+
+    if (factor < 2) {
+        if (dpi_sharp_frame) {
+            free_hardware_img(dpi_sharp_frame, 847002);
+            dpi_sharp_frame = 0;
+        }
+        hardware_img_put(0, 0, environment_2d__screen_width - 1, environment_2d__screen_height - 1, software_screen_hardware_frame, 0, 0, 0, frame->w - 1,
+                         frame->h - 1, use_alpha, factor == 1 ? 1 : environment_2d__screen_smooth);
+        return;
+    }
+
+    const int32 w = frame->w * factor, h = frame->h * factor;
+    if (dpi_sharp_frame && (dpi_sharp_frame_w != w || dpi_sharp_frame_h != h)) {
+        free_hardware_img(dpi_sharp_frame, 847003);
+        dpi_sharp_frame = 0;
+    }
+    if (!dpi_sharp_frame) {
+        // a zero-filled buffer (not NULL) keeps the non-power-of-two texture fallback path safe
+        auto pixels = (uint32 *)calloc((size_t)w * (size_t)h, sizeof(uint32));
+        if (!pixels) {
+            hardware_img_put(0, 0, environment_2d__screen_width - 1, environment_2d__screen_height - 1, software_screen_hardware_frame, 0, 0, 0, frame->w - 1,
+                             frame->h - 1, use_alpha, 1);
+            return;
+        }
+        dpi_sharp_frame = new_hardware_img(w, h, pixels, 0);
+        free(pixels);
+        dpi_sharp_frame_w = w;
+        dpi_sharp_frame_h = h;
+    }
+
+    // 1) integer pre-scale, nearest-neighbour, into the off-screen texture (copies alpha as is)
+    hardware_img_put(0, 0, w - 1, h - 1, software_screen_hardware_frame, dpi_sharp_frame, 0, 0, frame->w - 1, frame->h - 1, 0, 0);
+    // 2) shrink to the window with linear filtering
+    hardware_img_put(0, 0, environment_2d__screen_width - 1, environment_2d__screen_height - 1, dpi_sharp_frame, 0, 0, 0, w - 1, h - 1, use_alpha, 1);
+}
+
 static int32 in_GLUT_DISPLAY_REQUEST = 0;
 
 void GLUT_DISPLAY_REQUEST() {
@@ -25531,8 +25598,7 @@ void GLUT_DISPLAY_REQUEST() {
                     use_alpha = 1;
 
                 // put the software screen
-                hardware_img_put(0, 0, environment_2d__screen_width - 1, environment_2d__screen_height - 1, software_screen_hardware_frame, 0, 0, 0, f1->w - 1,
-                                 f1->h - 1, use_alpha, environment_2d__screen_smooth);
+                display_put_software_screen(f1, use_alpha);
                 hardware_buffer_flush();
 
             } // level==displayorder_screen
