@@ -25385,16 +25385,21 @@ static int32 dpi_sharp_frame_w = 0, dpi_sharp_frame_h = 0;
 
 // Returns 0 when the screen can be shown as before (no scaling or an exact integer scale),
 // 1 when it should be drawn with linear filtering, or the integer pre-scale factor (2 or more).
+//
+// The factor comes from the DPI scale itself, not from the framebuffer/window size ratio: during a live resize
+// the framebuffer size is updated before the logical window size (GLFW on Cocoa reports them in that order), and
+// the ratio of the two is briefly fractional even at 100% or 200%. Only backends where GLUTEmu itself translates
+// logical client units to physical pixels (Win32) can show a fractional scale here: Cocoa scales by exactly 1x or
+// 2x and X11 does not scale at all. Exclusive fullscreen uses the monitor's native mode, without DPI scaling.
 static int32 display_dpi_prescale_factor() {
     if (environment_2d__screen_smooth || environment_2d__screen_x_scale != 1.0f || environment_2d__screen_y_scale != 1.0f)
         return 0; // the program chose its own scaling (_RESIZE / _FULLSCREEN) or there is nothing to scale
-    if (environment__window_width <= 0 || environment__window_height <= 0)
+    if (!GLUTEmu_WindowUsesDpiScaledClient() || GLUTEmu_WindowIsFullscreen())
         return 0;
-    const auto framebuffer_size = GLUTEmu_WindowGetFramebufferSize();
-    if (framebuffer_size.first <= 0 || framebuffer_size.second <= 0)
+    const auto content_scale = GLUTEmu_WindowGetContentScale();
+    const double sx = content_scale.first, sy = content_scale.second;
+    if (!(sx > 0.0) || !(sy > 0.0))
         return 0;
-    const double sx = (double)framebuffer_size.first / (double)environment__window_width;
-    const double sy = (double)framebuffer_size.second / (double)environment__window_height;
     static constexpr double epsilon = 0.01;
     if (std::fabs(sx - std::round(sx)) < epsilon && std::fabs(sy - std::round(sy)) < epsilon)
         return 0; // 100%, 200%, 300%...: nearest-neighbour is already exact
