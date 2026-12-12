@@ -5,10 +5,7 @@
 #include "graphics.h"
 #include "main-thread.h"
 #include "window.h"
-#include <algorithm>
-#include <cmath>
 #include <cstring>
-#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -49,33 +46,14 @@ static int Window_FramebufferWidth = Window_DefaultWidth;
 static int Window_FramebufferHeight = Window_DefaultHeight;
 
 static std::pair<int32_t, int32_t> window_size_for_frame(int32_t frame_width, int32_t frame_height) {
-    // On Win32/X11 the window layer translates logical client units to native
-    // pixels for every resize request. Applying the Main STRETCH/SMOOTH DPI
-    // factor here as well would scale those windows twice. Keep the existing
-    // sizing path on backends whose client units are already logical.
-    if (!resize_auto || GLUTEmu_WindowUsesDpiScaledClient()) {
-        return {frame_width, frame_height};
-    }
-#if defined(QB64_LINUX)
-    // The current Linux backend is X11. GLFW/client sizes are physical pixels,
-    // so an additional Xft.dpi multiplier would oversize STRETCH/SMOOTH too.
-    // A future native Wayland backend needs its own logical-unit policy.
+    // Every backend already sizes the window in DPI-correct units:
+    // - Win32 translates logical client units to native pixels for each resize request.
+    // - macOS (Cocoa) client sizes are in points, which the system scales to the display.
+    // - Linux (X11) client sizes are physical pixels by design.
+    // Multiplying by the content scale here as well scaled $RESIZE:STRETCH/SMOOTH windows twice
+    // on macOS Retina displays (a 640x480 screen opened at 1280x960 points = 2560x1920 pixels).
+    // A future native Wayland backend may need its own logical-unit policy here.
     return {frame_width, frame_height};
-#endif
-
-    const auto [x_scale, y_scale] = GLUTEmu_WindowGetContentScale();
-    double scale = 1.0;
-
-    if (x_scale > 0.0f && y_scale > 0.0f) {
-        scale = std::sqrt(static_cast<double>(x_scale) * y_scale);
-    }
-
-    const auto scale_dimension = [scale](int32_t dimension) {
-        const double scaled = std::round(static_cast<double>(dimension) * scale);
-        return static_cast<int32_t>(std::clamp(scaled, 1.0, static_cast<double>(std::numeric_limits<int32_t>::max())));
-    };
-
-    return {scale_dimension(frame_width), scale_dimension(frame_height)};
 }
 
 static void sync_resize_auto_aspect_constraint() {
