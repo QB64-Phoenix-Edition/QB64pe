@@ -2130,7 +2130,62 @@ class GLUTEmu {
         if (best != nullptr) {
             const auto *mode = glfwGetVideoMode(best);
             if (mode != nullptr) {
-                screenMode = {mode->width, mode->height, mode->refreshRate};
+                int desktopWidth = mode->width;
+                int desktopHeight = mode->height;
+                const int refreshRate = mode->refreshRate;
+#if defined(QB64_WINDOWS)
+                // The legacy BASIC desktop dimensions describe the primary monitor
+                // in 96-DPI logical units, independent of the window's monitor.
+                // Keep the selected monitor and its native video mode for fullscreen,
+                // and preserve the existing _DESKTOPREFRESHRATE semantics.
+                if (auto *primary = glfwGetPrimaryMonitor()) {
+                    if (const auto *primaryMode = glfwGetVideoMode(primary)) {
+                        float xScale = 1.0f, yScale = 1.0f;
+                        glfwGetMonitorContentScale(primary, &xScale, &yScale);
+                        const double sx = std::isfinite(xScale) && xScale > 0.0f ? xScale : 1.0;
+                        const double sy = std::isfinite(yScale) && yScale > 0.0f ? yScale : 1.0;
+                        desktopWidth = ScaleClientDimension(primaryMode->width, 1.0 / sx);
+                        desktopHeight = ScaleClientDimension(primaryMode->height, 1.0 / sy);
+                    }
+                }
+#elif defined(QB64_LINUX)
+                // Use the primary monitor's desktop coordinate extent, not its
+                // physical video mode. XRandR monitor geometry includes output
+                // transforms (e.g. 1920x1080 at 150% occupies 1280x720).
+                if (auto *primary = glfwGetPrimaryMonitor()) {
+                    if (const auto *primaryMode = glfwGetVideoMode(primary)) {
+                        if (primaryMode->width > 0 && primaryMode->height > 0) {
+                            desktopWidth = primaryMode->width;
+                            desktopHeight = primaryMode->height;
+                        }
+                    }
+                    if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+                        if (auto *display = glfwGetX11Display()) {
+                            int major = 0, minor = 0;
+                            const RROutput output = glfwGetX11Monitor(primary);
+                            if (output != None && XRRQueryVersion(display, &major, &minor) &&
+                                (major > 1 || (major == 1 && minor >= 5))) {
+                                int count = 0;
+                                if (auto *monitors = XRRGetMonitors(display, DefaultRootWindow(display), True, &count)) {
+                                    for (int i = 0; i < count; ++i) {
+                                        const auto &info = monitors[i];
+                                        // Do not mistake a user-defined monitor grouping
+                                        // spanning several outputs for one physical output.
+                                        if (info.noutput == 1 && info.outputs && info.outputs[0] == output &&
+                                            info.width > 0 && info.height > 0) {
+                                            desktopWidth = info.width;
+                                            desktopHeight = info.height;
+                                            break;
+                                        }
+                                    }
+                                    XRRFreeMonitors(monitors);
+                                }
+                            }
+                        }
+                    }
+                }
+#endif
+                screenMode = {desktopWidth, desktopHeight, refreshRate};
             }
         }
 
@@ -2520,7 +2575,7 @@ class GLUTEmu {
     int windowMaxWidth = -1, windowMaxHeight = -1;                             // current window size limits (in logical units, -1 for no limit)
     int framebufferWidth = 0, framebufferHeight = 0;                           // current framebuffer size (in pixel coordinates)
     std::atomic<float> windowContentScaleX = 1.0f, windowContentScaleY = 1.0f; // current window content scale (for high-DPI displays)
-    std::tuple<int, int, int> screenMode = {0, 0, 0};                          // current screen mode (width, height, refresh rate)
+    std::tuple<int, int, int> screenMode = {0, 0, 0};                          // BASIC desktop dimensions and selected monitor refresh rate
     std::tuple<int, int, int> cachedWindowPosition = {0, 0, 0};                // GLFW screen coordinates, {0,0,0}: default, {1,x,y}: user, {-1,0,0}: centered
     GLFWcursor *cursor = nullptr;                                              // current mouse cursor
     GLUTEnum_MouseCursorMode cursorMode = GLUTEnum_MouseCursorMode::Normal;    // current mouse cursor mode (normal, hidden, disabled, captured)
