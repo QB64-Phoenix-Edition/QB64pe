@@ -41,6 +41,12 @@
 #include <thread>
 #include <type_traits>
 
+#if defined(QB64_LINUX)
+// Implemented in window-gui.cpp; only called by the owner thread.
+bool qb64_x11_manual_resize_enabled();
+void qb64_apply_deferred_frame_resize();
+#endif
+
 class GLUTEmu {
   public:
     class Message {
@@ -575,6 +581,10 @@ class GLUTEmu {
 #if defined(QB64_WINDOWS)
                         instance->SyncWinDpiSize();
 #else
+#    if defined(QB64_LINUX)
+                        // Observe geometry before publishing the BASIC event.
+                        instance->ObserveX11InteractiveResize(width, height);
+#    endif
                         const auto [sx, sy] = instance->WindowClientScale();
                         instance->windowWidth = ScaleClientDimension(width, 1.0 / sx);
                         instance->windowHeight = ScaleClientDimension(height, 1.0 / sy);
@@ -869,6 +879,9 @@ class GLUTEmu {
 
     void WindowFullscreen(bool fullscreen) {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            ResetX11InteractiveResize();
+#endif
             monitor = WindowGetCurrentMonitorInfo();
             if (monitor != nullptr) {
                 if (fullscreen) {
@@ -919,6 +932,9 @@ class GLUTEmu {
 
     void WindowMaximize() {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            ResetX11InteractiveResize();
+#endif
             glfwMaximizeWindow(window);
             isWindowMaximized = (glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE);
 
@@ -934,6 +950,9 @@ class GLUTEmu {
 
     void WindowMinimize() {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            ResetX11InteractiveResize();
+#endif
             glfwIconifyWindow(window);
             isWindowMinimized = (glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE);
 
@@ -949,6 +968,9 @@ class GLUTEmu {
 
     void WindowRestore() {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            ResetX11InteractiveResize();
+#endif
             glfwRestoreWindow(window);
             isWindowMaximized = (glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE);
             isWindowMinimized = (glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE);
@@ -965,6 +987,9 @@ class GLUTEmu {
 
     void WindowHide(bool hide) {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            ResetX11InteractiveResize();
+#endif
             if (hide) {
                 glfwHideWindow(window);
             } else {
@@ -1066,6 +1091,16 @@ class GLUTEmu {
 
     void WindowResize(int width, int height) {
         if (window != nullptr) {
+#if defined(QB64_LINUX)
+            if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+                // Any actual programmatic request supersedes a deferred frame.
+                // Do not mistake its matching ConfigureNotify for a WM drag.
+                ResetX11InteractiveResize();
+                x11RequestedWidth = width;
+                x11RequestedHeight = height;
+                x11SizeRequestPending = width != windowWidth || height != windowHeight;
+            }
+#endif
             const auto [sx, sy] = WindowClientScale();
             glfwSetWindowSize(window, ScaleClientDimension(width, sx), ScaleClientDimension(height, sy));
 
@@ -1245,6 +1280,82 @@ class GLUTEmu {
     }
 
 #if defined(QB64_LINUX)
+    // A decoration drag is handled by the window manager, not by GLFW's
+    // client-area mouse callback. XQueryPointer sees the physical button even
+    // during the WM's grab. Combine it with a real size notification and the
+    // absence of a client press; a held button alone is not a resize gesture.
+    bool X11CanTrackResize() const {
+        return window && glfwGetPlatform() == GLFW_PLATFORM_X11 && qb64_x11_manual_resize_enabled() &&
+               !glfwGetWindowMonitor(window) && glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE &&
+               glfwGetWindowAttrib(window, GLFW_RESIZABLE) == GLFW_TRUE &&
+               glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_FALSE &&
+               glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_FALSE;
+    }
+
+    bool X11ExternalButtonHeld() const {
+        // GLFW tracks presses delivered to this client (including a drag that
+        // started inside and then crossed its edge). Those must not delay WIDTH
+        // or SCREEN. Sticky mouse buttons are not enabled by libqb.
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
+            return false;
+        auto *dpy = glfwGetX11Display();
+        const auto xid = glfwGetX11Window(window);
+        if (!dpy || !xid)
+            return false;
+        ::Window root = 0, child = 0;
+        int rootX = 0, rootY = 0, localX = 0, localY = 0;
+        unsigned int mask = 0;
+        // Fail open if X11 cannot report the pointer (e.g. another X screen).
+        return XQueryPointer(dpy, xid, &root, &child, &rootX, &rootY, &localX, &localY, &mask) != 0 &&
+               (mask & Button1Mask) != 0;
+    }
+
+    void ResetX11InteractiveResize() {
+        x11InteractiveResize = false;
+        x11DeferredFrameResize = false;
+        x11SizeRequestPending = false;
+    }
+
+    void ObserveX11InteractiveResize(int width, int height) {
+        if (glfwGetPlatform() != GLFW_PLATFORM_X11 || (width == windowWidth && height == windowHeight))
+            return;
+        // A matching native reply to the last explicit request is not evidence
+        // of a user drag. Consume this hint on the first real size notification;
+        // WM-adjusted sizes need not match the requested geometry exactly.
+        const bool requested = x11SizeRequestPending && width == x11RequestedWidth && height == x11RequestedHeight;
+        x11SizeRequestPending = false;
+        if (!X11CanTrackResize()) {
+            ResetX11InteractiveResize();
+            return;
+        }
+        if (!requested && !x11InteractiveResize && X11ExternalButtonHeld())
+            x11InteractiveResize = true;
+    }
+
+    bool DeferX11InteractiveFrameResize() {
+        if (!x11InteractiveResize || !X11CanTrackResize() || !X11ExternalButtonHeld())
+            return false;
+        x11DeferredFrameResize = true;
+        return true;
+    }
+
+    void FlushX11DeferredFrameResize() {
+        if (!x11InteractiveResize)
+            return;
+        if (!X11CanTrackResize()) {
+            ResetX11InteractiveResize();
+            return;
+        }
+        if (X11ExternalButtonHeld())
+            return;
+        // Clear before applying: refresh may re-enter frame handling. The
+        // release handler uses current frame geometry, not an old request.
+        const bool apply = x11DeferredFrameResize;
+        ResetX11InteractiveResize();
+        if (apply)
+            qb64_apply_deferred_frame_resize();
+    }
+
     // Step 5: one X11 refresh request collector for size, framebuffer and Expose.
     // Only the Expose path supplies damage=true; resize must not clear it.
     void QueueX11Refresh(bool damage) {
@@ -1775,6 +1886,11 @@ class GLUTEmu {
 #endif
                             windowIdleFunction();
                         }
+#if defined(QB64_LINUX)
+                        // Finish only after the current event batch and frame
+                        // update, so the latest BASIC frame wins on release.
+                        FlushX11DeferredFrameResize();
+#endif
                     }
 
                     isMainLoopRunning = false;
@@ -2556,6 +2672,11 @@ class GLUTEmu {
 #if defined(QB64_LINUX)
     bool x11ResizeRefreshPending = false; // batched size/expose needs one swap
     bool x11DamageRefreshPending = false; // damage forces replay of last frame
+    // Owner-thread state. No native pointer polling in ordinary idle frames.
+    bool x11InteractiveResize = false;
+    bool x11DeferredFrameResize = false;
+    bool x11SizeRequestPending = false;
+    int x11RequestedWidth = 0, x11RequestedHeight = 0;
 #endif
     std::string windowTitle;                                                   // current window title
     int windowX = 0, windowY = 0;                                              // current window position (in GLFW screen coordinates)
@@ -2780,6 +2901,13 @@ void GLUTEmu_WindowSetMousePassthrough(bool passthrough) {
 bool GLUTEmu_WindowAllowsMousePassthrough() {
     return GLUTEmu::Instance().WindowAllowsMousePassthrough();
 }
+
+#if defined(QB64_LINUX)
+bool GLUTEmu_DeferInteractiveFrameResize() {
+    auto &instance = GLUTEmu::Instance();
+    return instance.MessageIsMainThread() && instance.DeferX11InteractiveFrameResize();
+}
+#endif
 
 void GLUTEmu_WindowResize(int width, int height) {
     if (GLUTEmu::Instance().MessageIsMainThread()) {
