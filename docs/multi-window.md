@@ -95,6 +95,10 @@ Programs that never call `_NEWSCREEN` behave exactly as before.
 `_NEWSCREEN` windows), side by side and staggered. Drag any window and the other two snap along
 (S = snap on/off, R = re-arrange, Space = pause, Esc = quit). Tested by `multi-window/tests/harness4.py`.
 
+`multi-window/examples/ORBIT.BAS` - "Image Sample Orbitor": pick a folder of pictures, then three 512x384 windows
+(the opaque main window, and two borderless windows at opacity 150 and 200) orbit the desktop centre once every
+10 seconds, each showing a picture at its own aspect ratio. With more than 5 pictures they change every 7 seconds.
+
 `multi-window/examples/VIEWER.BAS` - a picture viewer: a keyboard/mouse file tree in the main window and the
 picture in a `_NEWSCREEN` window that is 5/8 of the desktop height, its width following the picture's aspect ratio.
 When a picture needs a different size it makes a new view image and window and frees the old one.
