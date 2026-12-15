@@ -10,6 +10,11 @@
 #include <string_view>
 #include <vector>
 
+#if defined(QB64_LINUX)
+// Internal handshake with the X11 backend; no public BASIC/API change.
+bool GLUTEmu_DeferInteractiveFrameResize();
+#endif
+
 // GLFW_TODO: Cleanup the naming conventions in this file
 
 extern int32_t force_display_update;
@@ -105,6 +110,15 @@ void GLUT_FRAMEBUFFER_RESIZE_FUNC(int width, int height) {
     set_view(VIEW_MODE__UNKNOWN);
 }
 
+#if defined(QB64_LINUX)
+// Limit the workaround to manual $RESIZE:ON, where BASIC can react to size events.
+// Snapback,
+// automatic scaling and fullscreen retain their existing geometry policies.
+bool qb64_x11_manual_resize_enabled() {
+    return !resize_snapback && !resize_auto && full_screen == 0 && full_screen_set == -1;
+}
+#endif
+
 void window_update_for_frame(int32_t frame_width, int32_t frame_height) {
     os_resize_event = 0;
     const auto [target_window_width, target_window_height] = window_size_for_frame(frame_width, frame_height);
@@ -124,9 +138,16 @@ void window_update_for_frame(int32_t frame_width, int32_t frame_height) {
 
         if ((target_window_width != display_x) || (target_window_height != display_y)) {
             if (resize_snapback || framesize_changed) {
-                GLUTEmu_WindowResize(target_window_width, target_window_height);
-                GLUTEmu_WindowRefresh();
-                resize_pending = true;
+#if defined(QB64_LINUX)
+                // The BASIC frame is already updated. Only defer the native
+                // size request while the X11 window manager owns the drag.
+                if (!qb64_x11_manual_resize_enabled() || !GLUTEmu_DeferInteractiveFrameResize())
+#endif
+                {
+                    GLUTEmu_WindowResize(target_window_width, target_window_height);
+                    GLUTEmu_WindowRefresh();
+                    resize_pending = true;
+                }
             }
         }
     }
@@ -149,6 +170,22 @@ void window_update_for_frame(int32_t frame_width, int32_t frame_height) {
         }
     }
 }
+
+#if defined(QB64_LINUX)
+// Main-thread release handler. Recompute from the latest BASIC frame rather
+// than retaining an obsolete width/height from the first deferred request.
+// A frame that already fits the native window requires no correction.
+void qb64_apply_deferred_frame_resize() {
+    if (!qb64_x11_manual_resize_enabled())
+        return;
+    const auto [width, height] = window_size_for_frame(display_required_x, display_required_y);
+    if (width == display_x && height == display_y)
+        return;
+    GLUTEmu_WindowResize(width, height);
+    GLUTEmu_WindowRefresh();
+    resize_pending = true;
+}
+#endif
 
 void window_update_environment_size() {
     environment__window_width = display_x;
