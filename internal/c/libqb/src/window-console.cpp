@@ -8,6 +8,16 @@
 
 // Most of these are stubs, but we could wire these up to to a library to do something useful in the future
 
+#if defined(QB64_LINUX)
+// glut-emu is also linked by console-only programs. They have no GUI frame
+// to resize, so interactive X11 frame deferral must always remain disabled.
+bool qb64_x11_manual_resize_enabled() {
+    return false;
+}
+
+void qb64_apply_deferred_frame_resize() {}
+#endif
+
 extern void sub__consoletitle(qbs *);
 
 extern int32_t force_display_update;
