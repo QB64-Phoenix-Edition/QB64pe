@@ -18,6 +18,7 @@
 
 #include "libqb-common.h"
 
+#include "ascii.h"
 #include "error_handle.h"
 #include "filepath.h"
 #include "graphics.h"
@@ -34,7 +35,6 @@
 #include "stb/stb_image.h"
 #include "stb/stb_image_write.h"
 #include <algorithm>
-#include <cctype>
 #include <cstring>
 #include <string>
 #include <unordered_map>
@@ -685,20 +685,19 @@ int32_t func__loadimage(qbs *qbsFileName, int32_t bpp, qbs *qbsRequirements, int
     // Check requirements string and set appropriate flags
     if ((passed & 2) && qbsRequirements->len) {
         // Parse the requirements string and setup save settings
-        std::string requirements(reinterpret_cast<char *>(qbsRequirements->chr), qbsRequirements->len);
-        std::transform(requirements.begin(), requirements.end(), requirements.begin(), ::toupper);
+        const auto requirements = LibQB::QBS::ToStringView(qbsRequirements);
 
-        image_log_trace("Parsing requirements string: %s", requirements.c_str());
+        image_log_trace("Parsing requirements string: %.*s", static_cast<int>(requirements.size()), requirements.data());
 
-        if (requirements.find("HARDWARE") != std::string::npos && bpp == 32) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "HARDWARE") && bpp == 32) {
             isHardwareImage = true;
             image_log_trace("Hardware image selected");
-        } else if (requirements.find("ADAPTIVE") != std::string::npos && bpp == 256) {
+        } else if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "ADAPTIVE") && bpp == 256) {
             srcPalette = nullptr;
             image_log_trace("Adaptive palette selected");
         }
 
-        if (requirements.find("MEMORY") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "MEMORY")) {
             isLoadFromMemory = true;
             image_log_trace("Loading image from memory");
         }
@@ -706,7 +705,7 @@ int32_t func__loadimage(qbs *qbsFileName, int32_t bpp, qbs *qbsRequirements, int
         // Parse scaler string
         for (size_t i = 0; i < _countof(g_ImageScalerName); i++) {
             image_log_trace("Checking for: %s", g_ImageScalerName[i]);
-            if (requirements.find(g_ImageScalerName[i]) != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, g_ImageScalerName[i])) {
                 scaler = (ImageScaler)i;
                 image_log_trace("%s scaler selected", g_ImageScalerName[size_t(scaler)]);
                 break;
@@ -824,14 +823,13 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
 
     if ((passed & 2) && qbsRequirements->len) {
         // Parse the requirements string and setup save settings
-        std::string requirements(reinterpret_cast<char *>(qbsRequirements->chr), qbsRequirements->len);
-        std::transform(requirements.begin(), requirements.end(), requirements.begin(), ::tolower);
+        const auto requirements = LibQB::QBS::ToStringView(qbsRequirements);
 
-        image_log_trace("Parsing requirements string: %s", requirements.c_str());
+        image_log_trace("Parsing requirements string: %.*s", static_cast<int>(requirements.size()), requirements.data());
 
         for (size_t i = 0; i < _countof(formatName); i++) {
             image_log_trace("Checking for: %s", formatName[i]);
-            if (requirements.find(formatName[i]) != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, formatName[i])) {
                 format = (SaveFormat)i;
                 image_log_trace("Found: %s", formatName[size_t(format)]);
                 break;

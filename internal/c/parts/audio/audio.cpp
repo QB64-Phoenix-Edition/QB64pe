@@ -15,6 +15,7 @@
 
 #include "framework.h"
 
+#include "ascii.h"
 #include "cmem.h"
 #include "datetime.h"
 #include "error_handle.h"
@@ -1535,10 +1536,10 @@ class AudioEngine {
                     }
 
                     currentChar = *currentState.byte++;
-                    if (isspace(currentChar) || ';' == currentChar) // #554: skip whitespace and semicolon separator
+                    if (LibQB::ASCII::IsSpace(static_cast<unsigned char>(currentChar)) || ';' == currentChar) // #554: skip whitespace and semicolon separator
                         continue;
 
-                    processedChar = toupper(currentChar);
+                    processedChar = LibQB::ASCII::ToUpper(static_cast<unsigned char>(currentChar));
 
                     if (processedChar == 'X') { // "X" + VARPTR$()
                         // A minimum of 3 bytes is need to read the address
@@ -2978,29 +2979,28 @@ class AudioEngine {
 
         if (passed && qbsRequirements->len) {
             // Parse all flags in one go
-            std::string requirements(reinterpret_cast<char const *>(qbsRequirements->chr), qbsRequirements->len);
-            std::transform(requirements.begin(), requirements.end(), requirements.begin(), ::tolower);
+            const auto requirements = LibQB::QBS::ToStringView(qbsRequirements);
 
             // Check if user wants to set the stream flag
-            if (requirements.find("stream") != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "stream")) {
                 soundHandles[handle]->maFlags |= MA_SOUND_FLAG_STREAM;
                 audio_log_trace("Sound will be streamed");
             }
 
             // Check if the user wants to unset the decode flag
-            if (requirements.find("nodecode") != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "nodecode")) {
                 soundHandles[handle]->maFlags &= ~MA_SOUND_FLAG_DECODE;
                 audio_log_trace("Sound will not be decoded on load");
             }
 
             // Check if the user wants to unset the async flag
-            if (requirements.find("noasync") != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "noasync")) {
                 soundHandles[handle]->maFlags &= ~MA_SOUND_FLAG_ASYNC;
                 audio_log_trace("Sound will not be decoded asynchronously");
             }
 
             // Check for memory flag
-            if (requirements.find("memory") != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "memory")) {
                 fromMemory = true;
                 audio_log_trace("Sound will be loaded from memory");
             }
@@ -3817,19 +3817,18 @@ class AudioEngine {
 
         if (passed && qbsRequirements->len) {
             // Parse the requirements string
-            std::string requirements(reinterpret_cast<const char *>(qbsRequirements->chr), qbsRequirements->len);
-            std::transform(requirements.begin(), requirements.end(), requirements.begin(), ::tolower);
+            const auto requirements = LibQB::QBS::ToStringView(qbsRequirements);
 
-            audio_log_trace("Parsing requirements string: %s", requirements.c_str());
+            audio_log_trace("Parsing requirements string: %.*s", static_cast<int>(requirements.size()), requirements.data());
 
-            if (requirements.find("memory") != std::string::npos) {
+            if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "memory")) {
                 fromMemory = true;
                 audio_log_trace("Sound bank will be loaded from memory");
             }
 
             for (auto i = 0; i < _countof(SoundBankName); i++) {
                 audio_log_trace("Checking for: %s", SoundBankName[i]);
-                if (requirements.find(SoundBankName[i]) != std::string::npos) {
+                if (LibQB::ASCII::StringContainsIgnoreCase(requirements, SoundBankName[i])) {
                     format = SoundBankFormat(i);
                     audio_log_trace("Found: %s", SoundBankName[int(format)]);
                     break;

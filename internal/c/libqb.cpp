@@ -11,6 +11,7 @@
 #    include <mach-o/dyld.h> //required for _NSGetExecutablePath
 #endif
 
+#include "ascii.h"
 #include "audio.h"
 #include "bitops.h"
 #include "cmem.h"
@@ -18719,32 +18720,31 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
     // 16 monospace
     // 32 unicode
     if ((passed & 1) && qbsRequirements->len) {
-        std::string requirements(reinterpret_cast<char *>(qbsRequirements->chr), qbsRequirements->len);
-        std::transform(requirements.begin(), requirements.end(), requirements.begin(), [](unsigned char c) { return std::toupper(c); });
+        const auto requirements = LibQB::QBS::ToStringView(qbsRequirements);
 
-        image_log_trace("Parsing requirements string: %s", requirements.c_str());
+        image_log_trace("Parsing requirements string: %.*s", static_cast<int>(requirements.size()), requirements.data());
 
-        if (requirements.find("DONTBLEND") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "DONTBLEND")) {
             options |= FONT_LOAD_DONTBLEND;
             image_log_trace("No alpha blending requested");
         }
 
-        if (requirements.find("MONOSPACE") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "MONOSPACE")) {
             options |= FONT_LOAD_MONOSPACE;
             image_log_trace("Monospaced font requested");
         }
 
-        if (requirements.find("UNICODE") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "UNICODE")) {
             options |= FONT_LOAD_UNICODE;
             image_log_trace("Unicode requested");
         }
 
-        if (requirements.find("MEMORY") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "MEMORY")) {
             isLoadFromMemory = true;
             image_log_trace("Loading from memory requested");
         }
 
-        if (requirements.find("AUTOMONO") != std::string::npos) {
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "AUTOMONO")) {
             options |= FONT_LOAD_AUTOMONO;
             image_log_trace("Automatic monospacing requested");
         }
