@@ -137,7 +137,6 @@ void sub__mouseshow(qbs *qbsStyle, int32_t passed) {
         }
     }
 
-    // GLFW_TODO: We should extend sub__mouseshow to accept a parameter to show/hide the cursor instead of always showing it
     GLUTEmu_MouseSetCursorMode(GLUTEnum_MouseCursorMode::Normal);
 #else
     (void)qbsStyle;
