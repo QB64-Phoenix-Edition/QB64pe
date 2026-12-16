@@ -1,6 +1,7 @@
 #ifndef INCLUDE_LIBQB_QBS_H
 #define INCLUDE_LIBQB_QBS_H
 
+#include <cstddef>
 #include <stdint.h>
 #include <string_view>
 
@@ -126,6 +127,10 @@ static inline void set_qbs_size(intptr_t *target_qbs, int32_t newlength) {
 }
 
 namespace LibQB::QBS {
+    /// @brief Converts a qbs string to a std::string_view.
+    /// @param s A pointer to the qbs string to be converted.
+    /// @return A std::string_view representing the contents of the qbs string. If the input qbs string is null or has a length of zero, an empty
+    /// std::string_view is returned.
     inline std::string_view ToStringView(const qbs *s) noexcept {
         if (!s || s->len <= 0)
             return {};
