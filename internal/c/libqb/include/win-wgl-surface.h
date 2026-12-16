@@ -19,13 +19,15 @@ class WinWglSurface {
   public:
     using RefreshFunction = void (*)(GLFWwindow *);
     using DpiChangeFunction = void (*)(GLFWwindow *, bool beginning);
+    using TrackingLimitsFunction = void (*)(GLFWwindow *, MINMAXINFO &);
 
     WinWglSurface() = default;
     WinWglSurface(const WinWglSurface &) = delete;
     WinWglSurface &operator=(const WinWglSurface &) = delete;
     ~WinWglSurface() { Destroy(); }
 
-    bool Create(GLFWwindow *owner, RefreshFunction refresh = nullptr, DpiChangeFunction dpiChange = nullptr) {
+    bool Create(GLFWwindow *owner, RefreshFunction refresh = nullptr, DpiChangeFunction dpiChange = nullptr,
+                TrackingLimitsFunction trackingLimits = nullptr) {
         // Transparent/EGL windows retain GLFW's original drawable path. This
         // helper never accesses GLFW private structures or changes its sources.
         if (glfwGetWindowAttrib(owner, GLFW_TRANSPARENT_FRAMEBUFFER) == GLFW_TRUE ||
@@ -35,6 +37,7 @@ class WinWglSurface {
         window = owner;
         refreshFunction = refresh;
         dpiChangeFunction = dpiChange;
+        trackingLimitsFunction = trackingLimits;
         parent = glfwGetWin32Window(owner);
         context = glfwGetWGLContext(owner);
         if (!parent || !context)
@@ -194,6 +197,7 @@ class WinWglSurface {
         inSizeMove = refreshPending = false;
         refreshFunction = nullptr;
         dpiChangeFunction = nullptr;
+        trackingLimitsFunction = nullptr;
         // Unbind before releasing the DC or destroying its HWND. Do not delete
         // the HGLRC: its owner is the unmodified GLFW context implementation.
         if (dc && wglGetCurrentDC() == dc)
@@ -286,6 +290,15 @@ class WinWglSurface {
                 self->refreshFunction(self->window);
             return 0;
         }
+        // Preserve the OS/GLFW tracking limits, then let the window owner
+        // extend only the default maximum tracking size when necessary.
+        // Unlike bypassing WM_WINDOWPOSCHANGING, this also covers later moves
+        // and keeps the normal WM_SIZE, maximize and restore paths intact.
+        if (message == WM_GETMINMAXINFO && self->trackingLimitsFunction && self->window && lParam) {
+            const LRESULT result = self->defSubclass(hwnd, message, wParam, lParam);
+            self->trackingLimitsFunction(self->window, *reinterpret_cast<MINMAXINFO *>(lParam));
+            return result;
+        }
         // WM_DPICHANGED (0x02E0) is not exposed by every SDK when targeting
         // Vista. Use its documented message value without raising WINVER.
         constexpr UINT dpiChangedMessage = 0x02E0;
@@ -331,6 +344,7 @@ class WinWglSurface {
     UINT refreshMessage = 0;
     RefreshFunction refreshFunction = nullptr;
     DpiChangeFunction dpiChangeFunction = nullptr;
+    TrackingLimitsFunction trackingLimitsFunction = nullptr;
     HMODULE subclassModule = nullptr, dwmModule = nullptr;
     SetSubclassFn setSubclass = nullptr;
     RemoveSubclassFn removeSubclass = nullptr;
