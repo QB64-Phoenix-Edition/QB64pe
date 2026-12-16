@@ -1,5 +1,6 @@
 #include "libqb-common.h"
 
+#include "ascii.h"
 #include "console.h"
 #include "error_handle.h"
 #include "game_controller.h"
@@ -7,15 +8,16 @@
 #include "graphics.h"
 #include "main-thread.h"
 #include "mouse.h"
+#include "qbs.h"
 #include "ring-buffer.h"
 #include "rounding.h"
 #include "window.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
-#include <string>
+#include <string_view>
+#include <utility>
 
 extern int32_t environment_2d__screen_width;
 extern int32_t environment_2d__screen_height;
@@ -92,40 +94,50 @@ void sub__mouseshow(qbs *qbsStyle, int32_t passed) {
 #ifndef DEPENDENCY_CONSOLE_ONLY
     OPTIONAL_GLUT();
 
-    // GLFW_TODO: We should extend sub__mouseshow to accept a parameter to show/hide the cursor instead of always showing it
+    if (passed) {
+        static constexpr std::pair<std::string_view, GLUTEmu_MouseStandardCursor> kStyleMap[] = {
+            {"DEFAULT", GLUTEmu_MouseStandardCursor::Arrow},
+            {"ARROW", GLUTEmu_MouseStandardCursor::Arrow},
+            {"LINK", GLUTEmu_MouseStandardCursor::PointingHand},
+            {"HELP", GLUTEmu_MouseStandardCursor::PointingHand},
+            {"POINTINGHAND", GLUTEmu_MouseStandardCursor::PointingHand},
+            {"TEXT", GLUTEmu_MouseStandardCursor::IBeam},
+            {"IBEAM", GLUTEmu_MouseStandardCursor::IBeam},
+            {"CROSSHAIR", GLUTEmu_MouseStandardCursor::Crosshair},
+            {"VERTICAL", GLUTEmu_MouseStandardCursor::ResizeNS},
+            {"RESIZENS", GLUTEmu_MouseStandardCursor::ResizeNS},
+            {"HORIZONTAL", GLUTEmu_MouseStandardCursor::ResizeEW},
+            {"RESIZEEW", GLUTEmu_MouseStandardCursor::ResizeEW},
+            {"TOPLEFT_BOTTOMRIGHT", GLUTEmu_MouseStandardCursor::ResizeNWSE},
+            {"RESIZENWSE", GLUTEmu_MouseStandardCursor::ResizeNWSE},
+            {"TOPRIGHT_BOTTOMLEFT", GLUTEmu_MouseStandardCursor::ResizeNESW},
+            {"RESIZENESW", GLUTEmu_MouseStandardCursor::ResizeNESW},
+            {"WAIT", GLUTEmu_MouseStandardCursor::NotAllowed},
+            {"NOTALLOWED", GLUTEmu_MouseStandardCursor::NotAllowed},
+            {"CYCLE", GLUTEmu_MouseStandardCursor::ResizeAll},
+            {"MOVE", GLUTEmu_MouseStandardCursor::ResizeAll},
+            {"RESIZEALL", GLUTEmu_MouseStandardCursor::ResizeAll},
+        };
+
+        const std::string_view style = LibQB::QBS::ToStringView(qbsStyle);
+
+        bool found = false;
+
+        for (const auto &[name, cursor] : kStyleMap) {
+            if (LibQB::ASCII::StringEqualsIgnoreCase(style, name)) {
+                GLUTEmu_MouseSetStandardCursor(cursor);
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+            return;
+        }
+    }
+
     GLUTEmu_MouseSetCursorMode(GLUTEnum_MouseCursorMode::Normal);
-
-    std::string style;
-    if (passed && qbsStyle) {
-        style.assign(reinterpret_cast<char *>(qbsStyle->chr), qbsStyle->len);
-        std::transform(style.begin(), style.end(), style.begin(), ::toupper);
-    } else {
-        style = "DEFAULT";
-    }
-
-    if (style == "DEFAULT" || style == "ARROW") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::Arrow);
-    } else if (style == "LINK" || style == "HELP" || style == "POINTINGHAND") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::PointingHand);
-    } else if (style == "TEXT" || style == "IBEAM") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::IBeam);
-    } else if (style == "CROSSHAIR") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::Crosshair);
-    } else if (style == "VERTICAL" || style == "RESIZENS") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::ResizeNS);
-    } else if (style == "HORIZONTAL" || style == "RESIZEEW") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::ResizeEW);
-    } else if (style == "TOPLEFT_BOTTOMRIGHT" || style == "RESIZENESW") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::ResizeNESW);
-    } else if (style == "TOPRIGHT_BOTTOMLEFT" || style == "RESIZENWSE") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::ResizeNWSE);
-    } else if (style == "WAIT" || style == "NOTALLOWED") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::NotAllowed);
-    } else if (style == "CYCLE" || style == "MOVE" || style == "RESIZEALL") {
-        GLUTEmu_MouseSetStandardCursor(GLUTEmu_MouseStandardCursor::ResizeAll);
-    } else {
-        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-    }
 #else
     (void)qbsStyle;
     (void)passed;

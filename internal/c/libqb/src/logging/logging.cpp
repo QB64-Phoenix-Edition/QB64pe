@@ -7,7 +7,6 @@
 #include <unistd.h>
 #include <stdarg.h>
 #include <sstream>
-#include <algorithm>
 #include <list>
 #include <queue>
 #include <unordered_map>
@@ -15,6 +14,7 @@
 #include <optional>
 #include <cstring>
 
+#include "ascii.h"
 #include "qbs.h"
 #include "mutex.h"
 #include "datetime.h"
@@ -139,10 +139,9 @@ void libqb_log_init() {
     std::string handler;
 
     while (std::getline(stream, handler, ',')) {
-        std::transform(handler.begin(), handler.end(), handler.begin(), ::tolower);
-        if (handler == "console") {
+        if (LibQB::ASCII::StringEqualsIgnoreCase(handler, "console")) {
             handlers.push_back(new console_log_handler());
-        } else if (handler == "file") {
+        } else if (LibQB::ASCII::StringEqualsIgnoreCase(handler, "file")) {
             handlers.push_back(new file_log_handler());
         }
     }
@@ -163,17 +162,16 @@ void libqb_log_init() {
 
         while (std::getline(stream, scopeStr, ',')) {
             std::optional<size_t> scope;
-            std::transform(scopeStr.begin(), scopeStr.end(), scopeStr.begin(), ::tolower);
 
-            if (scopeStr == "qb64") {
+            if (LibQB::ASCII::StringEqualsIgnoreCase(scopeStr, "qb64")) {
                 scope = static_cast<std::size_t>(logscope::QB64);
-            } else if (scopeStr == "libqb") {
+            } else if (LibQB::ASCII::StringEqualsIgnoreCase(scopeStr, "libqb")) {
                 scope = static_cast<std::size_t>(logscope::Libqb);
-            } else if (scopeStr == "libqb-audio") {
+            } else if (LibQB::ASCII::StringEqualsIgnoreCase(scopeStr, "libqb-audio")) {
                 scope = static_cast<std::size_t>(logscope::Audio);
-            } else if (scopeStr == "libqb-image") {
+            } else if (LibQB::ASCII::StringEqualsIgnoreCase(scopeStr, "libqb-image")) {
                 scope = static_cast<std::size_t>(logscope::Image);
-            } else if (scopeStr == "all") {
+            } else if (LibQB::ASCII::StringEqualsIgnoreCase(scopeStr, "all")) {
                 for (size_t i = 0; i < static_cast<std::size_t>(logscope::Count); i++)
                     enabled_scopes[i] = 1;
             } else
@@ -186,16 +184,13 @@ void libqb_log_init() {
 
     const char *minlevel = getenv("QB64PE_LOG_LEVEL");
     if (minlevel) {
-        std::string lvl = minlevel;
-        std::transform(lvl.begin(), lvl.end(), lvl.begin(), ::toupper);
-
-        if (lvl == "INFORMATION" || lvl == "INFO")
+        if (LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "INFORMATION") || LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "INFO"))
             minimum_level = loglevel::Information;
-        else if (lvl == "TRACE")
+        else if (LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "TRACE"))
             minimum_level = loglevel::Trace;
-        else if (lvl == "WARNING" || lvl == "WARN")
+        else if (LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "WARNING") || LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "WARN"))
             minimum_level = loglevel::Warning;
-        else if (lvl == "ERROR")
+        else if (LibQB::ASCII::StringEqualsIgnoreCase(minlevel, "ERROR"))
             minimum_level = loglevel::Error;
         else
             runtime_log_warn("Unknown log level '%s'!", minlevel);

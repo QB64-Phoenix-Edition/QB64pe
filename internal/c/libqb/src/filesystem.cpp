@@ -4,6 +4,7 @@
 
 #include "libqb-common.h"
 
+#include "ascii.h"
 #include "error_handle.h"
 #include "filepath.h"
 #include "filesystem.h"
@@ -16,8 +17,10 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 #ifdef QB64_WINDOWS
 #    include <shlobj.h>
 #else
@@ -380,55 +383,81 @@ static std::string FS_GetKnownDirectory(FS_KnownDirectory kD) {
 /// @param qbsContext Is the directory type.
 /// @return A qbs containing the directory or an empty string on error.
 qbs *func__dir(qbs *qbsContext) {
-    std::string path, context(reinterpret_cast<char *>(qbsContext->chr), qbsContext->len);
+    static constexpr std::pair<std::string_view, FS_KnownDirectory> kKnownDirMap[] = {
+        {"TEXT", FS_KnownDirectory::DOCUMENTS},
+        {"DOCUMENT", FS_KnownDirectory::DOCUMENTS},
+        {"DOCUMENTS", FS_KnownDirectory::DOCUMENTS},
+        {"MY DOCUMENTS", FS_KnownDirectory::DOCUMENTS},
+        {"MUSIC", FS_KnownDirectory::MUSIC},
+        {"AUDIO", FS_KnownDirectory::MUSIC},
+        {"SOUND", FS_KnownDirectory::MUSIC},
+        {"SOUNDS", FS_KnownDirectory::MUSIC},
+        {"MY MUSIC", FS_KnownDirectory::MUSIC},
+        {"PICTURE", FS_KnownDirectory::PICTURES},
+        {"PICTURES", FS_KnownDirectory::PICTURES},
+        {"IMAGE", FS_KnownDirectory::PICTURES},
+        {"IMAGES", FS_KnownDirectory::PICTURES},
+        {"MY PICTURES", FS_KnownDirectory::PICTURES},
+        {"DCIM", FS_KnownDirectory::PICTURES},
+        {"CAMERA", FS_KnownDirectory::PICTURES},
+        {"CAMERA ROLL", FS_KnownDirectory::PICTURES},
+        {"PHOTO", FS_KnownDirectory::PICTURES},
+        {"PHOTOS", FS_KnownDirectory::PICTURES},
+        {"MOVIE", FS_KnownDirectory::VIDEOS},
+        {"MOVIES", FS_KnownDirectory::VIDEOS},
+        {"VIDEO", FS_KnownDirectory::VIDEOS},
+        {"VIDEOS", FS_KnownDirectory::VIDEOS},
+        {"MY VIDEOS", FS_KnownDirectory::VIDEOS},
+        {"DOWNLOAD", FS_KnownDirectory::DOWNLOAD},
+        {"DOWNLOADS", FS_KnownDirectory::DOWNLOAD},
+        {"DESKTOP", FS_KnownDirectory::DESKTOP},
+        {"APPDATA", FS_KnownDirectory::APP_DATA},
+        {"APPLICATION DATA", FS_KnownDirectory::APP_DATA},
+        {"PROGRAM DATA", FS_KnownDirectory::APP_DATA},
+        {"DATA", FS_KnownDirectory::APP_DATA},
+        {"LOCALAPPDATA", FS_KnownDirectory::LOCAL_APP_DATA},
+        {"LOCAL APPLICATION DATA", FS_KnownDirectory::LOCAL_APP_DATA},
+        {"LOCAL PROGRAM DATA", FS_KnownDirectory::LOCAL_APP_DATA},
+        {"LOCAL DATA", FS_KnownDirectory::LOCAL_APP_DATA},
+        {"PROGRAMFILES", FS_KnownDirectory::PROGRAM_FILES},
+        {"PROGRAM FILES", FS_KnownDirectory::PROGRAM_FILES},
+        {"PROGRAMFILESX86", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAMFILES X86", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAM FILES X86", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAM FILES 86", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAM FILES (X86)", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAMFILES (X86)", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAM FILES(X86)", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"PROGRAMFILES(X86)", FS_KnownDirectory::PROGRAM_FILES_32},
+        {"TMP", FS_KnownDirectory::TEMP},
+        {"TEMP", FS_KnownDirectory::TEMP},
+        {"TEMP FILES", FS_KnownDirectory::TEMP},
+        {"HOME", FS_KnownDirectory::HOME},
+        {"USER", FS_KnownDirectory::HOME},
+        {"PROFILE", FS_KnownDirectory::HOME},
+        {"USERPROFILE", FS_KnownDirectory::HOME},
+        {"USER PROFILE", FS_KnownDirectory::HOME},
+        {"FONT", FS_KnownDirectory::SYSTEM_FONTS},
+        {"FONTS", FS_KnownDirectory::SYSTEM_FONTS},
+        {"USERFONT", FS_KnownDirectory::USER_FONTS},
+        {"USER FONT", FS_KnownDirectory::USER_FONTS},
+        {"USERFONTS", FS_KnownDirectory::USER_FONTS},
+        {"USER FONTS", FS_KnownDirectory::USER_FONTS},
+        {"PROGRAMDATA", FS_KnownDirectory::PROGRAM_DATA},
+        {"COMMON PROGRAM DATA", FS_KnownDirectory::PROGRAM_DATA},
+    };
 
-    std::transform(context.begin(), context.end(), context.begin(), ::toupper);
+    const auto context = LibQB::QBS::ToStringView(qbsContext);
+    auto knownDir = FS_KnownDirectory::DESKTOP; // anything else defaults to the desktop where the user can easily see stuff
 
-    // The following is largely unchanged from what we previously had
-    if (context.compare("TEXT") == 0 || context.compare("DOCUMENT") == 0 || context.compare("DOCUMENTS") == 0 || context.compare("MY DOCUMENTS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::DOCUMENTS);
-    } else if (context.compare("MUSIC") == 0 || context.compare("AUDIO") == 0 || context.compare("SOUND") == 0 || context.compare("SOUNDS") == 0 ||
-               context.compare("MY MUSIC") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::MUSIC);
-    } else if (context.compare("PICTURE") == 0 || context.compare("PICTURES") == 0 || context.compare("IMAGE") == 0 || context.compare("IMAGES") == 0 ||
-               context.compare("MY PICTURES") == 0 || context.compare("DCIM") == 0 || context.compare("CAMERA") == 0 || context.compare("CAMERA ROLL") == 0 ||
-               context.compare("PHOTO") == 0 || context.compare("PHOTOS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::PICTURES);
-    } else if (context.compare("MOVIE") == 0 || context.compare("MOVIES") == 0 || context.compare("VIDEO") == 0 || context.compare("VIDEOS") == 0 ||
-               context.compare("MY VIDEOS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::VIDEOS);
-    } else if (context.compare("DOWNLOAD") == 0 || context.compare("DOWNLOADS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::DOWNLOAD);
-    } else if (context.compare("DESKTOP") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::DESKTOP);
-    } else if (context.compare("APPDATA") == 0 || context.compare("APPLICATION DATA") == 0 || context.compare("PROGRAM DATA") == 0 ||
-               context.compare("DATA") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::APP_DATA);
-    } else if (context.compare("LOCALAPPDATA") == 0 || context.compare("LOCAL APPLICATION DATA") == 0 || context.compare("LOCAL PROGRAM DATA") == 0 ||
-               context.compare("LOCAL DATA") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::LOCAL_APP_DATA);
-    } else if (context.compare("PROGRAMFILES") == 0 || context.compare("PROGRAM FILES") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::PROGRAM_FILES);
-    } else if (context.compare("PROGRAMFILESX86") == 0 || context.compare("PROGRAMFILES X86") == 0 || context.compare("PROGRAM FILES X86") == 0 ||
-               context.compare("PROGRAM FILES 86") == 0 || context.compare("PROGRAM FILES (X86)") == 0 || context.compare("PROGRAMFILES (X86)") == 0 ||
-               context.compare("PROGRAM FILES(X86)") == 0 || context.compare("PROGRAMFILES(X86)") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::PROGRAM_FILES_32);
-    } else if (context.compare("TMP") == 0 || context.compare("TEMP") == 0 || context.compare("TEMP FILES") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::TEMP);
-    } else if (context.compare("HOME") == 0 || context.compare("USER") == 0 || context.compare("PROFILE") == 0 || context.compare("USERPROFILE") == 0 ||
-               context.compare("USER PROFILE") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::HOME);
-    } else if (context.compare("FONT") == 0 || context.compare("FONTS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::SYSTEM_FONTS);
-    } else if (context.compare("USERFONT") == 0 || context.compare("USER FONT") == 0 || context.compare("USERFONTS") == 0 ||
-               context.compare("USER FONTS") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::USER_FONTS);
-    } else if (context.compare("PROGRAMDATA") == 0 || context.compare("COMMON PROGRAM DATA") == 0) {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::PROGRAM_DATA);
-    } else {
-        path = FS_GetKnownDirectory(FS_KnownDirectory::DESKTOP); // anything else defaults to the desktop where the user can easily see stuff
+    for (const auto &[name, dir] : kKnownDirMap) {
+        if (LibQB::ASCII::StringEqualsIgnoreCase(context, name)) {
+            knownDir = dir;
+            break;
+        }
     }
 
+    const auto path = FS_GetKnownDirectory(knownDir);
     auto qbsFinal = qbs_new(path.length(), 1);
     memcpy(qbsFinal->chr, &path[0], path.length());
 
@@ -778,7 +807,7 @@ static inline bool FS_IsPatternMatching(const char *fileSpec, const char *fileNa
             any = spec;
             spec++;
 #ifdef QB64_WINDOWS
-            while (*name && std::toupper(*spec) != std::toupper(*name))
+            while (*name && LibQB::ASCII::ToUpper(*spec) != LibQB::ASCII::ToUpper(*name))
 #else
             while (*name && *spec != *name)
 #endif
@@ -793,7 +822,7 @@ static inline bool FS_IsPatternMatching(const char *fileSpec, const char *fileNa
 
         default: // compare non-wildcard characters
 #ifdef QB64_WINDOWS
-            if (std::toupper(*spec) != std::toupper(*name))
+            if (LibQB::ASCII::ToUpper(*spec) != LibQB::ASCII::ToUpper(*name))
 #else
             if (*spec != *name)
 #endif
