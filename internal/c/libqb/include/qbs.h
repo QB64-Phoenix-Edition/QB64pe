@@ -2,6 +2,7 @@
 #define INCLUDE_LIBQB_QBS_H
 
 #include <stdint.h>
+#include <string_view>
 
 // QB64 string descriptor structure
 struct qbs_field {
@@ -123,5 +124,14 @@ int32_t func__str_compare(qbs *s1, qbs *s2);
 static inline void set_qbs_size(intptr_t *target_qbs, int32_t newlength) {
     qbs_set((qbs *)(*target_qbs), func_space(newlength));
 }
+
+namespace LibQB::QBS {
+    inline std::string_view ToStringView(const qbs *s) noexcept {
+        if (!s || s->len <= 0)
+            return {};
+
+        return {reinterpret_cast<const char *>(s->chr), static_cast<std::size_t>(s->len)};
+    }
+} // namespace LibQB::QBS
 
 #endif
