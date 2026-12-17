@@ -1580,6 +1580,11 @@ class GLUTEmu {
 
             glfwSetWindowCloseCallback(window, [](GLFWwindow *win) {
                 auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                // multi-window: after _EXIT(_DISPLAY) the close box only sets a request
+                if (instance->MultiTakeCloseRequest(0)) {
+                    glfwSetWindowShouldClose(win, GLFW_FALSE);
+                    return;
+                }
                 // multi-window: while other windows are open, the close box only closes the main window
                 if (instance->MultiCloseMainIfOthersOpen())
                     return;
@@ -2086,6 +2091,8 @@ class GLUTEmu {
         int posX = 0, posY = 0; // last known position (screen coordinates), kept up to date by the position callback
         int winW = 0, winH = 0;   // client size (screen coordinates), kept up to date by the size callback
         bool resizeEvent = false; // the user resized the window to a size other than the image's (read by _RESIZE(handle))
+        bool exitOptIn = false;   // _EXIT(handle) was called for this window: its close box only sets exitRequest
+        bool exitRequest = false; // close box clicked since the last _EXIT(handle)
     };
 
     //------------------------------------------------------------------------------------------------
@@ -2258,6 +2265,11 @@ class GLUTEmu {
             if (!mwMainClosed)
                 return;
             mwMainClosed = false;
+            {
+                libqb_mutex_guard guard(mwMutex); // a reopened main window starts without _EXIT(handle)
+                mwMainExitOptIn = false;
+                mwMainExitRequest = false;
+            }
             glfwShowWindow(window);
             isWindowHidden = false;
             {
@@ -2488,6 +2500,8 @@ class GLUTEmu {
             auto &instance = GLUTEmu::Instance();
             auto *ew = MultiFromGLFW(win);
             glfwSetWindowShouldClose(win, GLFW_FALSE);
+            if (instance.MultiTakeCloseRequest(ew->id))
+                return; // _EXIT(handle): the program decides
             if (instance.MultiOpenCount() > 1) {
                 instance.MultiDestroy(ew->id); // other windows are still open: close just this one
             } else if (instance.windowCloseFunction) {
@@ -2683,6 +2697,45 @@ class GLUTEmu {
         for (auto *ew : mwWindows)
             out.push_back({ew->id, ew->imgW, ew->imgH, (ew->flags & MULTIWIN_STYLE_TRANSPARENT) != 0});
         return out;
+    }
+
+    // main thread, close box of window id (0 = main): true when the window opted in with _EXIT(handle),
+    // in which case the click is recorded for _EXIT(handle) and nothing else happens
+    bool MultiTakeCloseRequest(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        if (id == 0) {
+            if (!mwMainExitOptIn)
+                return false;
+            mwMainExitRequest = true;
+            return true;
+        }
+        auto *ew = MultiFindLocked(id);
+        if (!ew || !ew->exitOptIn)
+            return false;
+        ew->exitRequest = true;
+        return true;
+    }
+
+    // any thread: _EXIT(handle). Opts window id (0 = main) in, then returns 1 once per close-box click
+    // since the last call, 0 otherwise; -1 if the window is not open.
+    int32_t MultiWindowExit(int32_t id) {
+        if (id == 0) {
+            if (!MultiExists(0))
+                return -1;
+            libqb_mutex_guard guard(mwMutex);
+            mwMainExitOptIn = true;
+            bool r = mwMainExitRequest;
+            mwMainExitRequest = false;
+            return r ? 1 : 0;
+        }
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        if (!ew)
+            return -1;
+        ew->exitOptIn = true;
+        bool r = ew->exitRequest;
+        ew->exitRequest = false;
+        return r ? 1 : 0;
     }
 
     bool MultiExists(int32_t id) {
@@ -3907,6 +3960,8 @@ class GLUTEmu {
     std::vector<ExtraWindow *> mwWindows;  // guarded by mwMutex
     std::vector<int32_t> mwOrder;          // Z order, top first; 0 = main window (guarded by mwMutex)
     std::atomic_bool mwMainClosed = false; // main window closed by its close box / _CLOSESCREEN
+    bool mwMainExitOptIn = false;          // _EXIT(_DISPLAY) was called (mwMutex)
+    bool mwMainExitRequest = false;        // main window close box clicked since then (mwMutex)
     std::atomic_bool mwAnyExtraFocused = false;
     std::atomic<int32_t> mwHover = -1;      // window under the mouse: -1 none, 0 main, >0 extra id
     std::atomic<int32_t> mwEventWindow = 0; // window that produced the mouse event being delivered (main thread)
@@ -4486,6 +4541,10 @@ int32_t GLUTEmu_MultiGetStyle(int32_t id) {
 
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity) {
     GLUTEmu::Instance().MultiRunOnMain([id, opacity]() { GLUTEmu::Instance().MultiSetOpacity(id, opacity); });
+}
+
+int32_t GLUTEmu_MultiWindowExit(int32_t id) {
+    return GLUTEmu::Instance().MultiWindowExit(id);
 }
 
 bool GLUTEmu_MultiTakeResize(int32_t id) {

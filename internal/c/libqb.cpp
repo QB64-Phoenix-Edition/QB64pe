@@ -22069,7 +22069,9 @@ error:
     return 0;
 }
 
-int32 func__exit() {
+int32 func__exit(int32 handle, int32 passed) {
+    if (passed) // _EXIT(windowHandle&): close requests of one window (multiple windows)
+        return multiwin_exit(handle);
     exit_blocked = 1;
     static int32 x;
     x = exit_value;

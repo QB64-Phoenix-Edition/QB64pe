@@ -927,8 +927,11 @@ SUB reginternal
     id.n = "_Exit"
     id.subfunc = 1
     id.callname = "func__exit"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_EXIT"
+    id.hr_syntax = "_EXIT[(windowHandle&)]"
     regid
 
     clearid

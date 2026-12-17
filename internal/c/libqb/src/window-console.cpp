@@ -174,6 +174,13 @@ int32_t func__resizeheight(int32_t handle, int32_t passed) {
     return resize_event_y;
 }
 
+// _EXIT(windowHandle&): there are no windows (and no close boxes) in a console program
+int32_t multiwin_exit(int32_t handle) {
+    if (handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+    return 0;
+}
+
 // _SCREENRESIZE: no extra windows here, but the image itself can still change size
 void sub__screenresize(int32_t handle, int32_t width, int32_t height) {
     if (is_error_pending())

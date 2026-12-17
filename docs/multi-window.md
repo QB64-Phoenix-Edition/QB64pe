@@ -10,13 +10,18 @@ IF _NEWSCREEN(tools&) = 0 THEN PRINT "could not open the window"
 _DEST tools&: _TITLE "Tools": _SCREENMOVE 700, 100
 CLS , _RGB32(40, 40, 40): PRINT "Tool window"
 _DEST _DISPLAY
+r& = _EXIT(_DISPLAY): r& = _EXIT(tools&) ' both close boxes now only ask (opt-in)
 DO
-    WHILE _MOUSEINPUT: WEND
-    IF _MOUSEBUTTON(1) AND _MOUSESCREEN = tools& THEN PRINT "clicked tools at"; _MOUSEX; _MOUSEY
+    WHILE _MOUSEINPUT
+        IF _MOUSEBUTTON(1) AND _MOUSEEVENTSCREEN = tools& THEN PRINT "clicked tools at"; _MOUSEX; _MOUSEY
+    WEND
+    IF _EXIT(tools&) THEN _CLOSESCREEN tools& ' its close box was clicked (0 once it is closed)
     _LIMIT 30
-LOOP UNTIL _EXIT
+LOOP UNTIL _EXIT(_DISPLAY) ' close box of the main window
 SYSTEM
 ```
+
+In a program with more than one window, use `_EXIT(handle&)` for each window instead of plain `_EXIT` (see "Close boxes" below).
 
 ## New keywords
 
@@ -32,6 +37,7 @@ SYSTEM
 | `t& = _SCREENTOP` | Handle of the window on top. The main window's handle is `_DISPLAY`. |
 | `m& = _MOUSESCREEN` | Handle of the window the mouse is over **now** (`_DISPLAY` for the main window), 0 when it is outside all of them. |
 | `e& = _MOUSEEVENTSCREEN` | Handle of the window that produced the mouse event read by the latest `_MOUSEINPUT` (`_DISPLAY` for the main window). Use it inside a `WHILE _MOUSEINPUT` loop: it always matches the `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` being read. Before any event, and in console programs, it is `_DISPLAY`. |
+| `r& = _EXIT(windowHandle&)` | Close-box requests for one window (`_EXIT` with a handle; plain `_EXIT` is unchanged). The **first call** for a window opts it in: from then on its close box (or Alt+F4) no longer closes it and no longer sets plain `_EXIT`, even when it is the last window; `_EXIT(h&)` returns 1 once per click instead (then 0 until the next click) and the program decides, e.g. `_CLOSESCREEN` or `SYSTEM`. Windows that never had `_EXIT(h&)` called keep the normal close-box rules. `_EXIT(_DISPLAY)` is the main window, 0 the top window. A window that is closed (or whose image was freed) returns 0, so it can be checked in a loop without `_SCREENEXISTS`; only a positive handle (never a window) is error 5. A window that is closed and reopened (`_NEWSCREEN(_DISPLAY)`) starts without opt-in. Ctrl+Break is still reported only by plain `_EXIT`. In console-only programs it returns 0. |
 | `_SCREENRESIZE image&, width&, height&` | Changes the size of a graphics image **in place**: same handle, palette, colours and font. The top-left part that fits is kept, new pixels are 0. `VIEW`, `WINDOW` and `VIEW PRINT` are reset to the whole image, and `_MEM` blocks from `_MEMIMAGE` become invalid. If the image is shown in an extra window, the window is resized to match (see `_RESIZE(h&)` below). Error 5 for `_DISPLAY`/screen pages, text-mode images or a size below 1; error 258 for an invalid handle. Works on images without a window too. |
 | `_RESIZE(h&)`, `_RESIZEWIDTH(h&)`, `_RESIZEHEIGHT(h&)` | With a window handle: `_RESIZE(h&)` is -1 once after the user resized that window (needs `_SIZEABLE`) to a size other than its image's; `_RESIZEWIDTH(h&)` / `_RESIZEHEIGHT(h&)` return the window's current client size. Without a handle, or with `_DISPLAY`, they keep their old meaning (the main window). A handle that is not an open window = error 5. |
 | `e% = _SCREENEXISTS(h&)` | -1 while that window is open, else 0. `_SCREENEXISTS` without a handle keeps its old meaning (the main window has been created). |
@@ -55,7 +61,7 @@ r& = _NEWSCREEN(ov&, , _BORDERLESS OR _ALWAYSONTOP OR _MOUSEPASS OR _TRANSPARENT
 _SETSCREENORDER ov&, 0          ' top layer of this program's windows
 
 DIM order(2) AS LONG            ' or set the whole stack at once
-order(0) = tools&: order(1) = _DISPLAY: order(2) = log&
+order(0) = tools&: order(1) = _DISPLAY: order(2) = logWin&
 _SCREENORDER order()
 ```
 
@@ -63,12 +69,13 @@ _SCREENORDER order()
 ' a resizable window that redraws at its new size instead of stretching
 pic& = _NEWIMAGE(320, 240, 32)
 win& = _NEWSCREEN(pic&, , _SIZEABLE)
+r& = _EXIT(win&) + _EXIT(_DISPLAY) ' opt both close boxes in
 DO
     IF _RESIZE(win&) THEN _SCREENRESIZE win&, _RESIZEWIDTH(win&), _RESIZEHEIGHT(win&)
     _DEST win&: CLS: PRINT "Size:"; _WIDTH(win&); "x"; _HEIGHT(win&)
     _DEST _DISPLAY
     _LIMIT 30
-LOOP UNTIL _EXIT
+LOOP UNTIL _EXIT(win&) OR _EXIT(_DISPLAY) ' either close box
 ```
 
 While the user is still dragging, `_SCREENRESIZE` leaves the window alone if it has been resized again since the
@@ -94,12 +101,28 @@ image's size (for example by `_SCREENRESIZE` itself) does not count as a `_RESIZ
   act on `_DEST`'s window when `_DEST` is shown in an extra window, on the main window when `_DEST` is the
   display page, and otherwise on the top window.
 * **`_DISPLAY` / `_AUTODISPLAY`:** extra windows are refreshed together with the main window.
-* **Close box:** on any window but the last one, it closes that window and the program carries on
-  (use `_SCREENEXISTS(h&)` to notice). On the last window it sets `_EXIT`, exactly as before.
+* **Close box (window not opted in with `_EXIT(h&)`):** on any window but the last one, it closes that window
+  and the program carries on (use `_SCREENEXISTS(h&)` to notice). On the last window it sets `_EXIT`, exactly as
+  before (or ends the program if it never calls `_EXIT`).
+* **Close box (window opted in with `_EXIT(h&)`):** nothing closes; `_EXIT(h&)` returns 1 and the program
+  decides. This also holds for the last open window, and plain `_EXIT` is not set.
 * **The main window** is treated like any other window: the program keeps running as long as one window is open.
 * **`_FREEIMAGE`** of an image that is shown in a window closes that window first (error 5 if it is the last one).
 
-Programs that never call `_NEWSCREEN` behave exactly as before.
+Programs that never call `_NEWSCREEN` (or `_EXIT` with a handle) behave exactly as before.
+
+### Close boxes: use `_EXIT(handle&)`, not plain `_EXIT`, with more than one window
+
+Plain `_EXIT` only reports the close box of the **last** open window. Closing any other window, the main window
+included, just closes it without telling the program; with plain `_EXIT` a program cannot ask "save first?",
+cannot keep a window open, and cannot tell which window the user meant. So in a program that opens extra
+windows:
+
+* call `_EXIT(h&)` once for each window right after opening it (the first call opts the window in; a
+  close-box click before that call still closes the window, the same gap plain `_EXIT` has), including
+  `_EXIT(_DISPLAY)` for the main window;
+* check `_EXIT(h&)` in the main loop and close windows yourself with `_CLOSESCREEN` (or end with `SYSTEM`);
+* don't use plain `_EXIT` for the close boxes. (It still reports Ctrl+Break, bit 2, if you need that.)
 
 ## Limits in this version
 
@@ -145,7 +168,7 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 
 ## Tests (docs/multi-window/tests)
 
-`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py`, which run the program on a virtual X display (Xvfb),
+`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py`, which run the program on a virtual X display (Xvfb),
 take screenshots, and send real mouse clicks, key presses and close-box messages:
 
 | Checked | Result on Linux (Xvfb) |
@@ -175,6 +198,11 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | `_MOUSEEVENTSCREEN` for main-window and extra-window events | pass |
 | `_MOUSEMOVEMENTX/Y`: no jump when the pointer crosses into another window | pass (fails without the fix) |
 | drag in a window right after clicking it from another program window keeps the button held | pass (fails without the fix) |
+| `_EXIT(h&)`: opted-in close box sets it (once) and keeps the window; others close normally (`mw6.bas` / `harness6.py`) | pass |
+| `_EXIT(h&)` on the main window (`_DISPLAY`) and on the last open window: no plain `_EXIT`, program keeps running | pass |
+| `_EXIT(h&)`: reopened main window starts without opt-in; closed / freed windows and a closed main window return 0 without error; positive handle = error 5 | pass |
+| plain `_EXIT` unchanged: the close box of a last window that is not opted in sets it | pass |
+| single-window program using only `_EXIT(_DISPLAY)` is not ended by its close box | pass |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
 | console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 (`_SCREENRESIZE` still resizes the image) | pass |
 | CUBES3: three windows, snap, same frame in all three (`harness4.py`) | pass |

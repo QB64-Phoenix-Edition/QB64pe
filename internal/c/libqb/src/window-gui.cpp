@@ -668,6 +668,26 @@ void multiwin_build_frames() {
     }
 }
 
+// _EXIT(windowHandle&) (plain _EXIT is func__exit() in libqb.cpp and is unchanged)
+// The first call for a window opts it in: from then on its close box (or Alt+F4) no longer closes the
+// window or sets plain _EXIT, it only makes _EXIT(windowHandle&) return 1 (once per click).
+// A closed (or freed) window returns 0; only a positive handle (never a window) is an error.
+int32_t multiwin_exit(int32_t handle) {
+    if (is_error_pending())
+        return 0;
+    if (handle > 0) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // never a window handle
+        return 0;
+    }
+    if (!libqb_is_glut_up())
+        return 0;
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id))
+        return 0; // closed (or freed) window: no close requests, no error
+    int32_t r = GLUTEmu_MultiWindowExit(id);
+    return r > 0 ? r : 0;
+}
+
 // _SCREENRESIZE imageHandle&, width&, height&
 // Changes the size of a graphics image in place (same handle). If the image is shown in an extra
 // window, the window is resized to match, unless the user is resizing it (see MultiResizeImage).
