@@ -257,7 +257,28 @@ void sub__resize(int32_t on_off, int32_t stretch_smooth) {
     sync_resize_auto_aspect_constraint();
 }
 
-int32_t func__resize() {
+static int32_t multiwin_id_from_handle(int32_t handle); // forward def
+
+// Multiple windows: the extra window a _RESIZE / _RESIZEWIDTH / _RESIZEHEIGHT handle names,
+// 0 for the main window (handle omitted or _DISPLAY), -1 (error raised) for anything else.
+static int32_t multiwin_resize_target(int32_t handle, int32_t passed) {
+    if (!passed)
+        return 0;
+    int32_t id = libqb_is_glut_up() ? multiwin_id_from_handle(handle) : -1;
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return -1;
+    }
+    return id;
+}
+
+int32_t func__resize(int32_t handle, int32_t passed) {
+    int32_t id = multiwin_resize_target(handle, passed);
+    if (id < 0)
+        return QB_FALSE;
+    if (id > 0)
+        return QB_BOOL(GLUTEmu_MultiTakeResize(id));
+
     if (resize_snapback)
         return QB_FALSE; // resize must be enabled
 
@@ -268,11 +289,21 @@ int32_t func__resize() {
     return QB_FALSE;
 }
 
-int32_t func__resizewidth() {
+int32_t func__resizewidth(int32_t handle, int32_t passed) {
+    int32_t id = multiwin_resize_target(handle, passed);
+    if (id < 0)
+        return 0;
+    if (id > 0)
+        return GLUTEmu_MultiGetWindowSize(id).first;
     return resize_event_x;
 }
 
-int32_t func__resizeheight() {
+int32_t func__resizeheight(int32_t handle, int32_t passed) {
+    int32_t id = multiwin_resize_target(handle, passed);
+    if (id < 0)
+        return 0;
+    if (id > 0)
+        return GLUTEmu_MultiGetWindowSize(id).second;
     return resize_event_y;
 }
 
@@ -634,6 +665,36 @@ void multiwin_build_frames() {
             }
         }
         GLUTEmu_MultiSubmitFrame(i, buf.data(), w, h);
+    }
+}
+
+// _SCREENRESIZE imageHandle&, width&, height&
+// Changes the size of a graphics image in place (same handle). If the image is shown in an extra
+// window, the window is resized to match, unless the user is resizing it (see MultiResizeImage).
+void sub__screenresize(int32_t handle, int32_t width, int32_t height) {
+    if (is_error_pending())
+        return;
+    if (handle >= 0 || handle == func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // use SCREEN _NEWIMAGE for the main window
+        return;
+    }
+    int32_t i = -handle;
+    if (i >= nextimg || !img[i].valid) {
+        error(QB_ERROR_INVALID_HANDLE);
+        return;
+    }
+    int32_t err;
+    {
+        libqb_mutex_guard guard(multiwin_mutex()); // multiwin_build_frames() may be reading the pixels
+        err = image_resize_in_place(i, width, height);
+    }
+    if (err) {
+        error(err);
+        return;
+    }
+    if (libqb_is_glut_up() && GLUTEmu_MultiExists(i)) {
+        GLUTEmu_MultiResizeImage(i, width, height);
+        multiwin_build_frames();
     }
 }
 

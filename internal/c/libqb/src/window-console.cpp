@@ -1,6 +1,7 @@
 #include "libqb-common.h"
 
 #include "error_handle.h"
+#include "graphics.h"
 #include "window.h"
 #ifdef QB64_WINDOWS
 #    include <windows.h>
@@ -140,7 +141,12 @@ void sub__resize(int32_t on_off, int32_t stretch_smooth) {
     }
 }
 
-int32_t func__resize() {
+int32_t func__resize(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // no extra windows in a console program
+        return QB_FALSE;
+    }
+
     if (resize_snapback)
         return QB_FALSE; // resize must be enabled
 
@@ -152,12 +158,37 @@ int32_t func__resize() {
     return QB_FALSE;
 }
 
-int32_t func__resizewidth() {
+int32_t func__resizewidth(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
     return resize_event_x;
 }
 
-int32_t func__resizeheight() {
+int32_t func__resizeheight(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
     return resize_event_y;
+}
+
+// _SCREENRESIZE: no extra windows here, but the image itself can still change size
+void sub__screenresize(int32_t handle, int32_t width, int32_t height) {
+    if (is_error_pending())
+        return;
+    if (handle >= 0 || handle == func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    int32_t i = -handle;
+    if (i >= nextimg || !img[i].valid) {
+        error(QB_ERROR_INVALID_HANDLE);
+        return;
+    }
+    if (int32_t err = image_resize_in_place(i, width, height))
+        error(err);
 }
 
 int32_t func__scaledwidth() {

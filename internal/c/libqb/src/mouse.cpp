@@ -56,6 +56,7 @@ static double g_lastRawMouseX = 0.0;
 static double g_lastRawMouseY = 0.0;
 static bool g_lastRawMouseValid = false;
 static GLUTEnum_MouseCursorMode g_lastRawMouseMode = GLUTEnum_MouseCursorMode::Normal;
+static int32_t g_lastRawMouseScreen = 0; // multiple windows: window the last position came from (0 = main window)
 
 // _MOUSEMOVE uses glfwSetCursorPos, which would otherwise be reported as a large mouse movement on the next position callback.
 static bool g_mouseWarpPending = false;
@@ -366,6 +367,14 @@ int32_t func__mouseinput() {
     return QB_FALSE;
 }
 
+// Multiple windows: handle of the window that produced the event read by the latest _MOUSEINPUT
+// (_DISPLAY for the main window, the extra window's handle otherwise)
+int32_t func__mouseeventscreen() {
+    if (current_gui_state.screen > 0)
+        return -current_gui_state.screen;
+    return func__display();
+}
+
 int32_t func__mousebutton(int32_t i) {
     if (i < 1 || i > Mouse_MaxSupportedButtons) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
@@ -489,6 +498,14 @@ void Mouse_QueuePositionEvent(double x, double y, GLUTEnum_MouseCursorMode mode)
         g_lastRawMouseMode = mode;
     }
 
+    // Multiple windows: each window has its own coordinate system, so the first position
+    // from another window starts a new movement sequence instead of reporting a jump.
+    const int32_t eventScreen = GLUTEmu_MultiEventWindow();
+    if (eventScreen != g_lastRawMouseScreen) {
+        g_lastRawMouseValid = false;
+        g_lastRawMouseScreen = eventScreen;
+    }
+
     double movementx = 0.0;
     double movementy = 0.0;
     if (g_lastRawMouseValid) {
@@ -501,7 +518,7 @@ void Mouse_QueuePositionEvent(double x, double y, GLUTEnum_MouseCursorMode mode)
     g_lastRawMouseY = currentPixelY;
 
     mouse_event event{};
-    event.screen = GLUTEmu_MultiEventWindow();
+    event.screen = eventScreen;
     if (mode == GLUTEnum_MouseCursorMode::Disabled) {
         event.x = 0.0;
         event.y = 0.0;

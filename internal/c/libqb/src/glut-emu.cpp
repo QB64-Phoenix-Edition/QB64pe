@@ -2043,7 +2043,8 @@ class GLUTEmu {
 #endif
                             windowIdleFunction();
                         }
-                        MultiRender(); // multi-window: draw any extra windows that have a new frame
+                        MultiFlushFocus(); // multi-window: a focus loss that lasted the whole event batch
+                        MultiRender();     // multi-window: draw any extra windows that have a new frame
 #if defined(QB64_LINUX)
                         // Finish only after the current event batch and frame
                         // update, so the latest BASIC frame wins on release.
@@ -2083,6 +2084,8 @@ class GLUTEmu {
         int32_t flags = 0;      // MULTIWIN_STYLE_* flags
         int32_t opacity = 255;  // 0 - 255
         int posX = 0, posY = 0; // last known position (screen coordinates), kept up to date by the position callback
+        int winW = 0, winH = 0;   // client size (screen coordinates), kept up to date by the size callback
+        bool resizeEvent = false; // the user resized the window to a size other than the image's (read by _RESIZE(handle))
     };
 
     //------------------------------------------------------------------------------------------------
@@ -2198,6 +2201,27 @@ class GLUTEmu {
 
     // tells libqb about focus changes of the program as a whole (any window focused or none)
     void MultiReportFocus() {
+        bool now = WindowIsFocused();
+        if (!now && mwReportedFocus) {
+            // Moving the focus between two program windows briefly leaves none of them focused (the old
+            // window loses focus before the new one gets it). Decide after the event batch, so a click
+            // into another program window does not look like a focus loss (which releases held buttons).
+            mwFocusLossPending = true;
+            return;
+        }
+        mwFocusLossPending = false;
+        if (now != mwReportedFocus) {
+            mwReportedFocus = now;
+            if (windowFocusedFunction)
+                windowFocusedFunction(now);
+        }
+    }
+
+    // main thread, after each event batch: report a focus loss that was not followed by a focus gain
+    void MultiFlushFocus() {
+        if (!mwFocusLossPending)
+            return;
+        mwFocusLossPending = false;
         bool now = WindowIsFocused();
         if (now != mwReportedFocus) {
             mwReportedFocus = now;
@@ -2473,6 +2497,20 @@ class GLUTEmu {
 
         glfwSetWindowRefreshCallback(gw, [](GLFWwindow *win) { MultiFromGLFW(win)->needsRedraw = true; });
         glfwSetFramebufferSizeCallback(gw, [](GLFWwindow *win, int, int) { MultiFromGLFW(win)->needsRedraw = true; }); // _SIZEABLE: stretch to the new size
+        glfwSetWindowSizeCallback(gw, [](GLFWwindow *win, int width, int height) {
+            if (width <= 0 || height <= 0)
+                return; // minimized
+            auto &instance = GLUTEmu::Instance();
+            libqb_mutex_guard guard(instance.mwMutex);
+            auto *ew = MultiFromGLFW(win);
+            ew->winW = width;
+            ew->winH = height;
+            // A size that matches the image needs nothing from the program (this is also what
+            // _SCREENRESIZE's own window resize reports), so only other sizes become _RESIZE events.
+            if (width != ew->imgW || height != ew->imgH)
+                ew->resizeEvent = true;
+        });
+        glfwGetWindowSize(gw, &ew->winW, &ew->winH);
         glfwSetWindowPosCallback(gw, [](GLFWwindow *win, int x, int y) {
             auto &instance = GLUTEmu::Instance();
             libqb_mutex_guard guard(instance.mwMutex);
@@ -2912,6 +2950,56 @@ class GLUTEmu {
         libqb_mutex_guard guard(mwMutex);
         auto *ew = MultiFindLocked(id);
         return ew ? ew->opacity : 255;
+    }
+
+    // any thread: true once after the user resized the window (_RESIZE(handle))
+    bool MultiTakeResize(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        if (!ew || !ew->resizeEvent)
+            return false;
+        ew->resizeEvent = false;
+        return true;
+    }
+
+    // any thread: client size of the window in screen coordinates (_RESIZEWIDTH/_RESIZEHEIGHT(handle))
+    std::pair<int, int> MultiGetWindowSize(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id))
+            return {ew->winW, ew->winH};
+        return {0, 0};
+    }
+
+    // any thread: the window's image changed size (_SCREENRESIZE). The window is resized to match,
+    // unless the user has resized it again since the program last checked _RESIZE(handle):
+    // the program will answer that newer size itself, and resizing now would fight the user's drag.
+    void MultiResizeImage(int32_t id, int32_t w, int32_t h) {
+        {
+            libqb_mutex_guard guard(mwMutex);
+            auto *ew = MultiFindLocked(id);
+            if (!ew)
+                return;
+            ew->imgW = w;
+            ew->imgH = h;
+            ew->hasPending = false; // a frame of the old size is never shown
+            ew->needsRedraw = true;
+        }
+        auto apply = [id, w, h]() {
+            auto &instance = GLUTEmu::Instance();
+            GLFWwindow *gw = nullptr;
+            {
+                libqb_mutex_guard guard(instance.mwMutex);
+                auto *ew = instance.MultiFindLocked(id);
+                if (!ew || ew->resizeEvent || (ew->winW == w && ew->winH == h) || ew->imgW != w || ew->imgH != h)
+                    return;
+                gw = ew->win;
+            }
+            glfwSetWindowSize(gw, w, h);
+        };
+        if (MessageIsMainThread())
+            apply();
+        else
+            MessageQueue(new MessageMultiCallAsync(apply));
     }
 
     int32_t MultiHover() const {
@@ -3823,6 +3911,7 @@ class GLUTEmu {
     std::atomic<int32_t> mwHover = -1;      // window under the mouse: -1 none, 0 main, >0 extra id
     std::atomic<int32_t> mwEventWindow = 0; // window that produced the mouse event being delivered (main thread)
     bool mwReportedFocus = false;
+    bool mwFocusLossPending = false; // main thread: see MultiReportFocus()
     int32_t mwMainLayer = 128;             // layer of the main window
     int32_t mwMainOpacity = 255;           // opacity last set for the main window (read back from here: X11 only reports it with a compositor)
     std::atomic_bool mwRestacking = false; // set while the program restacks its windows (ignore focus side effects)
@@ -4397,6 +4486,18 @@ int32_t GLUTEmu_MultiGetStyle(int32_t id) {
 
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity) {
     GLUTEmu::Instance().MultiRunOnMain([id, opacity]() { GLUTEmu::Instance().MultiSetOpacity(id, opacity); });
+}
+
+bool GLUTEmu_MultiTakeResize(int32_t id) {
+    return GLUTEmu::Instance().MultiTakeResize(id);
+}
+
+std::pair<int, int> GLUTEmu_MultiGetWindowSize(int32_t id) {
+    return GLUTEmu::Instance().MultiGetWindowSize(id);
+}
+
+void GLUTEmu_MultiResizeImage(int32_t id, int32_t width, int32_t height) {
+    GLUTEmu::Instance().MultiResizeImage(id, width, height);
 }
 
 int32_t GLUTEmu_MultiGetOpacity(int32_t id) {

@@ -146,24 +146,33 @@ SUB reginternal
     id.n = "_Resize"
     id.subfunc = 1
     id.callname = "func__resize"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZE"
+    id.hr_syntax = "_RESIZE[(windowHandle&)]"
     regid
 
     clearid
     id.n = "_ResizeWidth"
     id.subfunc = 1
     id.callname = "func__resizewidth"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEWIDTH"
+    id.hr_syntax = "_RESIZEWIDTH[(windowHandle&)]"
     regid
 
     clearid
     id.n = "_ResizeHeight"
     id.subfunc = 1
     id.callname = "func__resizeheight"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEHEIGHT"
+    id.hr_syntax = "_RESIZEHEIGHT[(windowHandle&)]"
     regid
 
     clearid
@@ -4025,6 +4034,23 @@ SUB reginternal
     id.callname = "func__mousescreen"
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_MOUSESCREEN"
+    regid
+
+    clearid
+    id.n = "_MouseEventScreen"
+    id.subfunc = 1
+    id.callname = "func__mouseeventscreen"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSEEVENTSCREEN"
+    regid
+
+    clearid
+    id.n = "_ScreenResize"
+    id.subfunc = 2
+    id.callname = "sub__screenresize"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENRESIZE imageHandle&, width&, height&"
     regid
 
     clearid

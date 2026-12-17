@@ -2938,6 +2938,73 @@ int32 imgnew(int32 x, int32 y, int32 bpp) {
     return i;
 }
 
+// Resizes graphics image i in place (_SCREENRESIZE), keeping its handle, palette and drawing settings.
+// The top-left part that fits is kept; new pixels are 0. VIEW/WINDOW and VIEW PRINT are reset to the
+// whole image (as after _NEWIMAGE) and _MEM blocks made with _MEMIMAGE become invalid.
+// Returns 0 on success, else a QB error number.
+int32 image_resize_in_place(int32 i, int32 w, int32 h) {
+    if (i <= 0 || i >= nextimg || !img[i].valid)
+        return 258; // invalid handle
+    img_struct *im = &img[i];
+    if (im->text || (im->flags & IMG_SCREEN) || !(im->flags & IMG_FREEMEM) || w <= 0 || h <= 0 || w > 65535 || h > 65535)
+        return 5;
+    if (w == im->width && h == im->height)
+        return 0;
+    const size_t bpp = im->bytes_per_pixel;
+    uint8 *buf = (uint8 *)calloc((size_t)w * (size_t)h, bpp);
+    if (!buf)
+        return 7; // out of memory
+    const int32 cw = w < im->width ? w : im->width;
+    const int32 ch = h < im->height ? h : im->height;
+    for (int32 y = 0; y < ch; y++)
+        memcpy(buf + (size_t)y * w * bpp, im->offset + (size_t)y * im->width * bpp, (size_t)cw * bpp);
+    free(im->offset);
+    im->offset = buf;
+    im->width = w;
+    im->height = h;
+    if (im->lock_id) { // existing _MEMIMAGE blocks point at the old pixels
+        free_mem_lock((mem_lock *)im->lock_offset);
+        im->lock_id = 0;
+        im->lock_offset = NULL;
+    }
+    // VIEW / WINDOW / PMAP: the whole new image
+    im->clipping_or_scaling = 0;
+    im->view_x1 = 0;
+    im->view_y1 = 0;
+    im->view_x2 = w - 1;
+    im->view_y2 = h - 1;
+    im->view_offset_x = 0;
+    im->view_offset_y = 0;
+    im->scaling_x = 1;
+    im->scaling_y = 1;
+    im->scaling_offset_x = 0;
+    im->scaling_offset_y = 0;
+    im->window_x1 = 0;
+    im->window_y1 = 0;
+    im->window_x2 = im->view_x2;
+    im->window_y2 = im->view_y2;
+    if (im->x > w - 1)
+        im->x = w - 1;
+    if (im->y > h - 1)
+        im->y = h - 1;
+    // VIEW PRINT: the whole new image, cursor kept on it
+    const int32 fh = fontheight[im->font] > 0 ? fontheight[im->font] : 16;
+    const int32 fw = fontwidth[im->font] > 0 ? fontwidth[im->font] : 8;
+    int32 rows = h / fh - 1; // same convention as _NEWIMAGE and _FONT
+    if (rows < 1)
+        rows = 1;
+    im->top_row = 1;
+    im->bottom_row = rows;
+    if (im->cursor_y > rows)
+        im->cursor_y = rows;
+    int32 cols = w / fw;
+    if (cols < 1)
+        cols = 1;
+    if (im->cursor_x > cols)
+        im->cursor_x = 1;
+    return 0;
+}
+
 void sub__font(int32 f, int32 i, int32 passed); // forward def
 
 void flush_old_hardware_commands() {

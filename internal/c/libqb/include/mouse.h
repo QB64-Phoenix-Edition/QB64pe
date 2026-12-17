@@ -31,5 +31,6 @@ void sub__mousemove(double x, double y);
 double func__mousex();
 double func__mousey();
 int32_t func__mouseinput();
+int32_t func__mouseeventscreen();
 int32_t func__mousebutton(int32_t i);
 double func__mousewheel(int32_t axis = 0, int32_t passed = 0);

@@ -354,3 +354,6 @@ void GLUTEmu_MultiSetStyle(int32_t id, int32_t flags);
 int32_t GLUTEmu_MultiGetStyle(int32_t id);
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity);
 int32_t GLUTEmu_MultiGetOpacity(int32_t id);
+bool GLUTEmu_MultiTakeResize(int32_t id);
+std::pair<int, int> GLUTEmu_MultiGetWindowSize(int32_t id);
+void GLUTEmu_MultiResizeImage(int32_t id, int32_t width, int32_t height);

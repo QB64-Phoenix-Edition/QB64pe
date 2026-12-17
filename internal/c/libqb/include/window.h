@@ -32,9 +32,10 @@ int32_t func__fullscreen();
 int32_t func__fullscreensmooth();
 
 void sub__resize(int32_t on_off, int32_t stretch_smooth);
-int32_t func__resize();
-int32_t func__resizewidth();
-int32_t func__resizeheight();
+int32_t func__resize(int32_t handle = 0, int32_t passed = 0);
+int32_t func__resizewidth(int32_t handle = 0, int32_t passed = 0);
+int32_t func__resizeheight(int32_t handle = 0, int32_t passed = 0);
+void sub__screenresize(int32_t handle, int32_t width, int32_t height);
 int32_t func__scaledwidth();
 int32_t func__scaledheight();
 

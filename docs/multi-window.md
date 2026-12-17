@@ -30,7 +30,10 @@ SYSTEM
 | `_SCREENSTYLE h&, style&` / `s& = _SCREENSTYLE(h&)` | Sets / reads the style flags of an open window (the main window too). Setting replaces all flags; `0` = normal window. |
 | `_SCREENOPACITY h&, opacity%` / `o% = _SCREENOPACITY(h&)` | Sets / reads whole-window opacity, 0 (invisible) - 255 (solid). Values outside are clamped. |
 | `t& = _SCREENTOP` | Handle of the window on top. The main window's handle is `_DISPLAY`. |
-| `m& = _MOUSESCREEN` | Handle of the window the mouse is over, 0 when it is outside all of them. |
+| `m& = _MOUSESCREEN` | Handle of the window the mouse is over **now** (`_DISPLAY` for the main window), 0 when it is outside all of them. |
+| `e& = _MOUSEEVENTSCREEN` | Handle of the window that produced the mouse event read by the latest `_MOUSEINPUT` (`_DISPLAY` for the main window). Use it inside a `WHILE _MOUSEINPUT` loop: it always matches the `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` being read. Before any event, and in console programs, it is `_DISPLAY`. |
+| `_SCREENRESIZE image&, width&, height&` | Changes the size of a graphics image **in place**: same handle, palette, colours and font. The top-left part that fits is kept, new pixels are 0. `VIEW`, `WINDOW` and `VIEW PRINT` are reset to the whole image, and `_MEM` blocks from `_MEMIMAGE` become invalid. If the image is shown in an extra window, the window is resized to match (see `_RESIZE(h&)` below). Error 5 for `_DISPLAY`/screen pages, text-mode images or a size below 1; error 258 for an invalid handle. Works on images without a window too. |
+| `_RESIZE(h&)`, `_RESIZEWIDTH(h&)`, `_RESIZEHEIGHT(h&)` | With a window handle: `_RESIZE(h&)` is -1 once after the user resized that window (needs `_SIZEABLE`) to a size other than its image's; `_RESIZEWIDTH(h&)` / `_RESIZEHEIGHT(h&)` return the window's current client size. Without a handle, or with `_DISPLAY`, they keep their old meaning (the main window). A handle that is not an open window = error 5. |
 | `e% = _SCREENEXISTS(h&)` | -1 while that window is open, else 0. `_SCREENEXISTS` without a handle keeps its old meaning (the main window has been created). |
 | `_UP`, `_DOWN`, `_TOP`, `_BOTTOM` | The position values 1, 2, 3, 4 used by `_NEWSCREEN` and `_SCREENORDER`. |
 
@@ -41,7 +44,7 @@ SYSTEM
 | `_BORDERLESS` | 1 | No title bar or frame. |
 | `_ALWAYSONTOP` | 2 | Stays above other programs' windows (the desktop may override). |
 | `_MOUSEPASS` | 4 | Mouse clicks go through the window to whatever is behind it. Such a window can not be closed with its close box; use `_CLOSESCREEN`. |
-| `_SIZEABLE` | 8 | The user can resize the window. The picture is stretched to the window; `_MOUSEX`/`_MOUSEY` stay in image pixels. |
+| `_SIZEABLE` | 8 | The user can resize the window. The picture is stretched to the window; `_MOUSEX`/`_MOUSEY` stay in image pixels. To draw at the new size instead, answer `_RESIZE(h&)` with `_SCREENRESIZE h&, _RESIZEWIDTH(h&), _RESIZEHEIGHT(h&)` (example below). |
 | `_TRANSPARENT` | 16 | Per-pixel transparency: 32-bit images use their alpha channel (`_RGBA32(0,0,0,0)` shows the desktop), 256-colour images make their `_CLEARCOLOR` see-through. Only when the window is created (`_SCREENSTYLE` reports it but can not add or remove it, so the main window can not be transparent). Needs a compositing desktop (Windows 10/11, most Linux desktops); where it is not available the window opens normally and `_SCREENSTYLE(h&)` does not include `_TRANSPARENT`. |
 
 ```basic
@@ -56,6 +59,22 @@ order(0) = tools&: order(1) = _DISPLAY: order(2) = log&
 _SCREENORDER order()
 ```
 
+```basic
+' a resizable window that redraws at its new size instead of stretching
+pic& = _NEWIMAGE(320, 240, 32)
+win& = _NEWSCREEN(pic&, , _SIZEABLE)
+DO
+    IF _RESIZE(win&) THEN _SCREENRESIZE win&, _RESIZEWIDTH(win&), _RESIZEHEIGHT(win&)
+    _DEST win&: CLS: PRINT "Size:"; _WIDTH(win&); "x"; _HEIGHT(win&)
+    _DEST _DISPLAY
+    _LIMIT 30
+LOOP UNTIL _EXIT
+```
+
+While the user is still dragging, `_SCREENRESIZE` leaves the window alone if it has been resized again since the
+program last checked `_RESIZE(h&)`; the next `_RESIZE(h&)` reports the newer size. A window resized to exactly its
+image's size (for example by `_SCREENRESIZE` itself) does not count as a `_RESIZE` event.
+
 ## How the existing commands behave
 
 * **Screen 0:** `_DEST 0` and `_SOURCE 0` mean the window that is **on top** at the moment the statement runs.
@@ -63,8 +82,14 @@ _SCREENORDER order()
 * **Clicking a window** raises it and makes it the top window (even on desktops without a window manager).
 * **Keyboard:** `INKEY$`, `_KEYHIT`, `INPUT`, ... read from whichever program window has focus (the top one).
   `_WINDOWHASFOCUS` is true while any of the program's windows has focus.
-* **Mouse:** `_MOUSEX` / `_MOUSEY` are in the pixel coordinates of the window the event came from.
-  `_MOUSESCREEN` tells you which window that is.
+* **Mouse:** all windows feed one event queue, so one `WHILE _MOUSEINPUT: WEND` loop reads them all.
+  `_MOUSEX` / `_MOUSEY` are in the pixel coordinates of the window the event came from (image pixels for an
+  extra window, even when it is stretched); `_MOUSEEVENTSCREEN` tells you which window that is.
+  `_MOUSESCREEN` is the window under the pointer *now*, which can differ from the event being read while the
+  queue still holds older events from another window.
+  `_MOUSEBUTTON` and `_MOUSEWHEEL` work in every window. `_MOUSEMOVEMENTX` / `_MOUSEMOVEMENTY` start again at 0
+  when the pointer moves into another window (each window has its own coordinates), so there is no jump.
+  Clicking an extra window raises it within its layer; `_MOUSEPASS` windows get no mouse events at all.
 * **`_TITLE`, `_TITLE$`, `_SCREENMOVE` (incl. `_MIDDLE`), `_SCREENX`, `_SCREENY`, `_SCREENHIDE`, `_SCREENSHOW`, `_SCREENHIDE` (function)**
   act on `_DEST`'s window when `_DEST` is shown in an extra window, on the main window when `_DEST` is the
   display page, and otherwise on the top window.
@@ -78,10 +103,14 @@ Programs that never call `_NEWSCREEN` behave exactly as before.
 
 ## Limits in this version
 
-* `SCREEN`, `_FULLSCREEN`, `_RESIZE`, `_ICON`, `_SCREENICON`, `_MOUSEMOVE`, `_MOUSEHIDE`/`_MOUSESHOW` still act on the main window only.
+* `SCREEN`, `_FULLSCREEN`, the `_RESIZE` statement (`_RESIZE ON`/`OFF`), `_ICON`, `_SCREENICON`, `_MOUSEMOVE`, `_MOUSEHIDE`/`_MOUSESHOW`
+  still act on the main window only. (Extra windows use the `_SIZEABLE` style and `_RESIZE(h&)` instead.)
 * Extra windows show 32-bit and 256-colour images (the 256-colour palette is applied). Text-mode (`SCREEN 0` style)
   images can not be shown in an extra window yet, and hardware images / `_GL` drawing appear only in the main window.
-* Extra windows are not resizable and are the size of their image (scaled by the desktop if it uses HiDPI scaling).
+* Extra windows open at the size of their image (scaled by the desktop if it uses HiDPI scaling). With `_SIZEABLE`
+  the user can resize them; the picture is stretched until the program answers with `_SCREENRESIZE`.
+* `_RESIZEWIDTH(h&)` / `_RESIZEHEIGHT(h&)` are in the desktop's window units. On macOS Retina screens these are
+  points, not pixels, so the image matches the window's size in points.
 * Opacity and `_TRANSPARENT` only show on a compositing desktop; elsewhere the values are stored and read back but the window looks solid.
 * macOS: keeping a lower layer under a higher one after a click is limited (macOS has no "raise without focus" here).
 * Window stacking (`_SCREENORDER`) uses the native "raise" call on Linux/X11 and Windows. On macOS it falls back to
@@ -109,10 +138,14 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 ## Also fixed
 
 * `_TITLE$` returns the title of `_DEST`'s window when that is an extra window.
+* Clicking from one program window into another no longer releases a held mouse button: moving the focus between
+  two program windows briefly leaves none of them focused, which looked like the program losing the focus (that
+  releases held buttons). A focus loss now counts only if no program window has the focus after the event batch.
+  Before this, a drag that started with the click that raised a window stopped after the first event.
 
 ## Tests (docs/multi-window/tests)
 
-`mw1.bas` / `mw2.bas` / `mw3.bas` are driven by `harness.py` / `harness2.py` / `harness3.py`, which run the program on a virtual X display (Xvfb),
+`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py`, which run the program on a virtual X display (Xvfb),
 take screenshots, and send real mouse clicks, key presses and close-box messages:
 
 | Checked | Result on Linux (Xvfb) |
@@ -135,8 +168,15 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | `_SCREENSTYLE` / `_SCREENOPACITY` set and read back (extra and main window) | pass |
 | `_NEWSCREEN` with style + opacity, skipped arguments, bad style = error 5 | pass |
 | `_SIZEABLE`: window resized to 2x stretches the picture, mouse in image pixels | pass |
+| `_SCREENRESIZE`: new size, old pixels kept, new area 0, window follows, `_MEMIMAGE` invalidated (`mw5.bas` / `harness5.py`) | pass |
+| `_SCREENRESIZE` errors (`_DISPLAY`, text image, size 0) and use on an image without a window | pass |
+| user resize: `_RESIZE(h&)` once, `_RESIZEWIDTH/HEIGHT(h&)`, no event for the program's own resize | pass |
+| `_RESIZE(_DISPLAY)` = `_RESIZE`; non-window handle = error 5 | pass |
+| `_MOUSEEVENTSCREEN` for main-window and extra-window events | pass |
+| `_MOUSEMOVEMENTX/Y`: no jump when the pointer crosses into another window | pass (fails without the fix) |
+| drag in a window right after clicking it from another program window keeps the button held | pass (fails without the fix) |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
-| console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 | pass |
+| console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 (`_SCREENRESIZE` still resizes the image) | pass |
 | CUBES3: three windows, snap, same frame in all three (`harness4.py`) | pass |
 
 Not tested yet: a real desktop with a window manager, Windows, macOS.
@@ -148,8 +188,9 @@ Not tested yet: a real desktop with a window manager, Windows, macOS.
 * `internal/c/libqb/src/window-gui.cpp`, `window-console.cpp`, `libqb/include/window.h` - the keywords, the per-window
   versions of `_TITLE`/`_SCREENMOVE`/..., frame conversion for extra windows, console-only stubs.
 * `internal/c/libqb.cpp` - `display()` also refreshes the extra windows; `_DEST 0` / `_SOURCE 0` map to the top window;
-  `_FREEIMAGE` closes the image's window.
-* `internal/c/libqb/src/mouse.cpp` - mouse events remember which window they came from.
+  `_FREEIMAGE` closes the image's window; `image_resize_in_place()` for `_SCREENRESIZE`.
+* `internal/c/libqb/src/mouse.cpp` - mouse events remember which window they came from (`_MOUSEEVENTSCREEN`), and
+  movement restarts when that window changes.
 * `source/subs_functions/subs_functions.bas`, `syntax_highlighter_list.bas` - keyword registration and IDE colouring.
 * `source/qb64pe.bas` - `_SCREENORDER` with a single array argument selects the array form, and the array must be LONG.
 * `internal/source/` - regenerated from the new compiler source.
