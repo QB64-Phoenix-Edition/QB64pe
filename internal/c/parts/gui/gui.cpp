@@ -12,11 +12,11 @@
 
 #include "libqb-common.h"
 
+#include "ascii.h"
 #include "graphics.h"
 #include "gui.h"
 #include "qbs.h"
 #include "tinyfiledialogs.h"
-#include <algorithm>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
@@ -95,8 +95,8 @@ void sub__guiNotifyPopup(qbs *qbsTitle, qbs *qbsMessage, qbs *qbsIconType, int32
         aMessage.assign((const char *)qbsMessage->chr, qbsMessage->len);
 
     if (passed & 4) {
-        aIconType.assign((const char *)qbsIconType->chr, qbsIconType->len);
-        std::transform(aIconType.begin(), aIconType.end(), aIconType.begin(), [](unsigned char c) { return std::tolower(c); });
+        aIconType.assign(LibQB::QBS::ToStringView(qbsIconType));
+        LibQB::ASCII::StringToLower(aIconType);
     } else {
         aIconType.assign("info");
     }
@@ -121,8 +121,8 @@ void sub__guiMessageBox(qbs *qbsTitle, qbs *qbsMessage, qbs *qbsIconType, int32_
         aMessage.assign((const char *)qbsMessage->chr, qbsMessage->len);
 
     if (passed & 4) {
-        aIconType.assign((const char *)qbsIconType->chr, qbsIconType->len);
-        std::transform(aIconType.begin(), aIconType.end(), aIconType.begin(), [](unsigned char c) { return std::tolower(c); });
+        aIconType.assign(LibQB::QBS::ToStringView(qbsIconType));
+        LibQB::ASCII::StringToLower(aIconType);
     } else {
         aIconType.assign("info");
     }
@@ -152,15 +152,15 @@ int32_t func__guiMessageBox(qbs *qbsTitle, qbs *qbsMessage, qbs *qbsDialogType, 
         aMessage.assign((const char *)qbsMessage->chr, qbsMessage->len);
 
     if (passed & 4) {
-        aDialogType.assign((const char *)qbsDialogType->chr, qbsDialogType->len);
-        std::transform(aDialogType.begin(), aDialogType.end(), aDialogType.begin(), [](unsigned char c) { return std::tolower(c); });
+        aDialogType.assign(LibQB::QBS::ToStringView(qbsDialogType));
+        LibQB::ASCII::StringToLower(aDialogType);
     } else {
         aDialogType.assign("ok");
     }
 
     if (passed & 8) {
-        aIconType.assign((const char *)qbsIconType->chr, qbsIconType->len);
-        std::transform(aIconType.begin(), aIconType.end(), aIconType.begin(), [](unsigned char c) { return std::tolower(c); });
+        aIconType.assign(LibQB::QBS::ToStringView(qbsIconType));
+        LibQB::ASCII::StringToLower(aIconType);
     } else {
         aIconType.assign("info");
     }

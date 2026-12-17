@@ -1,10 +1,6 @@
 //--------------------------------------------------------------------------------------------------------
 // QB64-PE GLUT-like emulation layer
 // This abstracts the underlying windowing library and provides a GLUT-like API for QB64-PE
-//
-// TODO:
-// Desktop image capture support
-// Mouse capture/release support
 //--------------------------------------------------------------------------------------------------------
 
 #include "libqb-common.h"
@@ -575,16 +571,20 @@ class GLUTEmu {
 #if defined(QB64_WINDOWS)
                     // Keep the PR #785 drawable separate from GLFW's top-level HWND and HGLRC.
                     // In a native move/size loop the child or subclass can repaint a cached frame.
-                    if (!winSurface.Create(window, [](GLFWwindow *win) {
-                            auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
-                            instance->WindowRefresh(true);
-                        }, [](GLFWwindow *win, bool beginning) {
-                            auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
-                            instance->HandleWinDpiChange(beginning);
-                        }, [](GLFWwindow *win, MINMAXINFO &limits) {
-                            auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
-                            instance->AdjustWinTrackingLimits(limits);
-                        })) {
+                    if (!winSurface.Create(
+                            window,
+                            [](GLFWwindow *win) {
+                                auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                                instance->WindowRefresh(true);
+                            },
+                            [](GLFWwindow *win, bool beginning) {
+                                auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                                instance->HandleWinDpiChange(beginning);
+                            },
+                            [](GLFWwindow *win, MINMAXINFO &limits) {
+                                auto *instance = static_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                                instance->AdjustWinTrackingLimits(limits);
+                            })) {
                         glfwDestroyWindow(window);
                         window = nullptr;
                         return false;
@@ -1208,9 +1208,8 @@ class GLUTEmu {
 #endif
             };
 #if defined(QB64_WINDOWS)
-            if (usesDpiScaledClient && winSurface.Active() && !winProgramResizeActive && !winDpiChangeDepth &&
-                !glfwGetWindowMonitor(window) && glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != GLFW_TRUE &&
-                glfwGetWindowAttrib(window, GLFW_ICONIFIED) != GLFW_TRUE) {
+            if (usesDpiScaledClient && winSurface.Active() && !winProgramResizeActive && !winDpiChangeDepth && !glfwGetWindowMonitor(window) &&
+                glfwGetWindowAttrib(window, GLFW_MAXIMIZED) != GLFW_TRUE && glfwGetWindowAttrib(window, GLFW_ICONIFIED) != GLFW_TRUE) {
                 // A programmatic resize can cross a monitor boundary before
                 // Win32 sends WM_DPICHANGED. An intermediate WM_SIZE already
                 // sees the destination monitor's scale through GLFW, even
@@ -1238,8 +1237,8 @@ class GLUTEmu {
                     // oscillates; always publish the actual final geometry.
                     if (attempt == 2)
                         break;
-                    libqb_log_trace("Windows program resize DPI correction: logical %dx%d, scale %gx%g -> %gx%g", width, height,
-                                    targetScaleX, targetScaleY, finalScaleX, finalScaleY);
+                    libqb_log_trace("Windows program resize DPI correction: logical %dx%d, scale %gx%g -> %gx%g", width, height, targetScaleX, targetScaleY,
+                                    finalScaleX, finalScaleY);
                     targetScaleX = finalScaleX;
                     targetScaleY = finalScaleY;
                 }
@@ -1435,11 +1434,9 @@ class GLUTEmu {
     // during the WM's grab. Combine it with a real size notification and the
     // absence of a client press; a held button alone is not a resize gesture.
     bool X11CanTrackResize() const {
-        return window && glfwGetPlatform() == GLFW_PLATFORM_X11 && qb64_x11_manual_resize_enabled() &&
-               !glfwGetWindowMonitor(window) && glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE &&
-               glfwGetWindowAttrib(window, GLFW_RESIZABLE) == GLFW_TRUE &&
-               glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_FALSE &&
-               glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_FALSE;
+        return window && glfwGetPlatform() == GLFW_PLATFORM_X11 && qb64_x11_manual_resize_enabled() && !glfwGetWindowMonitor(window) &&
+               glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE && glfwGetWindowAttrib(window, GLFW_RESIZABLE) == GLFW_TRUE &&
+               glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_FALSE && glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_FALSE;
     }
 
     bool X11ExternalButtonHeld() const {
@@ -1456,8 +1453,7 @@ class GLUTEmu {
         int rootX = 0, rootY = 0, localX = 0, localY = 0;
         unsigned int mask = 0;
         // Fail open if X11 cannot report the pointer (e.g. another X screen).
-        return XQueryPointer(dpy, xid, &root, &child, &rootX, &rootY, &localX, &localY, &mask) != 0 &&
-               (mask & Button1Mask) != 0;
+        return XQueryPointer(dpy, xid, &root, &child, &rootX, &rootY, &localX, &localY, &mask) != 0 && (mask & Button1Mask) != 0;
     }
 
     void ResetX11InteractiveResize() {
@@ -3327,8 +3323,8 @@ class GLUTEmu {
             int actualWidth = 0, actualHeight = 0;
             glfwGetWindowSize(window, &actualWidth, &actualHeight);
             if (actualWidth > 0 && actualHeight > 0 && (actualWidth != targetWidth || actualHeight != targetHeight)) {
-                libqb_log_trace("Windows DPI client correction: %dx%d -> %dx%d (logical %dx%d)", actualWidth, actualHeight,
-                                targetWidth, targetHeight, windowWidth, windowHeight);
+                libqb_log_trace("Windows DPI client correction: %dx%d -> %dx%d (logical %dx%d)", actualWidth, actualHeight, targetWidth, targetHeight,
+                                windowWidth, windowHeight);
                 glfwSetWindowSize(window, targetWidth, targetHeight);
             }
         }
@@ -3401,8 +3397,8 @@ class GLUTEmu {
         // Update both caches before either callback can observe them. A DPI-only
         // change invalidates the framebuffer, but is not a logical BASIC resize.
         if (windowChanged || framebufferChanged || scaleChanged || modeChanged)
-            libqb_log_trace("Windows client %dx%d, logical %dx%d, framebuffer %dx%d, scale %gx%g",
-                            width, height, logicalWidth, logicalHeight, fbWidth, fbHeight, xScale, yScale);
+            libqb_log_trace("Windows client %dx%d, logical %dx%d, framebuffer %dx%d, scale %gx%g", width, height, logicalWidth, logicalHeight, fbWidth,
+                            fbHeight, xScale, yScale);
         if (windowChanged && windowResizedFunction)
             windowResizedFunction(logicalWidth, logicalHeight);
         if ((framebufferChanged || scaleChanged || modeChanged) && windowFramebufferResizedFunction)
@@ -3501,16 +3497,14 @@ class GLUTEmu {
                         if (auto *display = glfwGetX11Display()) {
                             int major = 0, minor = 0;
                             const RROutput output = glfwGetX11Monitor(primary);
-                            if (output != None && XRRQueryVersion(display, &major, &minor) &&
-                                (major > 1 || (major == 1 && minor >= 5))) {
+                            if (output != None && XRRQueryVersion(display, &major, &minor) && (major > 1 || (major == 1 && minor >= 5))) {
                                 int count = 0;
                                 if (auto *monitors = XRRGetMonitors(display, DefaultRootWindow(display), True, &count)) {
                                     for (int i = 0; i < count; ++i) {
                                         const auto &info = monitors[i];
                                         // Do not mistake a user-defined monitor grouping
                                         // spanning several outputs for one physical output.
-                                        if (info.noutput == 1 && info.outputs && info.outputs[0] == output &&
-                                            info.width > 0 && info.height > 0) {
+                                        if (info.noutput == 1 && info.outputs && info.outputs[0] == output && info.width > 0 && info.height > 0) {
                                             desktopWidth = info.width;
                                             desktopHeight = info.height;
                                             break;
@@ -3879,22 +3873,22 @@ class GLUTEmu {
         0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0};
 
     // GLFW_TODO: we will need to move all of these to an std::vector or similar if we want to support multiple windows in the future
-    GLFWmonitor *monitor = nullptr;                                            // current monitor
-    GLFWwindow *window = nullptr;                                              // current window
+    GLFWmonitor *monitor = nullptr; // current monitor
+    GLFWwindow *window = nullptr;   // current window
 #if defined(QB64_WINDOWS)
-    WinWglSurface winSurface; // libqb owns the drawable, GLFW owns the context
-    int nativeWindowWidth = 0, nativeWindowHeight = 0; // last Win32 client pixels
-    bool metricsFullscreen = false;                   // units used by cached Win32 geometry
-    unsigned int winDpiChangeDepth = 0;               // owner-thread WM_DPICHANGED transaction
-    bool winProgramResizeActive = false;              // owner-thread logical resize transaction
-    bool winProgramResizeDpiChanged = false;          // native DPI transition during the current attempt
+    WinWglSurface winSurface;                                // libqb owns the drawable, GLFW owns the context
+    int nativeWindowWidth = 0, nativeWindowHeight = 0;       // last Win32 client pixels
+    bool metricsFullscreen = false;                          // units used by cached Win32 geometry
+    unsigned int winDpiChangeDepth = 0;                      // owner-thread WM_DPICHANGED transaction
+    bool winProgramResizeActive = false;                     // owner-thread logical resize transaction
+    bool winProgramResizeDpiChanged = false;                 // native DPI transition during the current attempt
     int winTrackClientWidth = 0, winTrackClientHeight = 0;   // last normal logical client
     int winPendingTrackWidth = 0, winPendingTrackHeight = 0; // scoped native resize/restore request
 #endif
-    bool usesDpiScaledClient = false;      // set once at window creation
-    bool isWindowRefreshing = false;      // owner-thread guard against nested paint
-    bool isWindowRefreshPending = false;  // retain native damage during an active render
-    bool isWindowDamageRefresh = false;   // marks expose versus ordinary idle refresh
+    bool usesDpiScaledClient = false;    // set once at window creation
+    bool isWindowRefreshing = false;     // owner-thread guard against nested paint
+    bool isWindowRefreshPending = false; // retain native damage during an active render
+    bool isWindowDamageRefresh = false;  // marks expose versus ordinary idle refresh
 #if defined(QB64_LINUX)
     bool x11ResizeRefreshPending = false; // batched size/expose needs one swap
     bool x11DamageRefreshPending = false; // damage forces replay of last frame

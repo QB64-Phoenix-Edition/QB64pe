@@ -1,7 +1,9 @@
 #ifndef INCLUDE_LIBQB_QBS_H
 #define INCLUDE_LIBQB_QBS_H
 
+#include <cstddef>
 #include <stdint.h>
+#include <string_view>
 
 // QB64 string descriptor structure
 struct qbs_field {
@@ -123,5 +125,19 @@ int32_t func__str_compare(qbs *s1, qbs *s2);
 static inline void set_qbs_size(intptr_t *target_qbs, int32_t newlength) {
     qbs_set((qbs *)(*target_qbs), func_space(newlength));
 }
+
+namespace LibQB::QBS {
+    /// @brief Converts a qbs string to a non-owning std::string_view.
+    /// @param s A pointer to the qbs string to be converted.
+    /// @return A std::string_view representing the contents of the qbs string. If the input qbs string is null, has null data, or has a non-positive length,
+    /// an empty std::string_view is returned.
+    /// @note The returned view is invalidated if the underlying qbs string is modified or freed.
+    inline std::string_view ToStringView(const qbs *s) noexcept {
+        if (!s || !s->chr || s->len <= 0)
+            return {};
+
+        return {reinterpret_cast<const char *>(s->chr), static_cast<std::size_t>(s->len)};
+    }
+} // namespace LibQB::QBS
 
 #endif
