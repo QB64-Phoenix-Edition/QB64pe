@@ -153,7 +153,7 @@ class AudioEngine {
             std::shared_ptr<const std::vector<uint8_t>> memoryBuffer; // for memory buffers
             ma_int64 offset;                                          // for memory buffers
             FILE *realFile;                                           // for real files
-            size_t realFileSize;                                      // for real files
+            ma_uint64 realFileSize;                                   // for real files
 
             FileState() : offset(0), realFile(nullptr), realFileSize(0) {}
         };
@@ -225,14 +225,14 @@ class AudioEngine {
                 state.realFile = nullptr;
                 state.realFileSize = 0;
             } else {
-                auto file = std::fopen(pFilePath, "rb");
+                auto file = AudioFile_Open64(pFilePath, "rb");
                 if (!file) {
                     audio_log_warn("File / memory buffer not found: %s", pFilePath);
 
                     return MA_DOES_NOT_EXIST;
                 }
 
-                if (std::fseek(file, 0, SEEK_END)) {
+                if (AudioFile_Seek64(file, 0, SEEK_END)) {
                     audio_log_warn("Failed to seek to the end of file %s", pFilePath);
 
                     std::fclose(file);
@@ -240,7 +240,7 @@ class AudioEngine {
                     return MA_BAD_SEEK;
                 }
 
-                auto fileSize = std::ftell(file);
+                auto fileSize = AudioFile_Tell64(file);
                 if (fileSize < 0) {
                     audio_log_warn("Failed to get the size of file %s", pFilePath);
 
@@ -249,14 +249,18 @@ class AudioEngine {
                     return MA_IO_ERROR;
                 }
 
-                std::rewind(file);
+                if (AudioFile_Seek64(file, 0, SEEK_SET)) {
+                    audio_log_warn("Failed to seek to the beginning of file %s", pFilePath);
+                    std::fclose(file);
+                    return MA_BAD_SEEK;
+                }
 
                 vfs->nextFd++;
                 auto &state = vfs->fileMap[vfs->nextFd];
                 state.memoryBuffer.reset();
                 state.offset = 0;
                 state.realFile = file;
-                state.realFileSize = fileSize;
+                state.realFileSize = static_cast<ma_uint64>(fileSize);
             }
 
             *pFile = reinterpret_cast<ma_vfs_file>(vfs->nextFd);
@@ -374,7 +378,7 @@ class AudioEngine {
                     return MA_BAD_SEEK;
                 }
 
-                if (std::fseek(state.realFile, offset, whence) == 0) {
+                if (AudioFile_Seek64(state.realFile, offset, whence) == 0) {
                     return MA_SUCCESS;
                 }
 
@@ -425,7 +429,11 @@ class AudioEngine {
             auto &state = it->second;
 
             if (state.realFile) {
-                *pCursor = std::ftell(state.realFile);
+                auto cursor = AudioFile_Tell64(state.realFile);
+                if (cursor < 0) {
+                    return MA_IO_ERROR;
+                }
+                *pCursor = cursor;
             } else if (state.memoryBuffer) {
                 *pCursor = state.offset;
             } else {
@@ -3360,9 +3368,21 @@ class AudioEngine {
     /// @return Returns the length of a sound in seconds.
     double GetSoundDuration(int32_t handle) {
         if (isInitialized && IsHandleValid(handle) && soundHandles[handle]->type == AudioEngine::SoundHandle::Type::STATIC) {
-            float lengthSeconds = 0;
-            maResult = ma_sound_get_length_in_seconds(&soundHandles[handle]->maSound, &lengthSeconds);
-            return lengthSeconds;
+            // Keep the 64-bit frame count and convert directly to BASIC DOUBLE seconds.
+            auto sound = &soundHandles[handle]->maSound;
+            ma_uint64 frames = 0;
+            maResult = ma_sound_get_length_in_pcm_frames(sound, &frames);
+            if (maResult != MA_SUCCESS) {
+                return 0.0;
+            }
+
+            ma_uint32 sampleRate = 0;
+            maResult = ma_sound_get_data_format(sound, NULL, NULL, &sampleRate, NULL, 0);
+            if (maResult != MA_SUCCESS || sampleRate == 0) {
+                return 0.0;
+            }
+
+            return static_cast<double>(frames) / sampleRate;
         }
 
         return 0.0;
@@ -3373,9 +3393,21 @@ class AudioEngine {
     /// @return Returns the current playing position in seconds for a loaded sound.
     double GetSoundPosition(int32_t handle) {
         if (isInitialized && IsHandleValid(handle) && soundHandles[handle]->type == AudioEngine::SoundHandle::Type::STATIC) {
-            float playCursorSeconds = 0;
-            maResult = ma_sound_get_cursor_in_seconds(&soundHandles[handle]->maSound, &playCursorSeconds);
-            return playCursorSeconds;
+            // Keep the 64-bit frame count and convert directly to BASIC DOUBLE seconds.
+            auto sound = &soundHandles[handle]->maSound;
+            ma_uint64 frames = 0;
+            maResult = ma_sound_get_cursor_in_pcm_frames(sound, &frames);
+            if (maResult != MA_SUCCESS) {
+                return 0.0;
+            }
+
+            ma_uint32 sampleRate = 0;
+            maResult = ma_sound_get_data_format(sound, NULL, NULL, &sampleRate, NULL, 0);
+            if (maResult != MA_SUCCESS || sampleRate == 0) {
+                return 0.0;
+            }
+
+            return static_cast<double>(frames) / sampleRate;
         }
 
         return 0.0;
