@@ -51,6 +51,11 @@ bool qb64_x11_center_frame_ready(int width, int height);
 bool qb64_win_center_frame_ready(int width, int height);
 #endif
 
+#if defined(QB64_MACOSX)
+// Owner-thread query implemented in window-gui.cpp.
+bool qb64_mac_center_frame_ready(int width, int height);
+#endif
+
 class GLUTEmu {
   public:
     class Message {
@@ -1241,6 +1246,9 @@ class GLUTEmu {
         // A later explicit move supersedes an uncommitted center request.
         winCenterPending = false;
 #endif
+#if defined(QB64_MACOSX)
+        macCenterPending = false;
+#endif
 #if defined(QB64_LINUX)
         // A later explicit move must win over an earlier deferred _MIDDLE.
         x11CenterPending = false;
@@ -1269,6 +1277,18 @@ class GLUTEmu {
             winCenterFrameHeight = frameHeight;
             winCenterDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
             libqb_log_trace("Windows center queued (frame %dx%d)", frameWidth, frameHeight);
+            return;
+        }
+#endif
+#if defined(QB64_MACOSX)
+        if (window) {
+            // Same race as Win32/X11: SCREEN publishes the BASIC frame before
+            // the owner thread resizes the NSWindow. Center after that resize.
+            macCenterPending = true;
+            macCenterFrameWidth = frameWidth;
+            macCenterFrameHeight = frameHeight;
+            macCenterDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            libqb_log_trace("macOS center queued (frame %dx%d)", frameWidth, frameHeight);
             return;
         }
 #endif
@@ -1473,6 +1493,43 @@ class GLUTEmu {
                         static_cast<long>(info.rcWork.left), static_cast<long>(info.rcWork.top), static_cast<long long>(workWidth),
                         static_cast<long long>(workHeight), static_cast<long long>(width), static_cast<long long>(height), x, y,
                         static_cast<int>(expired), static_cast<int>(moved));
+    }
+#endif
+
+#if defined(QB64_MACOSX)
+    void FlushMacCenter() {
+        if (!macCenterPending)
+            return;
+        if (!window || glfwGetWindowMonitor(window) || glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE ||
+            glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
+            macCenterPending = false;
+            return;
+        }
+        const bool expired = std::chrono::steady_clock::now() >= macCenterDeadline;
+        if (!expired && !qb64_mac_center_frame_ready(macCenterFrameWidth, macCenterFrameHeight))
+            return;
+        macCenterPending = false;
+
+        // Cocoa: GLFW screen coordinates are points on every display, so no DPI
+        // conversion. The work area (NSScreen.visibleFrame) excludes the menu
+        // bar and Dock, so its ORIGIN matters too, not only its size. Window
+        // position/size are the content rect; add the title bar (frame top).
+        monitor = WindowGetCurrentMonitorInfo();
+        if (!monitor)
+            return;
+        int ax = 0, ay = 0, aw = 0, ah = 0;
+        glfwGetMonitorWorkarea(monitor, &ax, &ay, &aw, &ah);
+        int left = 0, top = 0, right = 0, bottom = 0;
+        glfwGetWindowFrameSize(window, &left, &top, &right, &bottom);
+        int ww = 0, wh = 0;
+        glfwGetWindowSize(window, &ww, &wh);
+        if (aw <= 0 || ah <= 0 || ww <= 0 || wh <= 0)
+            return;
+        const int x = ax + (aw - (ww + left + right)) / 2 + left;
+        const int y = ay + (ah - (wh + top + bottom)) / 2 + top;
+        glfwSetWindowPos(window, x, y);
+        libqb_log_trace("macOS center applied: workarea %d,%d %dx%d, client %dx%d, frame LTRB %d,%d,%d,%d, target %d,%d, timeout=%d", ax, ay, aw,
+                        ah, ww, wh, left, top, right, bottom, x, y, static_cast<int>(expired));
     }
 #endif
 
@@ -2324,6 +2381,9 @@ class GLUTEmu {
                         // submit and complete its synchronous Win32 resize.
                         FlushWinCenter();
 #endif
+#if defined(QB64_MACOSX)
+                        FlushMacCenter();
+#endif
 #if defined(QB64_LINUX)
                         // Finish only after the current event batch and frame
                         // update, so the latest BASIC frame wins on release.
@@ -2720,14 +2780,8 @@ class GLUTEmu {
                     mw = mode->width;
                     mh = mode->height;
 
-#if defined(QB64_MACOSX)
-                    float xScale, yScale;
-                    glfwGetMonitorContentScale(monitors[i], &xScale, &yScale);
-                    if (xScale > 0.0f && yScale > 0.0f) {
-                        mw = static_cast<int>(std::round(mw / xScale));
-                        mh = static_cast<int>(std::round(mh / yScale));
-                    }
-#endif
+                    // Cocoa video modes are already in points (CGDisplayModeGetWidth),
+                    // the same units as window positions: no content-scale division.
 
                     auto overlapW = std::max(0, std::min(wx + ww, mx + mw) - std::max(wx, mx));
                     auto overlapH = std::max(0, std::min(wy + wh, my + mh) - std::max(wy, my));
@@ -3174,6 +3228,11 @@ class GLUTEmu {
     bool winCenterPending = false;
     int winCenterFrameWidth = 0, winCenterFrameHeight = 0;
     std::chrono::steady_clock::time_point winCenterDeadline{};
+#endif
+#if defined(QB64_MACOSX)
+    bool macCenterPending = false;
+    int macCenterFrameWidth = 0, macCenterFrameHeight = 0;
+    std::chrono::steady_clock::time_point macCenterDeadline{};
 #endif
     bool usesDpiScaledClient = false;    // set once at window creation
     bool isWindowRefreshing = false;     // owner-thread guard against nested paint

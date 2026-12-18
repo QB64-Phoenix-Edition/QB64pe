@@ -15,7 +15,7 @@
 bool GLUTEmu_DeferInteractiveFrameResize();
 extern int32_t autodisplay;
 #endif
-#if defined(QB64_WINDOWS)
+#if defined(QB64_WINDOWS) || defined(QB64_MACOSX)
 extern int32_t autodisplay;
 #endif
 
@@ -174,6 +174,12 @@ void window_update_for_frame(int32_t frame_width, int32_t frame_height) {
         }
     }
 }
+
+#if defined(QB64_MACOSX)
+bool qb64_mac_center_frame_ready(int width, int height) {
+    return width <= 0 || height <= 0 || (display_required_x == width && display_required_y == height);
+}
+#endif
 
 #if defined(QB64_WINDOWS)
 // Like the X11 handshake, this checks the consumed BASIC frame, not the
@@ -354,7 +360,7 @@ void sub__screenmove(int32_t x, int32_t y, int32_t passed) {
     if (passed == 2) {
         GLUTEmu_WindowMove(x, y);
     } else {
-#if defined(QB64_LINUX) || defined(QB64_WINDOWS)
+#if defined(QB64_LINUX) || defined(QB64_WINDOWS) || defined(QB64_MACOSX)
         // SCREEN can return before the new image reaches the presentation thread.
         // Capture the visual page's pixel dimensions, using the same conversion
         // as display(). With manual display, preserve the displayed frame policy.
