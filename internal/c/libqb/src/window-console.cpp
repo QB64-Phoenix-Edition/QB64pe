@@ -23,6 +23,12 @@ bool qb64_x11_center_frame_ready(int, int) {
 }
 #endif
 
+#if defined(QB64_MACOSX)
+bool qb64_mac_center_frame_ready(int, int) {
+    return true;
+}
+#endif
+
 #if defined(QB64_WINDOWS)
 // The shared window backend also needs this symbol in console-only builds.
 bool qb64_win_center_frame_ready(int, int) {
