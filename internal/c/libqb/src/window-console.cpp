@@ -16,6 +16,24 @@ bool qb64_x11_manual_resize_enabled() {
 }
 
 void qb64_apply_deferred_frame_resize() {}
+
+// Console-only programs have no graphical frame to wait for.
+bool qb64_x11_center_frame_ready(int, int) {
+    return true;
+}
+#endif
+
+#if defined(QB64_MACOSX)
+bool qb64_mac_center_frame_ready(int, int) {
+    return true;
+}
+#endif
+
+#if defined(QB64_WINDOWS)
+// The shared window backend also needs this symbol in console-only builds.
+bool qb64_win_center_frame_ready(int, int) {
+    return true;
+}
 #endif
 
 extern void sub__consoletitle(qbs *);

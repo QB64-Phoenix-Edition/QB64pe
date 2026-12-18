@@ -13,6 +13,10 @@
 #if defined(QB64_LINUX)
 // Internal handshake with the X11 backend; no public BASIC/API change.
 bool GLUTEmu_DeferInteractiveFrameResize();
+extern int32_t autodisplay;
+#endif
+#if defined(QB64_WINDOWS) || defined(QB64_MACOSX)
+extern int32_t autodisplay;
 #endif
 
 // GLFW_TODO: Cleanup the naming conventions in this file
@@ -171,7 +175,28 @@ void window_update_for_frame(int32_t frame_width, int32_t frame_height) {
     }
 }
 
+#if defined(QB64_MACOSX)
+bool qb64_mac_center_frame_ready(int width, int height) {
+    return width <= 0 || height <= 0 || (display_required_x == width && display_required_y == height);
+}
+#endif
+
+#if defined(QB64_WINDOWS)
+// Like the X11 handshake, this checks the consumed BASIC frame, not the
+// native window size. Manual resizing and OS-imposed limits are legitimate.
+bool qb64_win_center_frame_ready(int width, int height) {
+    return width <= 0 || height <= 0 || (display_required_x == width && display_required_y == height);
+}
+#endif
+
 #if defined(QB64_LINUX)
+// Owner-thread query: the current BASIC frame has reached window_update_for_frame.
+// A zero hint means manual display/no frame expectation. Native size completion
+// is checked separately by the X11 backend.
+bool qb64_x11_center_frame_ready(int width, int height) {
+    return width <= 0 || height <= 0 || (display_required_x == width && display_required_y == height);
+}
+
 // Main-thread release handler. Recompute from the latest BASIC frame rather
 // than retaining an obsolete width/height from the first deferred request.
 // A frame that already fits the native window requires no correction.
@@ -335,7 +360,23 @@ void sub__screenmove(int32_t x, int32_t y, int32_t passed) {
     if (passed == 2) {
         GLUTEmu_WindowMove(x, y);
     } else {
+#if defined(QB64_LINUX) || defined(QB64_WINDOWS) || defined(QB64_MACOSX)
+        // SCREEN can return before the new image reaches the presentation thread.
+        // Capture the visual page's pixel dimensions, using the same conversion
+        // as display(). With manual display, preserve the displayed frame policy.
+        int width = 0, height = 0;
+        if (autodisplay && display_page) {
+            width = display_page->width;
+            height = display_page->height;
+            if (display_page->compatible_mode == 0) {
+                width *= fontwidth[display_page->font];
+                height *= fontheight[display_page->font];
+            }
+        }
+        GLUTEmu_WindowCenter(width, height);
+#else
         GLUTEmu_WindowCenter();
+#endif
     }
 }
 

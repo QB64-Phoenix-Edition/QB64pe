@@ -19,6 +19,7 @@
 #    define GLFW_EXPOSE_NATIVE_NSGL
 #elif defined(QB64_LINUX)
 #    include <X11/XKBlib.h>
+#    include <X11/Xatom.h>
 #    define GLFW_EXPOSE_NATIVE_X11
 #    define GLFW_EXPOSE_NATIVE_GLX
 #endif
@@ -30,6 +31,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <queue>
@@ -41,6 +43,17 @@
 // Implemented in window-gui.cpp; only called by the owner thread.
 bool qb64_x11_manual_resize_enabled();
 void qb64_apply_deferred_frame_resize();
+bool qb64_x11_center_frame_ready(int width, int height);
+#endif
+
+#if defined(QB64_WINDOWS)
+// Owner-thread query implemented in window-gui.cpp.
+bool qb64_win_center_frame_ready(int width, int height);
+#endif
+
+#if defined(QB64_MACOSX)
+// Owner-thread query implemented in window-gui.cpp.
+bool qb64_mac_center_frame_ready(int width, int height);
 #endif
 
 class GLUTEmu {
@@ -246,10 +259,12 @@ class GLUTEmu {
 
     class MessageWindowCenter : public Message {
       public:
-        MessageWindowCenter() : Message(false) {}
+        int frameWidth, frameHeight;
+
+        MessageWindowCenter(int width, int height) : Message(false), frameWidth(width), frameHeight(height) {}
 
         void Execute() override {
-            GLUTEmu::Instance().WindowCenter();
+            GLUTEmu::Instance().WindowCenter(frameWidth, frameHeight);
         }
     };
 
@@ -587,6 +602,8 @@ class GLUTEmu {
 #    if defined(QB64_LINUX)
                         // Observe geometry before publishing the BASIC event.
                         instance->ObserveX11InteractiveResize(width, height);
+                        if (width == instance->x11CenterResizeWidth && height == instance->x11CenterResizeHeight)
+                            instance->x11CenterResizePending = false;
 #    endif
                         const auto [sx, sy] = instance->WindowClientScale();
                         instance->windowWidth = ScaleClientDimension(width, 1.0 / sx);
@@ -775,7 +792,7 @@ class GLUTEmu {
                         WindowMove(std::get<1>(cachedWindowPosition), std::get<2>(cachedWindowPosition));
                         break;
                     case -1:
-                        WindowCenter();
+                        WindowCenter(std::get<1>(cachedWindowPosition), std::get<2>(cachedWindowPosition));
                         break;
                     }
 
@@ -882,7 +899,13 @@ class GLUTEmu {
 
     void WindowFullscreen(bool fullscreen) {
         if (window != nullptr) {
+#if defined(QB64_WINDOWS)
+            if (fullscreen)
+                winCenterPending = false;
+#endif
 #if defined(QB64_LINUX)
+            if (fullscreen)
+                x11CenterPending = false;
             ResetX11InteractiveResize();
 #endif
             monitor = WindowGetCurrentMonitorInfo();
@@ -948,7 +971,11 @@ class GLUTEmu {
 
     void WindowMaximize() {
         if (window != nullptr) {
+#if defined(QB64_WINDOWS)
+            winCenterPending = false;
+#endif
 #if defined(QB64_LINUX)
+            x11CenterPending = false;
             ResetX11InteractiveResize();
 #endif
             glfwMaximizeWindow(window);
@@ -966,7 +993,11 @@ class GLUTEmu {
 
     void WindowMinimize() {
         if (window != nullptr) {
+#if defined(QB64_WINDOWS)
+            winCenterPending = false;
+#endif
 #if defined(QB64_LINUX)
+            x11CenterPending = false;
             ResetX11InteractiveResize();
 #endif
             glfwIconifyWindow(window);
@@ -1115,6 +1146,13 @@ class GLUTEmu {
                 x11RequestedWidth = width;
                 x11RequestedHeight = height;
                 x11SizeRequestPending = width != windowWidth || height != windowHeight;
+                // The X11 WM may not have applied this resize when glfwSetWindowSize returns.
+                // Keep a separate geometry hint for centering; the interactive-resize hint
+                // above can be consumed by an intermediate ConfigureNotify.
+                x11CenterResizeWidth = width;
+                x11CenterResizeHeight = height;
+                x11CenterResizePending = true;
+                x11CenterResizeDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
             }
 #endif
             const auto [sx, sy] = WindowClientScale();
@@ -1204,6 +1242,17 @@ class GLUTEmu {
     }
 
     void WindowMove(int x, int y) {
+#if defined(QB64_WINDOWS)
+        // A later explicit move supersedes an uncommitted center request.
+        winCenterPending = false;
+#endif
+#if defined(QB64_MACOSX)
+        macCenterPending = false;
+#endif
+#if defined(QB64_LINUX)
+        // A later explicit move must win over an earlier deferred _MIDDLE.
+        x11CenterPending = false;
+#endif
         if (window != nullptr) {
             glfwSetWindowPos(window, x, y);
 
@@ -1218,7 +1267,44 @@ class GLUTEmu {
         return {windowX, windowY};
     }
 
-    void WindowCenter() {
+    void WindowCenter(int frameWidth, int frameHeight) {
+#if defined(QB64_WINDOWS)
+        if (window) {
+            // SCREEN publishes a BASIC frame before the owner thread resizes
+            // its native window. MessageProcess runs before the idle render.
+            winCenterPending = true;
+            winCenterFrameWidth = frameWidth;
+            winCenterFrameHeight = frameHeight;
+            winCenterDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            libqb_log_trace("Windows center queued (frame %dx%d)", frameWidth, frameHeight);
+            return;
+        }
+#endif
+#if defined(QB64_MACOSX)
+        if (window) {
+            // Same race as Win32/X11: SCREEN publishes the BASIC frame before
+            // the owner thread resizes the NSWindow. Center after that resize.
+            macCenterPending = true;
+            macCenterFrameWidth = frameWidth;
+            macCenterFrameHeight = frameHeight;
+            macCenterDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            libqb_log_trace("macOS center queued (frame %dx%d)", frameWidth, frameHeight);
+            return;
+        }
+#endif
+#if defined(QB64_LINUX)
+        if (window && glfwGetPlatform() == GLFW_PLATFORM_X11) {
+            // SCREEN changes the BASIC image before the owner thread submits its
+            // native resize. Process this one-shot request after frame processing,
+            // and wait for the actual client geometry, not just _SCREENEXISTS.
+            x11CenterPending = true;
+            x11CenterFrameWidth = frameWidth;
+            x11CenterFrameHeight = frameHeight;
+            x11CenterDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            libqb_log_trace("X11 center queued (frame %dx%d)", frameWidth, frameHeight);
+            return;
+        }
+#endif
         if ((monitor != nullptr) && (window != nullptr)) {
             int mx, my;
             glfwGetMonitorPos(monitor, &mx, &my);
@@ -1235,7 +1321,7 @@ class GLUTEmu {
 
             libqb_log_trace("Window centered");
         } else {
-            cachedWindowPosition = {-1, 0, 0};
+            cachedWindowPosition = {-1, frameWidth, frameHeight};
             libqb_log_info("Window not created, cached center request");
         }
     }
@@ -1356,7 +1442,337 @@ class GLUTEmu {
 #endif
     }
 
+#if defined(QB64_WINDOWS)
+    void FlushWinCenter() {
+        if (!winCenterPending)
+            return;
+        if (!window || glfwGetWindowMonitor(window) || glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE ||
+            glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
+            winCenterPending = false;
+            return;
+        }
+
+        // Never move during a synchronous native resize/DPI transaction.
+        if (winProgramResizeActive || winDpiChangeDepth || isWindowRefreshing)
+            return;
+        const bool expired = std::chrono::steady_clock::now() >= winCenterDeadline;
+        if (!expired && !qb64_win_center_frame_ready(winCenterFrameWidth, winCenterFrameHeight))
+            return;
+
+        // One shot, including failure or a frame that never reaches display.
+        winCenterPending = false;
+        const HWND hwnd = glfwGetWin32Window(window);
+        if (!hwnd)
+            return;
+        RECT frame = {};
+        MONITORINFO info = {};
+        info.cbSize = sizeof(info);
+        const HMONITOR target = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (!target || !GetMonitorInfoW(target, &info) || !GetWindowRect(hwnd, &frame))
+            return;
+
+        // Use the real outer Win32 rectangle, not the logical BASIC client
+        // or the framebuffer. Both native rectangles are in the same desktop
+        // coordinate space (including negative monitor origins). No extra DPI
+        // conversion is needed. The native frame includes the resize borders.
+        const auto width = int64_t(frame.right) - frame.left;
+        const auto height = int64_t(frame.bottom) - frame.top;
+        const auto workWidth = int64_t(info.rcWork.right) - info.rcWork.left;
+        const auto workHeight = int64_t(info.rcWork.bottom) - info.rcWork.top;
+        if (width <= 0 || height <= 0 || workWidth <= 0 || workHeight <= 0)
+            return;
+        const int x = static_cast<int>(info.rcWork.left + (workWidth - width) / 2);
+        const int y = static_cast<int>(info.rcWork.top + (workHeight - height) / 2);
+
+        // Same move flags as GLFW's Win32 implementation, but the position is
+        // already that of the native outer frame. Avoid converting it back to
+        // a client origin using guessed decoration sizes. GLFW still receives
+        // the normal WM_MOVE / WM_DPICHANGED notifications.
+        const bool moved = SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE) != FALSE;
+        libqb_log_trace("Windows center applied: workarea %ld,%ld %lldx%lld, frame %lldx%lld, target %d,%d, timeout=%d, moved=%d",
+                        static_cast<long>(info.rcWork.left), static_cast<long>(info.rcWork.top), static_cast<long long>(workWidth),
+                        static_cast<long long>(workHeight), static_cast<long long>(width), static_cast<long long>(height), x, y,
+                        static_cast<int>(expired), static_cast<int>(moved));
+    }
+#endif
+
+#if defined(QB64_MACOSX)
+    void FlushMacCenter() {
+        if (!macCenterPending)
+            return;
+        if (!window || glfwGetWindowMonitor(window) || glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE ||
+            glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
+            macCenterPending = false;
+            return;
+        }
+        const bool expired = std::chrono::steady_clock::now() >= macCenterDeadline;
+        if (!expired && !qb64_mac_center_frame_ready(macCenterFrameWidth, macCenterFrameHeight))
+            return;
+        macCenterPending = false;
+
+        // Cocoa: GLFW screen coordinates are points on every display, so no DPI
+        // conversion. The work area (NSScreen.visibleFrame) excludes the menu
+        // bar and Dock, so its ORIGIN matters too, not only its size. Window
+        // position/size are the content rect; add the title bar (frame top).
+        monitor = WindowGetCurrentMonitorInfo();
+        if (!monitor)
+            return;
+        int ax = 0, ay = 0, aw = 0, ah = 0;
+        glfwGetMonitorWorkarea(monitor, &ax, &ay, &aw, &ah);
+        int left = 0, top = 0, right = 0, bottom = 0;
+        glfwGetWindowFrameSize(window, &left, &top, &right, &bottom);
+        int ww = 0, wh = 0;
+        glfwGetWindowSize(window, &ww, &wh);
+        if (aw <= 0 || ah <= 0 || ww <= 0 || wh <= 0)
+            return;
+        const int x = ax + (aw - (ww + left + right)) / 2 + left;
+        const int y = ay + (ah - (wh + top + bottom)) / 2 + top;
+        glfwSetWindowPos(window, x, y);
+        libqb_log_trace("macOS center applied: workarea %d,%d %dx%d, client %dx%d, frame LTRB %d,%d,%d,%d, target %d,%d, timeout=%d", ax, ay, aw,
+                        ah, ww, wh, left, top, right, bottom, x, y, static_cast<int>(expired));
+    }
+#endif
+
 #if defined(QB64_LINUX)
+    struct X11CenterRect {
+        int x = 0, y = 0, width = 0, height = 0;
+    };
+
+    // X11 coordinates are root-window pixels, not necessarily physical mode
+    // pixels. In particular XRandR transforms can change the monitor extent
+    // without changing either its mode or the Xft DPI/content-scale hint.
+    static X11CenterRect X11CenterIntersection(const X11CenterRect &a, const X11CenterRect &b) {
+        const int64_t left = std::max<int64_t>(a.x, b.x), top = std::max<int64_t>(a.y, b.y);
+        const int64_t right = std::min(int64_t(a.x) + a.width, int64_t(b.x) + b.width);
+        const int64_t bottom = std::min(int64_t(a.y) + a.height, int64_t(b.y) + b.height);
+        if (right <= left || bottom <= top)
+            return {};
+        return {static_cast<int>(left), static_cast<int>(top), static_cast<int>(right - left), static_cast<int>(bottom - top)};
+    }
+
+    // Xlib represents format-32 property items as unsigned longs, even on LP64.
+    // Fetch only the requested items, validate their type and always free data.
+    static bool X11CenterReadCardinals(Display *display, Window root, const char *name, long offset, long count, unsigned long *values) {
+        const Atom property = XInternAtom(display, name, True);
+        if (property == None)
+            return false;
+        Atom type = None;
+        int format = 0;
+        unsigned long items = 0, remaining = 0;
+        unsigned char *data = nullptr;
+        const int status = XGetWindowProperty(display, root, property, offset, count, False, XA_CARDINAL, &type, &format, &items, &remaining, &data);
+        const bool valid = status == Success && type == XA_CARDINAL && format == 32 && items == static_cast<unsigned long>(count) && data;
+        if (valid) {
+            const auto *words = reinterpret_cast<const unsigned long *>(data);
+            for (long i = 0; i < count; ++i)
+                values[i] = words[i] & 0xffffffffUL;
+        }
+        if (data)
+            XFree(data);
+        return valid;
+    }
+
+    // Query the current desktop's EWMH work area independently of GLFW: its
+    // X11 implementation has already clipped the work area to the untransformed
+    // video-mode rectangle, so scaling that result would also scale panel sizes.
+    static X11CenterRect X11CenterWorkArea(Display *display, Window root, X11CenterRect area) {
+        unsigned long desktop = 0, values[4] = {};
+        if (X11CenterReadCardinals(display, root, "_NET_CURRENT_DESKTOP", 0, 1, &desktop) &&
+            desktop <= static_cast<unsigned long>(std::numeric_limits<int32_t>::max() / 4) &&
+            X11CenterReadCardinals(display, root, "_NET_WORKAREA", static_cast<long>(desktop * 4), 4, values) &&
+            values[2] > 0 && values[2] <= static_cast<unsigned long>(std::numeric_limits<int>::max()) &&
+            values[3] > 0 && values[3] <= static_cast<unsigned long>(std::numeric_limits<int>::max())) {
+            const X11CenterRect work{static_cast<int32_t>(values[0]), static_cast<int32_t>(values[1]), static_cast<int>(values[2]),
+                                     static_cast<int>(values[3])};
+            const auto clipped = X11CenterIntersection(area, work);
+            if (clipped.width > 0 && clipped.height > 0)
+                return clipped;
+        }
+        // Non-EWMH WMs or invalid/stale properties: retain monitor geometry.
+        return area;
+    }
+
+    X11CenterRect X11CenterGetWorkArea(int ww, int wh) {
+        X11CenterRect fallback;
+        if (monitor)
+            glfwGetMonitorWorkarea(monitor, &fallback.x, &fallback.y, &fallback.width, &fallback.height);
+        auto *display = glfwGetX11Display();
+        if (!display)
+            return fallback;
+        const Window root = DefaultRootWindow(display);
+        X11CenterRect rootArea;
+        XWindowAttributes rootAttrs{};
+        if (XGetWindowAttributes(display, root, &rootAttrs))
+            rootArea = {0, 0, rootAttrs.width, rootAttrs.height};
+
+        int count = 0;
+        auto **glfwMonitors = glfwGetMonitors(&count);
+        X11CenterRect selected, best;
+        int matched = 0;
+        int64_t bestOverlap = 0;
+        X11CenterRect client{0, 0, ww, wh};
+        glfwGetWindowPos(window, &client.x, &client.y);
+        int major = 0, minor = 0;
+        if (glfwMonitors && count > 0 && XRRQueryVersion(display, &major, &minor) && (major > 1 || (major == 1 && minor >= 5))) {
+            int nativeCount = 0;
+            if (auto *native = XRRGetMonitors(display, root, True, &nativeCount)) {
+                for (int i = 0; i < count; ++i) {
+                    const RROutput output = glfwGetX11Monitor(glfwMonitors[i]);
+                    if (output == None)
+                        continue;
+                    for (int j = 0; j < nativeCount; ++j) {
+                        const auto &info = native[j];
+                        // A manually grouped monitor may span several outputs.
+                        // Do not mistake its rectangle for a single GLFW output.
+                        if (info.noutput != 1 || !info.outputs || info.outputs[0] != output || info.width <= 0 || info.height <= 0)
+                            continue;
+                        X11CenterRect candidate{info.x, info.y, info.width, info.height};
+                        if (rootArea.width > 0 && rootArea.height > 0) {
+                            candidate = X11CenterIntersection(candidate, rootArea);
+                            if (candidate.width <= 0 || candidate.height <= 0)
+                                continue;
+                        }
+                        ++matched;
+                        if (glfwMonitors[i] == monitor)
+                            selected = candidate;
+                        const auto overlap = X11CenterIntersection(client, candidate);
+                        const int64_t pixels = int64_t(overlap.width) * overlap.height;
+                        if (pixels > bestOverlap || (pixels > 0 && pixels == bestOverlap && glfwMonitors[i] == monitor)) {
+                            best = candidate;
+                            bestOverlap = pixels;
+                        }
+                        break;
+                    }
+                }
+                XRRFreeMonitors(native);
+            }
+        }
+
+        // Use the transformed rectangles to select the monitor only when every
+        // GLFW output was resolved. Otherwise preserve Step 01's monitor choice.
+        const char *source = "RandR";
+        if (matched == count && bestOverlap > 0)
+            selected = best;
+        if (selected.width <= 0 || selected.height <= 0) {
+            // With a single GLFW monitor the root extent is a useful fallback;
+            // never center on the entire virtual desktop of a multi-monitor setup.
+            if (count == 1 && rootArea.width > 0 && rootArea.height > 0) {
+                selected = rootArea;
+                source = "root";
+            } else {
+                libqb_log_trace("X11 center geometry: GLFW fallback %d,%d %dx%d (RandR matched %d/%d)", fallback.x, fallback.y, fallback.width,
+                                fallback.height, matched, count);
+                return fallback;
+            }
+        }
+        const auto area = X11CenterWorkArea(display, root, selected);
+        float sx = 1.0f, sy = 1.0f;
+        glfwGetWindowContentScale(window, &sx, &sy);
+        libqb_log_trace("X11 center geometry: %s %d,%d %dx%d, root %dx%d, GLFW %d,%d %dx%d, work %d,%d %dx%d, content scale %.3f,%.3f, matched %d/%d",
+                        source, selected.x, selected.y, selected.width, selected.height, rootArea.width, rootArea.height, fallback.x, fallback.y,
+                        fallback.width, fallback.height, area.x, area.y, area.width, area.height, sx, sy, matched, count);
+        return area;
+    }
+
+    struct X11CenterFrame {
+        int left = 0, top = 0, right = 0, bottom = 0;
+    };
+
+    // EWMH frame extents are distances from the client rectangle to the
+    // outer window frame, in X11 root-coordinate units. Read the property
+    // directly so an unmapped window cannot block the owner thread inside
+    // GLFW's _NET_REQUEST_FRAME_EXTENTS wait. A missing property is distinct
+    // from a valid zero-sized frame (e.g. a borderless window).
+    bool X11CenterGetFrame(X11CenterFrame &frame) const {
+        frame = {};
+        if (glfwGetWindowAttrib(window, GLFW_DECORATED) != GLFW_TRUE)
+            return true;
+        auto *display = glfwGetX11Display();
+        if (!display)
+            return false;
+        const Window nativeWindow = glfwGetX11Window(window);
+        unsigned long values[4] = {};
+        if (!nativeWindow || !X11CenterReadCardinals(display, nativeWindow, "_NET_FRAME_EXTENTS", 0, 4, values))
+            return false;
+        for (auto extent : values) {
+            if (extent > static_cast<unsigned long>(std::numeric_limits<int>::max()))
+                return false;
+        }
+        // EWMH property order is left, right, top, bottom.
+        frame = {static_cast<int>(values[0]), static_cast<int>(values[2]), static_cast<int>(values[1]), static_cast<int>(values[3])};
+        return true;
+    }
+
+    // Center the complete decorated frame, then translate the result back to
+    // the client origin expected by glfwSetWindowPos (X11 StaticGravity).
+    // Keep the Step 02 monitor/work-area geometry unchanged. Frame extents
+    // already use the same units; multiplying them by DPI would be incorrect.
+    static std::pair<int, int> X11CenterClientPosition(const X11CenterRect &area, int ww, int wh, const X11CenterFrame &frame) {
+        const int64_t outerWidth = int64_t(ww) + frame.left + frame.right;
+        const int64_t outerHeight = int64_t(wh) + frame.top + frame.bottom;
+        const int64_t x = int64_t(area.x) + (int64_t(area.width) - outerWidth) / 2 + frame.left;
+        const int64_t y = int64_t(area.y) + (int64_t(area.height) - outerHeight) / 2 + frame.top;
+        const auto clampCoordinate = [](int64_t value) {
+            return static_cast<int>(std::clamp<int64_t>(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+        };
+        return {clampCoordinate(x), clampCoordinate(y)};
+    }
+
+    void FlushX11Center() {
+        if (!x11CenterPending)
+            return;
+        if (!window || glfwGetPlatform() != GLFW_PLATFORM_X11 || glfwGetWindowMonitor(window) ||
+            glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE || glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
+            x11CenterPending = false;
+            return;
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        const bool expired = now >= x11CenterDeadline;
+        // The frame dimensions are captured by BASIC when _MIDDLE is issued.
+        // They are not the window dimensions in manual-resize modes. Only wait
+        // for the frame to be consumed; do not force a native resize here.
+        if (!expired && !qb64_x11_center_frame_ready(x11CenterFrameWidth, x11CenterFrameHeight))
+            return;
+
+        int ww = 0, wh = 0;
+        glfwGetWindowSize(window, &ww, &wh);
+        if (x11CenterResizePending) {
+            if ((ww == x11CenterResizeWidth && wh == x11CenterResizeHeight) || now >= x11CenterResizeDeadline)
+                x11CenterResizePending = false;
+            else if (!expired)
+                return;
+        }
+
+        if (ww <= 0 || wh <= 0) {
+            x11CenterPending = false;
+            return;
+        }
+
+        X11CenterFrame frame;
+        const bool frameKnown = X11CenterGetFrame(frame);
+        // A visible decorated window may not yet have received its frame
+        // extents from the WM. Reuse the existing bounded one-shot deadline,
+        // without blocking event processing or extending the timeout. A hidden
+        // window or a WM without EWMH support retains client-only centering
+        // if no frame geometry is available.
+        if (!frameKnown && !expired && glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_TRUE)
+            return;
+
+        // Do not turn _MIDDLE into a persistent window-centering policy. The
+        // timeout is a bounded fallback for WM-adjusted or unpresented sizes.
+        x11CenterPending = false;
+        const auto area = X11CenterGetWorkArea(ww, wh);
+        const int mx = area.x, my = area.y, mw = area.width, mh = area.height;
+        if (mw <= 0 || mh <= 0)
+            return;
+        const auto [x, y] = X11CenterClientPosition(area, ww, wh, frame);
+        glfwSetWindowPos(window, x, y);
+        libqb_log_trace("X11 center applied: workarea %d,%d %dx%d, client %dx%d, target %d,%d, timeout=%d, frame LTRB %d,%d,%d,%d, known=%d",
+                        mx, my, mw, mh, ww, wh, x, y, static_cast<int>(expired), frame.left, frame.top, frame.right, frame.bottom,
+                        static_cast<int>(frameKnown));
+    }
+
     // A decoration drag is handled by the window manager, not by GLFW's
     // client-area mouse callback. XQueryPointer sees the physical button even
     // during the WM's grab. Combine it with a real size notification and the
@@ -1960,10 +2376,19 @@ class GLUTEmu {
 #endif
                             windowIdleFunction();
                         }
+#if defined(QB64_WINDOWS)
+                        // The current BASIC frame has now had a chance to
+                        // submit and complete its synchronous Win32 resize.
+                        FlushWinCenter();
+#endif
+#if defined(QB64_MACOSX)
+                        FlushMacCenter();
+#endif
 #if defined(QB64_LINUX)
                         // Finish only after the current event batch and frame
                         // update, so the latest BASIC frame wins on release.
                         FlushX11DeferredFrameResize();
+                        FlushX11Center();
 #endif
                     }
 
@@ -2355,14 +2780,8 @@ class GLUTEmu {
                     mw = mode->width;
                     mh = mode->height;
 
-#if defined(QB64_MACOSX)
-                    float xScale, yScale;
-                    glfwGetMonitorContentScale(monitors[i], &xScale, &yScale);
-                    if (xScale > 0.0f && yScale > 0.0f) {
-                        mw = static_cast<int>(std::round(mw / xScale));
-                        mh = static_cast<int>(std::round(mh / yScale));
-                    }
-#endif
+                    // Cocoa video modes are already in points (CGDisplayModeGetWidth),
+                    // the same units as window positions: no content-scale division.
 
                     auto overlapW = std::max(0, std::min(wx + ww, mx + mw) - std::max(wx, mx));
                     auto overlapH = std::max(0, std::min(wy + wh, my + mh) - std::max(wy, my));
@@ -2805,12 +3224,29 @@ class GLUTEmu {
     bool winProgramResizeDpiChanged = false;                 // native DPI transition during the current attempt
     int winTrackClientWidth = 0, winTrackClientHeight = 0;   // last normal logical client
     int winPendingTrackWidth = 0, winPendingTrackHeight = 0; // scoped native resize/restore request
+    // Owner-thread one-shot request. Never changes the native resize policy.
+    bool winCenterPending = false;
+    int winCenterFrameWidth = 0, winCenterFrameHeight = 0;
+    std::chrono::steady_clock::time_point winCenterDeadline{};
+#endif
+#if defined(QB64_MACOSX)
+    bool macCenterPending = false;
+    int macCenterFrameWidth = 0, macCenterFrameHeight = 0;
+    std::chrono::steady_clock::time_point macCenterDeadline{};
 #endif
     bool usesDpiScaledClient = false;    // set once at window creation
     bool isWindowRefreshing = false;     // owner-thread guard against nested paint
     bool isWindowRefreshPending = false; // retain native damage during an active render
     bool isWindowDamageRefresh = false;  // marks expose versus ordinary idle refresh
 #if defined(QB64_LINUX)
+    // One-shot center request and the most recent asynchronous native resize.
+    // All fields are owned by the GLFW thread, including the monotonic deadlines.
+    bool x11CenterPending = false;
+    int x11CenterFrameWidth = 0, x11CenterFrameHeight = 0;
+    std::chrono::steady_clock::time_point x11CenterDeadline{};
+    bool x11CenterResizePending = false;
+    int x11CenterResizeWidth = 0, x11CenterResizeHeight = 0;
+    std::chrono::steady_clock::time_point x11CenterResizeDeadline{};
     bool x11ResizeRefreshPending = false; // batched size/expose needs one swap
     bool x11DamageRefreshPending = false; // damage forces replay of last frame
     // Owner-thread state. No native pointer polling in ordinary idle frames.
@@ -2838,7 +3274,7 @@ class GLUTEmu {
     int framebufferWidth = 0, framebufferHeight = 0;                           // current framebuffer size (in pixel coordinates)
     std::atomic<float> windowContentScaleX = 1.0f, windowContentScaleY = 1.0f; // current window content scale (for high-DPI displays)
     std::tuple<int, int, int> screenMode = {0, 0, 0};                          // BASIC desktop dimensions and selected monitor refresh rate
-    std::tuple<int, int, int> cachedWindowPosition = {0, 0, 0};                // GLFW screen coordinates, {0,0,0}: default, {1,x,y}: user, {-1,0,0}: centered
+    std::tuple<int, int, int> cachedWindowPosition = {0, 0, 0};                // GLFW screen coordinates, {0,0,0}: default, {1,x,y}: user, {-1,w,h}: centered (optional frame dimensions)
     GLFWcursor *cursor = nullptr;                                              // current mouse cursor
     GLUTEnum_MouseCursorMode cursorMode = GLUTEnum_MouseCursorMode::Normal;    // current mouse cursor mode (normal, hidden, disabled, captured)
     int keyboardModifiers = 0;                                                 // current keyboard modifiers
@@ -3086,11 +3522,11 @@ std::pair<int, int> GLUTEmu_WindowGetPosition() {
     return GLUTEmu::Instance().WindowGetPosition();
 }
 
-void GLUTEmu_WindowCenter() {
+void GLUTEmu_WindowCenter(int frameWidth, int frameHeight) {
     if (GLUTEmu::Instance().MessageIsMainThread()) {
-        GLUTEmu::Instance().WindowCenter();
+        GLUTEmu::Instance().WindowCenter(frameWidth, frameHeight);
     } else {
-        GLUTEmu::Instance().MessageQueue(new GLUTEmu::MessageWindowCenter());
+        GLUTEmu::Instance().MessageQueue(new GLUTEmu::MessageWindowCenter(frameWidth, frameHeight));
     }
 }
 

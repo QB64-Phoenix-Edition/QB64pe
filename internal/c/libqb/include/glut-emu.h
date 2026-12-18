@@ -273,7 +273,7 @@ std::pair<float, float> GLUTEmu_WindowGetContentScale();
 std::pair<int, int> GLUTEmu_WindowGetFramebufferSize();
 void GLUTEmu_WindowMove(int x, int y);
 std::pair<int, int> GLUTEmu_WindowGetPosition();
-void GLUTEmu_WindowCenter();
+void GLUTEmu_WindowCenter(int frameWidth = 0, int frameHeight = 0);
 void GLUTEmu_WindowSetAspectRatio(int width, int height);
 void GLUTEmu_WindowSetSizeLimits(int minWidth, int minHeight, int maxWidth, int maxHeight);
 void GLUTEmu_WindowSetMinimumSizeLimits(int minWidth, int minHeight);
