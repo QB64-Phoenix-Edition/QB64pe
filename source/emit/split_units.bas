@@ -33,7 +33,7 @@ SUB RetireSubFuncBuffers (n AS LONG)
     ' by keeping all the generated C++ in memory. Interactive use during the
     ' IDE will do lots of compiations in series during editing though, so we
     ' make it optional in that situation.
-    IF idemode _ANDALSO NOT WriteFilesWhileTranslating THEN EXIT SUB
+    IF idemode _ANDALSO NOT WriteCppImmediately THEN EXIT SUB
 
     ' Format mode doesn't actually write to disk, so throw the contents away
     ' rather than filling the temp folder with them.

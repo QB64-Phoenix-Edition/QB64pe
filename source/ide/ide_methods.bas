@@ -383,7 +383,7 @@ FUNCTION ide2 (ignore)
         menu$(m, i) = "-": i = i + 1
         OptionsMenuDisableSyntax = i
         menu$(m, i) = "Syntax #Highlighter": i = i + 1
-        menuDesc$(m, i - 1) = "Toggles syntax highlighter"
+        menuDesc$(m, i - 1) = "Toggles syntax highlighter on/off"
         IF NOT DisableSyntaxHighlighter THEN
             menu$(OptionsMenuID, OptionsMenuDisableSyntax) = CHR$(7) + menu$(OptionsMenuID, OptionsMenuDisableSyntax)
         END IF
@@ -413,7 +413,7 @@ FUNCTION ide2 (ignore)
         END IF
         OptionsMenuIgnoreWarnings = i
         menu$(m, i) = "Ignore #Warnings": i = i + 1
-        menuDesc$(m, i - 1) = "Toggles display of warning messages (unused variables, etc)"
+        menuDesc$(m, i - 1) = "Toggles display of warning messages (unused variables, etc.)"
         IF IgnoreWarnings THEN
             menu$(OptionsMenuID, OptionsMenuIgnoreWarnings) = CHR$(7) + menu$(OptionsMenuID, OptionsMenuIgnoreWarnings)
         END IF
@@ -423,11 +423,11 @@ FUNCTION ide2 (ignore)
         IF UseGuiDialogs THEN
             menu$(OptionsMenuID, OptionsMenuGuiDialogs) = CHR$(7) + menu$(OptionsMenuID, OptionsMenuGuiDialogs)
         END IF
-        OptionsMenuWriteWhileTranslating = i
-        menu$(m, i) = "Write Files While #Translating": i = i + 1
-        menuDesc$(m, i - 1) = "Toggles whether the generated C++ is immediately written to disk, this saves memory but writes to disk more often."
-        IF WriteFilesWhileTranslating THEN
-            menu$(OptionsMenuID, OptionsMenuWriteWhileTranslating) = CHR$(7) + menu$(OptionsMenuID, OptionsMenuWriteWhileTranslating)
+        OptionsMenuWriteCppImmediately = i
+        menu$(m, i) = "Wri#te C++ Immediately": i = i + 1
+        menuDesc$(m, i - 1) = "Toggles whether to buffer or write generated C++ immediately to disk, saves memory but makes more disk accesses."
+        IF WriteCppImmediately THEN
+            menu$(OptionsMenuID, OptionsMenuWriteCppImmediately) = CHR$(7) + menu$(OptionsMenuID, OptionsMenuWriteCppImmediately)
         END IF
         menusize(m) = i - 1
 
@@ -470,7 +470,7 @@ FUNCTION ide2 (ignore)
         menuDesc$(m, i - 1) = "Opens the current article on the Wiki using your standard browser"
         menu$(m, i) = "-": i = i + 1
         menu$(m, i) = "#About...": i = i + 1
-        menuDesc$(m, i - 1) = "Displays the current version of QB64-PE"
+        menuDesc$(m, i - 1) = "Displays the current version and build information of QB64-PE"
         menusize(m) = i - 1
 
         menus = m
@@ -1208,10 +1208,23 @@ FUNCTION ide2 (ignore)
 
         END IF 'skipdisplay
 
+        IF NOT ValidInstall THEN
+            'Done first, as an invalid installation will terminate immediately
+            'right after this message has been acknowledged by the user.
+            result = idemessagebox("Welcome to QB64-PE", "It seems you just started a brand new installation of QB64-PE\n" + _
+                                                      "for the first time. It was detected that you've installed the new\n" + _
+                                                      "version over an old existing version. Unfortunately, by doing so,\n" + _
+                                                      "you ruined not only the new, but also your old existing version.\n\n" + _
+                                                      "Please re-install and remember to ALWAYS install/extract every new\n" + _
+                                                      "version of QB64-PE into a fresh EMPTY folder.\n", "#OK, got it!")
+            PCOPY 3, 0: SCREEN , , 3, 0
+            SYSTEM
+        END IF
+
         IF askToCopyOther THEN
-            'This is done first, as copying settings from another QB64-PE installation
-            'may effectively prevent the other "first time" messages from popping up,
-            'if those were already set to "Don't show this again" in the copied settings.
+            'This is done before "first time" messages, as copying settings from another
+            'QB64-PE installation may effectively prevent the messages, if those were
+            'already set to "Don't show this again" in the copied settings.
             result = idemessagebox("Welcome to QB64-PE", "It seems you just started a brand new installation of QB64-PE\n" + _
                                                       "for the first time, as we couldn't find any IDE configuration.\n\n" + _
                                                       "If you're already familiar with QB64-PE and maybe still have\n" + _
@@ -5307,14 +5320,14 @@ FUNCTION ide2 (ignore)
                 GOTO ideloop
             END IF
 
-            IF RIGHT$(menu$(m, s), 30) = "Write Files While #Translating" THEN
+            IF RIGHT$(menu$(m, s), 30) = "Wri#te C++ Immediately" THEN
                 PCOPY 2, 0
-                WriteFilesWhileTranslating = NOT WriteFilesWhileTranslating
-                WriteConfigSetting compilerSettingsSection$, "WriteFilesWhileTranslating", BoolToTFString$(WriteFilesWhileTranslating)
-                IF WriteFilesWhileTranslating THEN
-                    menu$(OptionsMenuID, OptionsMenuWriteWhileTranslating) = CHR$(7) + "Write Files While #Translating"
+                WriteCppImmediately = NOT WriteCppImmediately
+                WriteConfigSetting compilerSettingsSection$, "WriteCppImmediately", BoolToTFString$(WriteCppImmediately)
+                IF WriteCppImmediately THEN
+                    menu$(OptionsMenuID, OptionsMenuWriteCppImmediately) = CHR$(7) + "Wri#te C++ Immediately"
                 ELSE
-                    menu$(OptionsMenuID, OptionsMenuWriteWhileTranslating) = "Write Files While #Translating"
+                    menu$(OptionsMenuID, OptionsMenuWriteCppImmediately) = "Wri#te C++ Immediately"
                 END IF
                 PCOPY 3, 0: SCREEN , , 3, 0
                 GOTO ideloop
