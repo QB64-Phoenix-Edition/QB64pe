@@ -38,6 +38,7 @@
 #include <queue>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <type_traits>
 #include <vector>
 
@@ -1664,7 +1665,9 @@ class GLUTEmu {
         return area;
     }
 
-    X11CenterRect X11CenterGetWorkArea(int ww, int wh) {
+    X11CenterRect X11CenterGetWorkArea(int ww, int wh, GLFWwindow *forWindow = nullptr, GLFWmonitor *forMonitor = nullptr) {
+        GLFWwindow *window = forWindow ? forWindow : this->window;    // multi-window: any window
+        GLFWmonitor *monitor = forWindow ? forMonitor : this->monitor; // and its monitor
         X11CenterRect fallback;
         if (monitor)
             glfwGetMonitorWorkarea(monitor, &fallback.x, &fallback.y, &fallback.width, &fallback.height);
@@ -1755,7 +1758,8 @@ class GLUTEmu {
     // directly so an unmapped window cannot block the owner thread inside
     // GLFW's _NET_REQUEST_FRAME_EXTENTS wait. A missing property is distinct
     // from a valid zero-sized frame (e.g. a borderless window).
-    bool X11CenterGetFrame(X11CenterFrame &frame) const {
+    bool X11CenterGetFrame(X11CenterFrame &frame, GLFWwindow *forWindow = nullptr) const {
+        GLFWwindow *window = forWindow ? forWindow : this->window; // multi-window: any window
         frame = {};
         if (glfwGetWindowAttrib(window, GLFW_DECORATED) != GLFW_TRUE)
             return true;
@@ -2462,6 +2466,7 @@ class GLUTEmu {
                         }
                         MultiFlushFocus(); // multi-window: a focus loss that lasted the whole event batch
                         MultiRender();     // multi-window: draw any extra windows that have a new frame
+                        MultiFlushCenter(); // multi-window: deferred _SCREENMOVE _MIDDLE of extra windows (X11)
 #if defined(QB64_WINDOWS)
                         // The current BASIC frame has now had a chance to
                         // submit and complete its synchronous Win32 resize.
@@ -2514,6 +2519,12 @@ class GLUTEmu {
         bool resizeEvent = false; // the user resized the window to a size other than the image's (read by _RESIZE(handle))
         bool exitOptIn = false;   // _EXIT(handle) was called for this window: its close box only sets exitRequest
         bool exitRequest = false; // close box clicked since the last _EXIT(handle)
+        // _SCREENMOVE _MIDDLE (main thread only). X11: the WM may apply a resize, and report the frame
+        // extents of a new window, after glfwSetWindowSize / glfwShowWindow return, so the center waits.
+        bool centerPending = false;
+        std::chrono::steady_clock::time_point centerDeadline;
+        bool sizeRequestPending = false; // X11: glfwSetWindowSize sent, size not reported yet
+        int sizeRequestW = 0, sizeRequestH = 0;
     };
 
     //------------------------------------------------------------------------------------------------
@@ -2940,6 +2951,8 @@ class GLUTEmu {
             auto *ew = MultiFromGLFW(win);
             ew->winW = width;
             ew->winH = height;
+            if (width == ew->sizeRequestW && height == ew->sizeRequestH)
+                ew->sizeRequestPending = false;
             // A size that matches the image needs nothing from the program (this is also what
             // _SCREENRESIZE's own window resize reports), so only other sizes become _RESIZE events.
             if (width != ew->imgW || height != ew->imgH)
@@ -3234,30 +3247,119 @@ class GLUTEmu {
         return ew ? ew->title : std::string();
     }
 
+    // main thread. Extra windows are created, resized and destroyed on the main thread, so an ExtraWindow
+    // found here stays valid until this function returns; mwMutex is not held while calling GLFW / Win32
+    // (a synchronous WM_MOVE would re-enter the position callback, which takes mwMutex).
+    ExtraWindow *MultiFindMain(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        return MultiFindLocked(id);
+    }
+
     void MultiMove(int32_t id, int x, int y, bool center) {
-        GLFWwindow *w = nullptr;
-        {
-            libqb_mutex_guard guard(mwMutex);
-            if (auto *ew = MultiFindLocked(id))
-                w = ew->win;
-        }
-        if (!w)
+        auto *ew = MultiFindMain(id);
+        if (!ew || !ew->win)
             return;
         if (center) {
-            auto *mon = glfwGetPrimaryMonitor();
-            int mx = 0, my = 0, mw = 0, mh = 0, ww = 0, wh = 0;
-            if (mon)
-                glfwGetMonitorWorkarea(mon, &mx, &my, &mw, &mh);
-            glfwGetWindowSize(w, &ww, &wh);
-            x = mx + (mw - ww) / 2;
-            y = my + (mh - wh) / 2;
+            // Like the main window's _MIDDLE: center the outer frame (title bar and borders included)
+            // in the work area of the monitor the window is on.
+            ew->centerPending = true;
+            ew->centerDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            MultiTryCenter(ew);
+            return;
         }
-        glfwSetWindowPos(w, x, y);
+        ew->centerPending = false; // an explicit move supersedes an uncommitted _MIDDLE
+        glfwSetWindowPos(ew->win, x, y);
         libqb_mutex_guard guard(mwMutex);
-        if (auto *ew = MultiFindLocked(id)) {
-            ew->posX = x;
-            ew->posY = y;
+        ew->posX = x;
+        ew->posY = y;
+    }
+
+    // main thread, after each event batch: deferred _MIDDLE of extra windows (X11)
+    void MultiFlushCenter() {
+        std::vector<int32_t> ids;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto *ew : mwWindows)
+                if (ew->centerPending)
+                    ids.push_back(ew->id);
         }
+        for (auto id : ids)
+            if (auto *ew = MultiFindMain(id))
+                MultiTryCenter(ew);
+    }
+
+    // main thread: center now if the geometry is known (or the deadline passed); else keep it pending
+    void MultiTryCenter(ExtraWindow *ew) {
+        GLFWwindow *w = ew->win;
+        if (glfwGetWindowAttrib(w, GLFW_MAXIMIZED) == GLFW_TRUE || glfwGetWindowAttrib(w, GLFW_ICONIFIED) == GLFW_TRUE) {
+            ew->centerPending = false;
+            return;
+        }
+        const bool expired = std::chrono::steady_clock::now() >= ew->centerDeadline;
+        int x = 0, y = 0;
+#if defined(QB64_WINDOWS)
+        (void)expired;
+        ew->centerPending = false;
+        const HWND hwnd = glfwGetWin32Window(w);
+        RECT frame = {};
+        MONITORINFO info = {};
+        info.cbSize = sizeof(info);
+        const HMONITOR target = hwnd ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) : nullptr;
+        if (!target || !GetMonitorInfoW(target, &info) || !GetWindowRect(hwnd, &frame))
+            return;
+        // Native outer rectangle and work area, both in desktop coordinates (see FlushWinCenter)
+        const auto width = int64_t(frame.right) - frame.left, height = int64_t(frame.bottom) - frame.top;
+        const auto workWidth = int64_t(info.rcWork.right) - info.rcWork.left, workHeight = int64_t(info.rcWork.bottom) - info.rcWork.top;
+        if (width <= 0 || height <= 0 || workWidth <= 0 || workHeight <= 0)
+            return;
+        SetWindowPos(hwnd, nullptr, static_cast<int>(info.rcWork.left + (workWidth - width) / 2), static_cast<int>(info.rcWork.top + (workHeight - height) / 2),
+                     0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE);
+        glfwGetWindowPos(w, &x, &y); // client origin after the move
+#elif defined(QB64_LINUX)
+        if (glfwGetPlatform() != GLFW_PLATFORM_X11) {
+            ew->centerPending = false;
+            return;
+        }
+        int ww = 0, wh = 0;
+        glfwGetWindowSize(w, &ww, &wh);
+        if (ew->sizeRequestPending) { // _SCREENRESIZE not applied by the WM yet
+            if (!expired)
+                return;
+            ew->sizeRequestPending = false;
+        }
+        X11CenterFrame frame;
+        const bool frameKnown = X11CenterGetFrame(frame, w);
+        if (!frameKnown && !expired && glfwGetWindowAttrib(w, GLFW_VISIBLE) == GLFW_TRUE)
+            return; // the WM has not reported the frame extents of a new window yet
+        ew->centerPending = false;
+        if (ww <= 0 || wh <= 0)
+            return;
+        const auto area = X11CenterGetWorkArea(ww, wh, w, WindowGetCurrentMonitorInfo(w));
+        if (area.width <= 0 || area.height <= 0)
+            return;
+        std::tie(x, y) = X11CenterClientPosition(area, ww, wh, frame);
+        glfwSetWindowPos(w, x, y);
+#else
+        (void)expired;
+        ew->centerPending = false;
+        // macOS: positions, sizes and work areas are all in points (see FlushMacCenter)
+        auto *mon = WindowGetCurrentMonitorInfo(w);
+        if (!mon)
+            return;
+        int ax = 0, ay = 0, aw = 0, ah = 0, ww = 0, wh = 0;
+        glfwGetMonitorWorkarea(mon, &ax, &ay, &aw, &ah);
+        int left = 0, top = 0, right = 0, bottom = 0;
+        glfwGetWindowFrameSize(w, &left, &top, &right, &bottom);
+        glfwGetWindowSize(w, &ww, &wh);
+        if (aw <= 0 || ah <= 0 || ww <= 0 || wh <= 0)
+            return;
+        x = ax + (aw - (ww + left + right)) / 2 + left;
+        y = ay + (ah - (wh + top + bottom)) / 2 + top;
+        glfwSetWindowPos(w, x, y);
+#endif
+        libqb_mutex_guard guard(mwMutex);
+        ew->posX = x;
+        ew->posY = y;
     }
 
     // any thread: last known position (never waits for the window thread, e.g. while Windows is dragging a window)
@@ -3467,6 +3569,9 @@ class GLUTEmu {
                 if (!ew || ew->resizeEvent || (ew->winW == w && ew->winH == h) || ew->imgW != w || ew->imgH != h)
                     return;
                 gw = ew->win;
+                ew->sizeRequestPending = true; // for a deferred _MIDDLE (X11)
+                ew->sizeRequestW = w;
+                ew->sizeRequestH = h;
             }
             glfwSetWindowSize(gw, w, h);
         };
@@ -3835,7 +3940,8 @@ class GLUTEmu {
 
     /// @brief Get the monitor that the window is currently on, or the primary monitor if the window is not created or not on any monitor.
     /// See the discussion at https://github.com/glfw/glfw/issues/1699
-    GLFWmonitor *WindowGetCurrentMonitorInfo() {
+    GLFWmonitor *WindowGetCurrentMonitorInfo(GLFWwindow *forWindow = nullptr) {
+        GLFWwindow *window = forWindow ? forWindow : this->window; // multi-window: any window
         GLFWmonitor *best = nullptr;
 
         if (window != nullptr) {

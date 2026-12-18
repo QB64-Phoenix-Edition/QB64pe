@@ -100,6 +100,10 @@ image's size (for example by `_SCREENRESIZE` itself) does not count as a `_RESIZ
 * **`_TITLE`, `_TITLE$`, `_SCREENMOVE` (incl. `_MIDDLE`), `_SCREENX`, `_SCREENY`, `_SCREENHIDE`, `_SCREENSHOW`, `_SCREENHIDE` (function)**
   act on `_DEST`'s window when `_DEST` is shown in an extra window, on the main window when `_DEST` is the
   display page, and otherwise on the top window.
+  `_SCREENMOVE _MIDDLE` on an extra window works like it does for the main window: it centers the whole window
+  (title bar and borders included) in the work area (without taskbars and panels) of the monitor the window is
+  on. On X11 it waits, at most 500 ms, until the window manager has applied a pending `_SCREENRESIZE` and
+  reported the frame of a new window; a `_SCREENMOVE x, y` given meanwhile wins.
 * **`_DISPLAY` / `_AUTODISPLAY`:** extra windows are refreshed together with the main window.
 * **Close box (window not opted in with `_EXIT(h&)`):** on any window but the last one, it closes that window
   and the program carries on (use `_SCREENEXISTS(h&)` to notice). On the last window it sets `_EXIT`, exactly as
@@ -161,6 +165,9 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 ## Also fixed
 
 * `_TITLE$` returns the title of `_DEST`'s window when that is an extra window.
+* `_SCREENMOVE _MIDDLE` of an extra window: it centered the inside of the window (so a window with a title bar
+  sat too high), always on the primary monitor, and on X11 could center the old size right after `_SCREENRESIZE`.
+  It now uses the same rules as the main window's `_MIDDLE` (fixed upstream in #845).
 * Clicking from one program window into another no longer releases a held mouse button: moving the focus between
   two program windows briefly leaves none of them focused, which looked like the program losing the focus (that
   releases held buttons). A focus loss now counts only if no program window has the focus after the event batch.
@@ -168,7 +175,7 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 
 ## Tests (docs/multi-window/tests)
 
-`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py`, which run the program on a virtual X display (Xvfb),
+`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` / `mw7.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py` / `harness7.py`, which run the program on a virtual X display (Xvfb),
 take screenshots, and send real mouse clicks, key presses and close-box messages:
 
 | Checked | Result on Linux (Xvfb) |
@@ -203,6 +210,7 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | `_EXIT(h&)`: reopened main window starts without opt-in; closed / freed windows and a closed main window return 0 without error; positive handle = error 5 | pass |
 | plain `_EXIT` unchanged: the close box of a last window that is not opted in sets it | pass |
 | single-window program using only `_EXIT(_DISPLAY)` is not ended by its close box | pass |
+| `_SCREENMOVE _MIDDLE` under a window manager (`fakewm.c`: title bar, top panel, delayed resizes; `mw7.bas` / `harness7.py`): main window; extra window right after `_NEWSCREEN` and right after `_SCREENRESIZE`; an explicit move wins | pass (2 fail without the fix) |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
 | console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 (`_SCREENRESIZE` still resizes the image) | pass |
 | CUBES3: three windows, snap, same frame in all three (`harness4.py`) | pass |
