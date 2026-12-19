@@ -15,6 +15,7 @@
 #    define GLFW_EXPOSE_NATIVE_WIN32
 #    define GLFW_EXPOSE_NATIVE_WGL
 #elif defined(QB64_MACOSX)
+#    include <CoreGraphics/CoreGraphics.h> // multi-window: CGWarpMouseCursorPosition (_MOUSEMOVE)
 #    define GLFW_EXPOSE_NATIVE_COCOA
 #    define GLFW_EXPOSE_NATIVE_NSGL
 #elif defined(QB64_LINUX)
@@ -33,11 +34,14 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <queue>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <type_traits>
+#include <vector>
 
 #if defined(QB64_LINUX)
 // Implemented in window-gui.cpp; only called by the owner thread.
@@ -460,6 +464,74 @@ class GLUTEmu {
         }
     };
 
+    // ---- multi-window messages ----
+    class MessageMultiCreate : public Message {
+      public:
+        int32_t id, w, h;
+        bool top;
+        std::string title;
+        bool result = false;
+
+        MessageMultiCreate(int32_t id, int32_t w, int32_t h, bool top, std::string_view title) : Message(true), id(id), w(w), h(h), top(top), title(title) {}
+
+        void Execute() override {
+            result = GLUTEmu::Instance().MultiCreate(id, w, h, top, title);
+        }
+    };
+
+    class MessageMultiDestroy : public Message {
+      public:
+        int32_t id;
+
+        MessageMultiDestroy(int32_t id) : Message(true), id(id) {}
+
+        void Execute() override {
+            GLUTEmu::Instance().MultiDestroy(id);
+        }
+    };
+
+    class MessageMultiRestack : public Message {
+      public:
+        MessageMultiRestack() : Message(false) {}
+
+        void Execute() override {
+            GLUTEmu::Instance().MultiRestack();
+        }
+    };
+
+    class MessageMultiShowMain : public Message {
+      public:
+        bool show;
+
+        MessageMultiShowMain(bool show) : Message(true), show(show) {}
+
+        void Execute() override {
+            GLUTEmu::Instance().MultiShowMain(show);
+        }
+    };
+
+    class MessageMultiCall : public Message {
+      public:
+        std::function<void()> fn;
+
+        MessageMultiCall(std::function<void()> f) : Message(true), fn(std::move(f)) {}
+
+        void Execute() override {
+            fn();
+        }
+    };
+
+    class MessageMultiCallAsync : public Message {
+      public:
+        std::function<void()> fn;
+
+        MessageMultiCallAsync(std::function<void()> f) : Message(false), fn(std::move(f)) {}
+
+        void Execute() override {
+            fn();
+        }
+    };
+
     class MessageProgramExit : public Message {
       public:
         int exitCode;
@@ -684,6 +756,8 @@ class GLUTEmu {
                     glfwSetWindowIconifyCallback(window, [](GLFWwindow *win, int iconified) {
                         auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
                         instance->isWindowMinimized = (iconified == GLFW_TRUE);
+                        if (!instance->isWindowMinimized)
+                            instance->MultiIconGroupRestored(0); // multi-window: _SCREENICON group
 #if defined(QB64_WINDOWS)
                         // The restore notification may precede the size callbacks.
                         if (!instance->isWindowMinimized)
@@ -733,9 +807,11 @@ class GLUTEmu {
 #endif
                         }
 
-                        if (instance->windowFocusedFunction) {
-                            instance->windowFocusedFunction(focused == GLFW_TRUE);
+                        if (focused == GLFW_TRUE && !instance->mwRestacking) {
+                            instance->MultiRaiseInOrder(0); // multi-window: clicking / focusing the main window makes it the top window (of its layer)
+                            instance->MultiEnforceLayers(0);
                         }
+                        instance->MultiReportFocus();
                     });
 
                     // Set a hook into the keyboard button callback to enable some backward compatibility
@@ -847,6 +923,7 @@ class GLUTEmu {
                     image[1].height = 16;
 
                     glfwSetWindowIcon(window, 2, image);
+                    MultiSetIconImages(2, image); // multi-window: program-wide icon
                 }
 
                 return;
@@ -886,6 +963,7 @@ class GLUTEmu {
                 images[1].height = imgSmall->height;
 
                 glfwSetWindowIcon(window, 2, images);
+                MultiSetIconImages(2, images); // multi-window: program-wide icon
             }
         } else {
             if (!Image_IsHandleValid(largeImageHandle) && !Image_IsHandleValid(smallImageHandle)) {
@@ -1073,7 +1151,7 @@ class GLUTEmu {
     }
 
     [[nodiscard]] bool WindowIsFocused() const {
-        return isWindowFocused;
+        return isWindowFocused || mwAnyExtraFocused.load(); // multi-window: true if any of the program's windows has focus
     }
 
     void WindowSetFloating(bool floating) {
@@ -1592,7 +1670,9 @@ class GLUTEmu {
         return area;
     }
 
-    X11CenterRect X11CenterGetWorkArea(int ww, int wh) {
+    X11CenterRect X11CenterGetWorkArea(int ww, int wh, GLFWwindow *forWindow = nullptr, GLFWmonitor *forMonitor = nullptr) {
+        GLFWwindow *window = forWindow ? forWindow : this->window;    // multi-window: any window
+        GLFWmonitor *monitor = forWindow ? forMonitor : this->monitor; // and its monitor
         X11CenterRect fallback;
         if (monitor)
             glfwGetMonitorWorkarea(monitor, &fallback.x, &fallback.y, &fallback.width, &fallback.height);
@@ -1683,7 +1763,8 @@ class GLUTEmu {
     // directly so an unmapped window cannot block the owner thread inside
     // GLFW's _NET_REQUEST_FRAME_EXTENTS wait. A missing property is distinct
     // from a valid zero-sized frame (e.g. a borderless window).
-    bool X11CenterGetFrame(X11CenterFrame &frame) const {
+    bool X11CenterGetFrame(X11CenterFrame &frame, GLFWwindow *forWindow = nullptr) const {
+        GLFWwindow *window = forWindow ? forWindow : this->window; // multi-window: any window
         frame = {};
         if (glfwGetWindowAttrib(window, GLFW_DECORATED) != GLFW_TRUE)
             return true;
@@ -1920,6 +2001,14 @@ class GLUTEmu {
 
             glfwSetWindowCloseCallback(window, [](GLFWwindow *win) {
                 auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                // multi-window: after _EXIT(_DISPLAY) the close box only sets a request
+                if (instance->MultiTakeCloseRequest(0)) {
+                    glfwSetWindowShouldClose(win, GLFW_FALSE);
+                    return;
+                }
+                // multi-window: while other windows are open, the close box only closes the main window
+                if (instance->MultiCloseMainIfOthersOpen())
+                    return;
                 if (instance->windowCloseFunction) {
                     instance->windowCloseFunction();
                 }
@@ -1993,8 +2082,9 @@ class GLUTEmu {
 
             libqb_log_trace("Window focused function set: %p", function);
 
+            mwReportedFocus = WindowIsFocused();
             if (windowFocusedFunction) {
-                windowFocusedFunction(isWindowFocused);
+                windowFocusedFunction(mwReportedFocus);
             }
         } else {
             libqb_log_error("Window not created, cannot set focused function");
@@ -2131,6 +2221,7 @@ class GLUTEmu {
             cursor = glfwCreateStandardCursor(static_cast<int>(style));
             if (cursor != nullptr) {
                 glfwSetCursor(window, cursor);
+                MultiApplyCursor(); // multi-window: program-wide pointer
 
                 libqb_log_trace("Mouse cursor set to standard style %d", int(style));
 
@@ -2182,6 +2273,7 @@ class GLUTEmu {
             cursor = glfwCreateCursor(&cursorImage, hotspotX, hotspotY);
             if (cursor != nullptr) {
                 glfwSetCursor(window, cursor);
+                MultiApplyCursor(); // multi-window: program-wide pointer
 
                 libqb_log_trace("Mouse cursor set to custom image (handle: %d, hotspot: (%d, %d))", imageHandle, hotspotX, hotspotY);
 
@@ -2200,6 +2292,7 @@ class GLUTEmu {
         if (window != nullptr) {
             glfwSetInputMode(window, GLFW_CURSOR, static_cast<int>(mode));
             cursorMode = GLUTEnum_MouseCursorMode(glfwGetInputMode(window, GLFW_CURSOR));
+            MultiApplyCursorMode(mode); // multi-window: program-wide pointer (_MOUSEHIDE 2 stays on the main window)
 
             libqb_log_trace("Mouse cursor mode set to %d", int(mode));
         } else {
@@ -2265,6 +2358,8 @@ class GLUTEmu {
 
             glfwSetMouseButtonCallback(window, [](GLFWwindow *win, int button, int action, [[maybe_unused]] int mods) {
                 auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                if (action == GLFW_PRESS)
+                    instance->MultiClickRaise(0); // multi-window: a click raises the window even without a window manager
                 if (instance->mouseButtonFunction) {
                     const auto [x, y] = instance->ReadLogicalCursorPosition();
                     instance->mouseButtonFunction(x, y, GLUTEmu_MouseButton(button), GLUTEmu_ButtonAction(action));
@@ -2284,6 +2379,7 @@ class GLUTEmu {
             glfwSetCursorEnterCallback(window, [](GLFWwindow *win, int entered) {
                 libqb_log_trace("Mouse notify callback triggered, entered: %d", entered);
                 auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
+                instance->MultiSetHover(0, entered == GLFW_TRUE);
                 if (instance->mouseNotifyFunction) {
                     const auto [x, y] = instance->ReadLogicalCursorPosition();
                     instance->mouseNotifyFunction(x, y, bool(entered));
@@ -2376,6 +2472,9 @@ class GLUTEmu {
 #endif
                             windowIdleFunction();
                         }
+                        MultiFlushFocus(); // multi-window: a focus loss that lasted the whole event batch
+                        MultiRender();     // multi-window: draw any extra windows that have a new frame
+                        MultiFlushCenter(); // multi-window: deferred _SCREENMOVE _MIDDLE of extra windows (X11)
 #if defined(QB64_WINDOWS)
                         // The current BASIC frame has now had a chance to
                         // submit and complete its synchronous Win32 resize.
@@ -2404,6 +2503,1349 @@ class GLUTEmu {
         }
 
         libqb_log_trace("Exiting main loop");
+    }
+
+    struct ExtraWindow {
+        int32_t id = 0;            // image index (the QB64 handle is -id)
+        GLFWwindow *win = nullptr; // GLFW window (main thread only)
+        int imgW = 0, imgH = 0;    // image size the window shows
+        bool focused = false;
+        bool needsRedraw = true; // expose / first draw
+        GLuint tex = 0;          // texture in the window's own context
+        int texW = 0, texH = 0;
+        std::vector<uint32_t> pending; // newest frame from the program (guarded by mwMutex)
+        int pendW = 0, pendH = 0;
+        bool hasPending = false;
+        std::vector<uint32_t> front; // frame being drawn (main thread only)
+        std::string title;
+        bool hidden = false;
+        int32_t layer = 128;    // _SETSCREENORDER position: 0 = top layer, 255 = bottom layer
+        int32_t flags = 0;      // MULTIWIN_STYLE_* flags
+        int32_t opacity = 255;  // 0 - 255
+        int posX = 0, posY = 0; // last known position (screen coordinates), kept up to date by the position callback
+        int winW = 0, winH = 0;   // client size (screen coordinates), kept up to date by the size callback
+        bool resizeEvent = false; // the user resized the window to a size other than the image's (read by _RESIZE(handle))
+        bool exitOptIn = false;   // _EXIT(handle) was called for this window: its close box only sets exitRequest
+        bool minimized = false;   // iconified (mwMutex)
+        bool inIconGroup = false; // minimized by _SCREENICON (no handle) together with the program (main thread)
+        bool exitRequest = false; // close box clicked since the last _EXIT(handle)
+        // _SCREENMOVE _MIDDLE (main thread only). X11: the WM may apply a resize, and report the frame
+        // extents of a new window, after glfwSetWindowSize / glfwShowWindow return, so the center waits.
+        bool centerPending = false;
+        std::chrono::steady_clock::time_point centerDeadline;
+        bool sizeRequestPending = false; // X11: glfwSetWindowSize sent, size not reported yet
+        int sizeRequestW = 0, sizeRequestH = 0;
+    };
+
+    //------------------------------------------------------------------------------------------------
+    // Multi-window support (_NEWSCREEN / _CLOSESCREEN / _SCREENORDER ...)
+    // Extra windows show a QB64 image. The program thread hands each window a BGRA frame
+    // (MultiSubmitFrame); the main thread uploads it to a texture in the window's own (shared)
+    // OpenGL context and draws it stretched to the window. Window id 0 is the main window.
+    //------------------------------------------------------------------------------------------------
+
+    ExtraWindow *MultiFindLocked(int32_t id) {
+        for (auto *ew : mwWindows)
+            if (ew->id == id)
+                return ew;
+        return nullptr;
+    }
+
+    static ExtraWindow *MultiFromGLFW(GLFWwindow *win) {
+        return reinterpret_cast<ExtraWindow *>(glfwGetWindowUserPointer(win));
+    }
+
+    int32_t MultiLayerLocked(int32_t id) {
+        if (id == 0)
+            return mwMainLayer;
+        auto *ew = MultiFindLocked(id);
+        return ew ? ew->layer : 128;
+    }
+
+    // keeps the Z order list grouped by layer (lower layer numbers nearer the top), order within a layer unchanged
+    void MultiSortLocked() {
+        std::stable_sort(mwOrder.begin(), mwOrder.end(), [this](int32_t a, int32_t b) { return MultiLayerLocked(a) < MultiLayerLocked(b); });
+    }
+
+    // moves a window to the top of its layer in the Z order list (does not touch the OS stacking)
+    void MultiRaiseInOrder(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        auto it = std::find(mwOrder.begin(), mwOrder.end(), id);
+        if (it == mwOrder.end())
+            return;
+        mwOrder.erase(it);
+        mwOrder.insert(mwOrder.begin(), id);
+        MultiSortLocked();
+    }
+
+    bool MultiIsFrontLocked(int32_t id) {
+        return !mwOrder.empty() && mwOrder.front() == id;
+    }
+
+    // focus a window without raising it (keyboard goes to the clicked window even when a higher layer covers it)
+    void MultiFocusNoRaise(GLFWwindow *w) {
+#if defined(QB64_LINUX)
+        if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+            XSetInputFocus(glfwGetX11Display(), glfwGetX11Window(w), RevertToParent, CurrentTime);
+            XFlush(glfwGetX11Display());
+        }
+#else
+        (void)w; // Windows / macOS: the click already gave the window focus
+#endif
+    }
+
+    GLFWwindow *MultiGLFWLocked(int32_t id) {
+        if (id == 0)
+            return mwMainClosed ? nullptr : window;
+        auto *ew = MultiFindLocked(id);
+        return ew ? ew->win : nullptr;
+    }
+
+    // main thread: a mouse click raises (and focuses) the clicked window if it is not already the top one
+    void MultiClickRaise(int32_t id) {
+        bool wasFront, isFront;
+        GLFWwindow *w;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwWindows.empty())
+                return;
+            wasFront = MultiIsFrontLocked(id);
+        }
+        if (wasFront)
+            return;
+        MultiRaiseInOrder(id);
+        {
+            libqb_mutex_guard guard(mwMutex);
+            isFront = MultiIsFrontLocked(id);
+            w = MultiGLFWLocked(id);
+        }
+        if (isFront) {
+            MultiRestack();
+        } else {
+            // a higher layer stays above the clicked window, but the clicked window gets the keyboard
+            MultiRestack(false);
+            if (w)
+                MultiFocusNoRaise(w);
+        }
+    }
+
+    void MultiSetHover(int32_t id, bool entered) {
+        if (entered) {
+            mwHover = id;
+        } else {
+            int32_t expected = id;
+            mwHover.compare_exchange_strong(expected, -1);
+        }
+    }
+
+    void MultiUpdateFocusFlag() {
+        bool any = false;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto *ew : mwWindows)
+                any |= ew->focused;
+        }
+        mwAnyExtraFocused = any;
+    }
+
+    // tells libqb about focus changes of the program as a whole (any window focused or none)
+    void MultiReportFocus() {
+        bool now = WindowIsFocused();
+        if (!now && mwReportedFocus) {
+            // Moving the focus between two program windows briefly leaves none of them focused (the old
+            // window loses focus before the new one gets it). Decide after the event batch, so a click
+            // into another program window does not look like a focus loss (which releases held buttons).
+            mwFocusLossPending = true;
+            return;
+        }
+        mwFocusLossPending = false;
+        if (now != mwReportedFocus) {
+            mwReportedFocus = now;
+            if (windowFocusedFunction)
+                windowFocusedFunction(now);
+        }
+    }
+
+    // main thread, after each event batch: report a focus loss that was not followed by a focus gain
+    void MultiFlushFocus() {
+        if (!mwFocusLossPending)
+            return;
+        mwFocusLossPending = false;
+        bool now = WindowIsFocused();
+        if (now != mwReportedFocus) {
+            mwReportedFocus = now;
+            if (windowFocusedFunction)
+                windowFocusedFunction(now);
+        }
+    }
+
+    int32_t MultiOpenCountLocked() {
+        return int32_t(mwWindows.size()) + (mwMainClosed ? 0 : 1);
+    }
+
+    int32_t MultiOpenCount() {
+        libqb_mutex_guard guard(mwMutex);
+        return MultiOpenCountLocked();
+    }
+
+    // main thread: close box on the main window while other windows are open -> hide it
+    bool MultiCloseMainIfOthersOpen() {
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwWindows.empty() || mwMainClosed)
+                return false;
+        }
+        MultiShowMain(false);
+        return true;
+    }
+
+    // main thread: hide (close) or show (reopen) the main window
+    void MultiShowMain(bool show) {
+        if (window == nullptr)
+            return;
+        if (show) {
+            if (!mwMainClosed)
+                return;
+            mwMainClosed = false;
+            {
+                libqb_mutex_guard guard(mwMutex); // a reopened main window starts without _EXIT(handle)
+                mwMainExitOptIn = false;
+                mwMainExitRequest = false;
+            }
+            glfwShowWindow(window);
+            isWindowHidden = false;
+            {
+                libqb_mutex_guard guard(mwMutex);
+                mwOrder.insert(mwOrder.begin(), 0);
+                MultiSortLocked();
+            }
+            MultiRestack();
+        } else {
+            if (mwMainClosed)
+                return;
+            mwMainClosed = true;
+            glfwSetWindowShouldClose(window, GLFW_FALSE);
+            glfwHideWindow(window);
+            isWindowHidden = true;
+            isWindowFocused = false;
+            {
+                libqb_mutex_guard guard(mwMutex);
+                auto it = std::find(mwOrder.begin(), mwOrder.end(), 0);
+                if (it != mwOrder.end())
+                    mwOrder.erase(it);
+            }
+            MultiSetHover(0, false);
+            MultiRestack();
+            MultiReportFocus();
+        }
+    }
+
+    static void MultiRaiseNative(GLFWwindow *w) {
+#if defined(QB64_WINDOWS)
+        SetWindowPos(glfwGetWin32Window(w), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+#elif defined(QB64_LINUX)
+        if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+            XRaiseWindow(glfwGetX11Display(), glfwGetX11Window(w));
+        } else {
+            glfwFocusWindow(w);
+        }
+#else
+        glfwFocusWindow(w);
+#endif
+    }
+
+    // main thread: makes the OS stacking match mwOrder and focuses the top window
+    void MultiRestack(bool focusTop = true) {
+        std::vector<GLFWwindow *> stack; // top first
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto id : mwOrder) {
+                if (id == 0) {
+                    if (window != nullptr && !mwMainClosed)
+                        stack.push_back(window);
+                } else if (auto *ew = MultiFindLocked(id)) {
+                    stack.push_back(ew->win);
+                }
+            }
+        }
+        if (stack.empty())
+            return;
+        mwRestacking = true;
+#if defined(QB64_MACOSX)
+        if (focusTop) // macOS has no raise-without-focus here, so only reorder when focus may move
+#endif
+            for (auto it = stack.rbegin(); it != stack.rend(); ++it) // bottom to top
+                MultiRaiseNative(*it);
+#if defined(QB64_LINUX)
+        if (glfwGetPlatform() == GLFW_PLATFORM_X11)
+            XFlush(glfwGetX11Display());
+#endif
+        if (focusTop)
+            glfwFocusWindow(stack.front());
+        mwRestacking = false;
+    }
+
+    // after the desktop raised or focused a window: put higher layers back above it
+    void MultiEnforceLayers(int32_t id) {
+        bool front;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwWindows.empty())
+                return;
+            front = MultiIsFrontLocked(id);
+        }
+        if (!front)
+            MultiRestack(false);
+    }
+
+    // main thread
+    bool MultiCreate(int32_t id, int32_t w, int32_t h, bool top, std::string_view title, int32_t flags = 0, int32_t opacity = 255) {
+        if (window == nullptr || w < 1 || h < 1)
+            return false;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (MultiFindLocked(id))
+                return false;
+        }
+
+        glfwWindowHint(GLFW_RESIZABLE, (flags & MULTIWIN_STYLE_SIZEABLE) ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_DECORATED, (flags & MULTIWIN_STYLE_BORDERLESS) ? GLFW_FALSE : GLFW_TRUE);
+        glfwWindowHint(GLFW_FLOATING, (flags & MULTIWIN_STYLE_ALWAYSONTOP) ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_MOUSE_PASSTHROUGH, (flags & MULTIWIN_STYLE_MOUSEPASS) ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, (flags & MULTIWIN_STYLE_TRANSPARENT) ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+        glfwWindowHint(GLFW_FOCUSED, top ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_FOCUS_ON_SHOW, top ? GLFW_TRUE : GLFW_FALSE);
+        glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_FALSE);
+        glfwWindowHint(GLFW_POSITION_X, GLFW_ANY_POSITION);
+        glfwWindowHint(GLFW_POSITION_Y, GLFW_ANY_POSITION);
+
+        auto *gw =
+            glfwCreateWindow(w, h, title.empty() ? (windowTitle.empty() ? "Untitled" : windowTitle.c_str()) : std::string(title).c_str(), nullptr, window);
+
+        // restore the hints QB64 relies on for anything created later
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+        glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
+        glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_TRUE);
+        glfwWindowHint(GLFW_DECORATED, GLFW_TRUE);
+        glfwWindowHint(GLFW_FLOATING, GLFW_FALSE);
+        glfwWindowHint(GLFW_MOUSE_PASSTHROUGH, GLFW_FALSE);
+        glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_FALSE);
+
+        if (gw == nullptr) {
+            libqb_log_error("Failed to create extra window (%d x %d)", w, h);
+            return false;
+        }
+
+        auto *ew = new ExtraWindow();
+        ew->id = id;
+        ew->win = gw;
+        ew->imgW = w;
+        ew->imgH = h;
+        ew->title = title.empty() ? (windowTitle.empty() ? "Untitled" : windowTitle) : std::string(title);
+        ew->flags = flags & MULTIWIN_STYLE_ALL;
+        if ((flags & MULTIWIN_STYLE_TRANSPARENT) && glfwGetWindowAttrib(gw, GLFW_TRANSPARENT_FRAMEBUFFER) != GLFW_TRUE)
+            ew->flags &= ~MULTIWIN_STYLE_TRANSPARENT; // no compositor / not supported
+        ew->opacity = opacity < 0 ? 0 : (opacity > 255 ? 255 : opacity);
+        if (ew->opacity < 255)
+            glfwSetWindowOpacity(gw, ew->opacity / 255.0f);
+        glfwSetWindowUserPointer(gw, ew);
+
+        glfwMakeContextCurrent(gw);
+        glfwSwapInterval(0); // only the main window waits for vsync
+        MultiRestoreMainContext();
+
+        glfwSetInputMode(gw, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
+
+        glfwSetKeyCallback(gw, [](GLFWwindow *win, int key, int scancode, int action, int mods) {
+            (void)win;
+            auto &instance = GLUTEmu::Instance();
+#if defined(QB64_MACOSX) || defined(QB64_LINUX)
+            if (key == static_cast<int>(GLUTEmu_KeyboardKey::ScrollLock) && action == GLFW_RELEASE) {
+                instance.keyboardScrollLockState = !instance.keyboardScrollLockState;
+            }
+#endif
+#if defined(QB64_MACOSX)
+            if (key == static_cast<int>(GLUTEmu_KeyboardKey::NumLock) && action == GLFW_RELEASE) {
+                instance.keyboardNumLockState = !instance.keyboardNumLockState;
+            }
+#endif
+            instance.keyboardModifiers = instance.KeyboardUpdateLockKeyModifier(GLUTEmu_KeyboardKey::ScrollLock, mods);
+            if (instance.keyboardButtonFunction)
+                instance.keyboardButtonFunction(GLUTEmu_KeyboardKey(key), scancode, GLUTEmu_ButtonAction(action), instance.keyboardModifiers);
+        });
+
+        glfwSetCharModsCallback(gw, [](GLFWwindow *win, unsigned int codepoint, int mods) {
+            (void)win;
+            auto &instance = GLUTEmu::Instance();
+            if (instance.keyboardCharacterFunction)
+                instance.keyboardCharacterFunction(static_cast<char32_t>(codepoint), mods);
+        });
+
+        glfwSetCursorPosCallback(gw, [](GLFWwindow *win, double xPos, double yPos) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            if (instance.mousePositionFunction) {
+                MultiToImage(win, ew, xPos, yPos);
+                instance.mwEventWindow = ew->id;
+                instance.mousePositionFunction(xPos, yPos, GLUTEnum_MouseCursorMode::Normal);
+                instance.mwEventWindow = 0;
+            }
+        });
+
+        glfwSetMouseButtonCallback(gw, [](GLFWwindow *win, int button, int action, [[maybe_unused]] int mods) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            if (action == GLFW_PRESS)
+                instance.MultiClickRaise(ew->id);
+            if (instance.mouseButtonFunction) {
+                double xPos, yPos;
+                glfwGetCursorPos(win, &xPos, &yPos);
+                MultiToImage(win, ew, xPos, yPos);
+                instance.mwEventWindow = ew->id;
+                instance.mouseButtonFunction(xPos, yPos, GLUTEmu_MouseButton(button), GLUTEmu_ButtonAction(action));
+                instance.mwEventWindow = 0;
+            }
+        });
+
+        glfwSetScrollCallback(gw, [](GLFWwindow *win, double scrollX, double scrollY) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            if (instance.mouseScrollFunction) {
+                double xPos, yPos;
+                glfwGetCursorPos(win, &xPos, &yPos);
+                MultiToImage(win, ew, xPos, yPos);
+                instance.mwEventWindow = ew->id;
+                instance.mouseScrollFunction(xPos, yPos, scrollX, scrollY);
+                instance.mwEventWindow = 0;
+            }
+        });
+
+        glfwSetCursorEnterCallback(gw, [](GLFWwindow *win, int entered) { GLUTEmu::Instance().MultiSetHover(MultiFromGLFW(win)->id, entered == GLFW_TRUE); });
+
+        glfwSetWindowFocusCallback(gw, [](GLFWwindow *win, int focused) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            {
+                libqb_mutex_guard guard(instance.mwMutex);
+                ew->focused = (focused == GLFW_TRUE);
+            }
+            if (focused == GLFW_TRUE && !instance.mwRestacking) {
+                instance.MultiRaiseInOrder(ew->id); // clicking a window makes it the top window (of its layer)
+                instance.MultiEnforceLayers(ew->id);
+            }
+            instance.MultiUpdateFocusFlag();
+            instance.MultiReportFocus();
+        });
+
+        glfwSetWindowCloseCallback(gw, [](GLFWwindow *win) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            glfwSetWindowShouldClose(win, GLFW_FALSE);
+            if (instance.MultiTakeCloseRequest(ew->id))
+                return; // _EXIT(handle): the program decides
+            if (instance.MultiOpenCount() > 1) {
+                instance.MultiDestroy(ew->id); // other windows are still open: close just this one
+            } else if (instance.windowCloseFunction) {
+                instance.windowCloseFunction(); // last window: same as the main window's close box (_EXIT)
+            }
+        });
+
+        glfwSetWindowRefreshCallback(gw, [](GLFWwindow *win) { MultiFromGLFW(win)->needsRedraw = true; });
+        glfwSetFramebufferSizeCallback(gw, [](GLFWwindow *win, int, int) { MultiFromGLFW(win)->needsRedraw = true; }); // _SIZEABLE: stretch to the new size
+        glfwSetWindowSizeCallback(gw, [](GLFWwindow *win, int width, int height) {
+            if (width <= 0 || height <= 0)
+                return; // minimized
+            auto &instance = GLUTEmu::Instance();
+            libqb_mutex_guard guard(instance.mwMutex);
+            auto *ew = MultiFromGLFW(win);
+            ew->winW = width;
+            ew->winH = height;
+            if (width == ew->sizeRequestW && height == ew->sizeRequestH)
+                ew->sizeRequestPending = false;
+            // A size that matches the image needs nothing from the program (this is also what
+            // _SCREENRESIZE's own window resize reports), so only other sizes become _RESIZE events.
+            if (width != ew->imgW || height != ew->imgH)
+                ew->resizeEvent = true;
+        });
+        glfwGetWindowSize(gw, &ew->winW, &ew->winH);
+        glfwSetWindowPosCallback(gw, [](GLFWwindow *win, int x, int y) {
+            auto &instance = GLUTEmu::Instance();
+            libqb_mutex_guard guard(instance.mwMutex);
+            auto *ew = MultiFromGLFW(win);
+            ew->posX = x;
+            ew->posY = y;
+        });
+        glfwGetWindowPos(gw, &ew->posX, &ew->posY);
+        glfwSetWindowIconifyCallback(gw, [](GLFWwindow *win, int iconified) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            {
+                libqb_mutex_guard guard(instance.mwMutex);
+                ew->minimized = (iconified == GLFW_TRUE);
+            }
+            if (iconified != GLFW_TRUE)
+                instance.MultiIconGroupRestored(ew->id);
+        });
+        MultiApplyLook(gw); // the program's icon and mouse pointer
+
+        {
+            libqb_mutex_guard guard(mwMutex);
+            mwWindows.push_back(ew);
+            if (mwOrder.empty() && !mwMainClosed)
+                mwOrder.push_back(0);
+            if (top)
+                mwOrder.insert(mwOrder.begin(), id);
+            else
+                mwOrder.push_back(id);
+            MultiSortLocked();
+        }
+        MultiRestack();
+        return true;
+    }
+
+    // window coordinates -> image pixel coordinates (the image is stretched to the window)
+    static void MultiToImage(GLFWwindow *win, ExtraWindow *ew, double &x, double &y) {
+        int ww, wh;
+        glfwGetWindowSize(win, &ww, &wh);
+        if (ww > 0)
+            x = x * ew->imgW / ww;
+        if (wh > 0)
+            y = y * ew->imgH / wh;
+    }
+
+    // main thread
+    void MultiDestroy(int32_t id) {
+        ExtraWindow *ew = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto it = mwWindows.begin(); it != mwWindows.end(); ++it) {
+                if ((*it)->id == id) {
+                    ew = *it;
+                    mwWindows.erase(it);
+                    break;
+                }
+            }
+            auto it = std::find(mwOrder.begin(), mwOrder.end(), id);
+            if (it != mwOrder.end())
+                mwOrder.erase(it);
+        }
+        if (!ew)
+            return;
+        if (ew->tex) {
+            glfwMakeContextCurrent(ew->win);
+            glDeleteTextures(1, &ew->tex);
+            MultiRestoreMainContext();
+        }
+        glfwDestroyWindow(ew->win);
+        MultiSetHover(id, false);
+        delete ew;
+        MultiUpdateFocusFlag();
+        MultiRestack();
+        MultiReportFocus();
+    }
+
+    // any thread: the newest picture for an extra window (BGRA, 0xAARRGGBB)
+    void MultiSubmitFrame(int32_t id, const uint32_t *pixels, int32_t w, int32_t h) {
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        if (!ew)
+            return;
+        ew->pending.assign(pixels, pixels + size_t(w) * size_t(h));
+        ew->pendW = w;
+        ew->pendH = h;
+        ew->hasPending = true;
+    }
+
+    // main thread: draws extra windows that have a new frame or were exposed
+    void MultiRender() {
+        std::vector<ExtraWindow *> list;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwWindows.empty())
+                return;
+            list = mwWindows;
+        }
+
+        bool switched = false;
+        for (auto *ew : list) {
+            bool upload = false;
+            {
+                libqb_mutex_guard guard(mwMutex);
+                if (ew->hasPending) {
+                    std::swap(ew->front, ew->pending);
+                    ew->texW = ew->pendW;
+                    ew->texH = ew->pendH;
+                    ew->hasPending = false;
+                    upload = true;
+                }
+            }
+            if (!upload && !ew->needsRedraw)
+                continue;
+            if (ew->front.empty())
+                continue;
+
+            glfwMakeContextCurrent(ew->win);
+            switched = true;
+
+            if (!ew->tex) {
+                glGenTextures(1, &ew->tex);
+                glBindTexture(GL_TEXTURE_2D, ew->tex);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                upload = true;
+            }
+            glBindTexture(GL_TEXTURE_2D, ew->tex);
+            if (upload) {
+                glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, ew->texW, ew->texH, 0, GL_BGRA, GL_UNSIGNED_BYTE, ew->front.data());
+            }
+
+            int fbw, fbh;
+            glfwGetFramebufferSize(ew->win, &fbw, &fbh);
+            glViewport(0, 0, fbw, fbh);
+            glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_BLEND);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_LIGHTING);
+            glDisable(GL_SCISSOR_TEST);
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glOrtho(0.0, 1.0, 1.0, 0.0, -1.0, 1.0);
+            glMatrixMode(GL_MODELVIEW);
+            glLoadIdentity();
+            glEnable(GL_TEXTURE_2D);
+            glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+            static const GLfloat verts[] = {0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1};
+            glEnableClientState(GL_VERTEX_ARRAY);
+            glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+            glVertexPointer(2, GL_FLOAT, 0, verts);
+            glTexCoordPointer(2, GL_FLOAT, 0, verts);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+            glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+            glDisableClientState(GL_VERTEX_ARRAY);
+
+            glfwSwapBuffers(ew->win);
+            ew->needsRedraw = false;
+        }
+        if (switched)
+            MultiRestoreMainContext();
+    }
+
+    // Make the main window's GL context current again after working with an extra window's context
+    void MultiRestoreMainContext() {
+        glfwMakeContextCurrent(window);
+#if defined(QB64_WINDOWS)
+        if (winSurface.Active())
+            winSurface.Bind(); // the main window renders into libqb's own WGL drawable
+#endif
+    }
+
+    std::vector<GLUTEmu_MultiInfo> MultiList() {
+        std::vector<GLUTEmu_MultiInfo> out;
+        libqb_mutex_guard guard(mwMutex);
+        for (auto *ew : mwWindows)
+            out.push_back({ew->id, ew->imgW, ew->imgH, (ew->flags & MULTIWIN_STYLE_TRANSPARENT) != 0});
+        return out;
+    }
+
+    // main thread, close box of window id (0 = main): true when the window opted in with _EXIT(handle),
+    // in which case the click is recorded for _EXIT(handle) and nothing else happens
+    bool MultiTakeCloseRequest(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        if (id == 0) {
+            if (!mwMainExitOptIn)
+                return false;
+            mwMainExitRequest = true;
+            return true;
+        }
+        auto *ew = MultiFindLocked(id);
+        if (!ew || !ew->exitOptIn)
+            return false;
+        ew->exitRequest = true;
+        return true;
+    }
+
+    // any thread: _EXIT(handle). Opts window id (0 = main) in, then returns 1 once per close-box click
+    // since the last call, 0 otherwise; -1 if the window is not open.
+    int32_t MultiWindowExit(int32_t id) {
+        if (id == 0) {
+            if (!MultiExists(0))
+                return -1;
+            libqb_mutex_guard guard(mwMutex);
+            mwMainExitOptIn = true;
+            bool r = mwMainExitRequest;
+            mwMainExitRequest = false;
+            return r ? 1 : 0;
+        }
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        if (!ew)
+            return -1;
+        ew->exitOptIn = true;
+        bool r = ew->exitRequest;
+        ew->exitRequest = false;
+        return r ? 1 : 0;
+    }
+
+    // ---- _MOUSEMOVE (main thread) ----
+
+    // id 0: the main window, x, y as for MouseMove(). Extra window: x, y in its image pixels.
+    void MultiMouseMove(int32_t id, double x, double y) {
+        GLFWwindow *w = nullptr;
+        if (id == 0) {
+            if (!window)
+                return;
+            if (isWindowFocused) { // the usual case: exactly what MouseMove() does
+                MouseMove(x, y);
+                return;
+            }
+            w = window;
+            const auto [sx, sy] = WindowClientScale();
+            x *= sx;
+            y *= sy;
+        } else {
+            auto *ew = MultiFindMain(id);
+            if (!ew || !ew->win)
+                return;
+            w = ew->win;
+            int ww = 0, wh = 0;
+            glfwGetWindowSize(w, &ww, &wh);
+            if (ew->imgW > 0) // image pixels -> window units (the inverse of MultiToImage)
+                x = x * ww / ew->imgW;
+            if (ew->imgH > 0)
+                y = y * wh / ew->imgH;
+        }
+        MultiWarpPointer(w, x, y);
+    }
+
+    // glfwSetCursorPos() does nothing for a window without the input focus. While another of the
+    // program's windows has it, move the pointer with the platform's own call (as a single-window
+    // program, nothing happens while the program does not have the focus at all).
+    void MultiWarpPointer(GLFWwindow *w, double x, double y) {
+        if (glfwGetWindowAttrib(w, GLFW_FOCUSED) == GLFW_TRUE || !WindowIsFocused()) {
+            glfwSetCursorPos(w, x, y);
+            return;
+        }
+#if defined(QB64_WINDOWS)
+        if (const HWND hwnd = glfwGetWin32Window(w)) {
+            POINT p = {LONG(x), LONG(y)};
+            ClientToScreen(hwnd, &p);
+            SetCursorPos(p.x, p.y);
+        }
+#elif defined(QB64_MACOSX)
+        int px = 0, py = 0; // content origin, global display coordinates (points, top-left origin)
+        glfwGetWindowPos(w, &px, &py);
+        CGWarpMouseCursorPosition(CGPointMake(px + x, py + y));
+        CGAssociateMouseAndMouseCursorPosition(true);
+#elif defined(QB64_LINUX)
+        if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+            auto *display = glfwGetX11Display();
+            XWarpPointer(display, None, glfwGetX11Window(w), 0, 0, 0, 0, int(x), int(y));
+            XFlush(display);
+        } else {
+            glfwSetCursorPos(w, x, y);
+        }
+#else
+        glfwSetCursorPos(w, x, y);
+#endif
+    }
+
+    // ---- program-wide look and _SCREENICON (all main thread) ----
+
+    std::vector<GLFWwindow *> MultiNativeWindows() {
+        std::vector<GLFWwindow *> list;
+        libqb_mutex_guard guard(mwMutex);
+        for (auto *ew : mwWindows)
+            if (ew->win)
+                list.push_back(ew->win);
+        return list;
+    }
+
+    // _ICON (images or QB64's default icon): keep a copy for windows opened later, apply to the open ones
+    void MultiSetIconImages(int count, const GLFWimage *images) {
+        mwIconCount = std::min(count, 2);
+        for (int i = 0; i < mwIconCount; i++) {
+            mwIconW[i] = images[i].width;
+            mwIconH[i] = images[i].height;
+            mwIconPixels[i].assign(images[i].pixels, images[i].pixels + size_t(images[i].width) * images[i].height * 4);
+        }
+#if defined(QB64_WINDOWS)
+        mwIconNativeSet = false;
+#endif
+        for (auto *w : MultiNativeWindows())
+            glfwSetWindowIcon(w, count, images);
+    }
+
+#if defined(QB64_WINDOWS)
+    // _ICON with the EXE's resource icon
+    void MultiSetIconNative(HICON big, HICON small) {
+        mwIconNative[0] = big;
+        mwIconNative[1] = small;
+        mwIconNativeSet = true;
+        mwIconCount = 0;
+        for (auto *w : MultiNativeWindows())
+            MultiApplyIconNative(w);
+    }
+
+    void MultiApplyIconNative(GLFWwindow *w) {
+        if (auto hWnd = glfwGetWin32Window(w)) {
+            if (mwIconNative[0])
+                SendMessage(hWnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(mwIconNative[0]));
+            if (mwIconNative[1])
+                SendMessage(hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(mwIconNative[1]));
+        }
+    }
+#endif
+
+    // _MOUSESHOW style$ / custom cursor: the same pointer shape in every window
+    void MultiApplyCursor() {
+        for (auto *w : MultiNativeWindows())
+            glfwSetCursor(w, cursor);
+    }
+
+    // _MOUSEHIDE / _MOUSESHOW: hidden or normal in every window. _MOUSEHIDE 2 (disabled: captured pointer,
+    // relative movement) can capture only one window, so it stays on the main window.
+    void MultiApplyCursorMode(GLUTEnum_MouseCursorMode mode) {
+        if (mode == GLUTEnum_MouseCursorMode::Disabled)
+            return;
+        for (auto *w : MultiNativeWindows())
+            glfwSetInputMode(w, GLFW_CURSOR, static_cast<int>(mode));
+    }
+
+    // a new extra window: the program's current icon and mouse pointer
+    void MultiApplyLook(GLFWwindow *w) {
+        if (mwIconCount > 0) {
+            GLFWimage images[2];
+            for (int i = 0; i < mwIconCount; i++)
+                images[i] = {mwIconW[i], mwIconH[i], reinterpret_cast<unsigned char *>(mwIconPixels[i].data())};
+            glfwSetWindowIcon(w, mwIconCount, images);
+        }
+#if defined(QB64_WINDOWS)
+        if (mwIconNativeSet)
+            MultiApplyIconNative(w);
+#endif
+        if (cursor)
+            glfwSetCursor(w, cursor);
+        if (cursorMode == GLUTEnum_MouseCursorMode::Hidden)
+            glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    }
+
+    // _SCREENICON without a handle: minimize every open, visible, not yet minimized window as one group.
+    // Restoring any window of the group restores the rest of it (MultiIconGroupRestored); windows the
+    // user had minimized on their own are not part of the group.
+    void MultiMinimizeProgram() {
+        std::vector<GLFWwindow *> extra;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto *ew : mwWindows) {
+                ew->inIconGroup = false;
+                if (ew->win && !ew->hidden && !ew->minimized) {
+                    ew->inIconGroup = true;
+                    extra.push_back(ew->win);
+                }
+            }
+        }
+        const bool mainToo = window && !mwMainClosed && !isWindowHidden && !isWindowMinimized;
+        mwMainInIconGroup = mainToo;
+        for (auto *w : extra)
+            glfwIconifyWindow(w);
+        if (mainToo)
+            WindowMinimize();
+    }
+
+    // _SCREENICON windowHandle&: just that window (not a group)
+    void MultiMinimizeOne(int32_t id) {
+        if (id == 0) {
+            WindowMinimize();
+            return;
+        }
+        GLFWwindow *w = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (auto *ew = MultiFindLocked(id))
+                w = ew->win;
+        }
+        if (w)
+            glfwIconifyWindow(w);
+    }
+
+    // a window was restored (id 0 = main): if it belonged to the _SCREENICON group, restore the others too
+    void MultiIconGroupRestored(int32_t id) {
+        std::vector<GLFWwindow *> others;
+        bool member = false, mainToo = false;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (id == 0) {
+                member = mwMainInIconGroup;
+            } else if (auto *ew = MultiFindLocked(id)) {
+                member = ew->inIconGroup;
+            }
+            if (!member)
+                return;
+            // end the group first, so the windows restored below do not start this again
+            for (auto *ew : mwWindows) {
+                if (ew->inIconGroup && ew->id != id && ew->win)
+                    others.push_back(ew->win);
+                ew->inIconGroup = false;
+            }
+            mainToo = mwMainInIconGroup && id != 0;
+            mwMainInIconGroup = false;
+        }
+        for (auto *w : others)
+            glfwRestoreWindow(w);
+        if (mainToo)
+            WindowRestore();
+    }
+
+    // any thread: _SCREENICON(windowHandle&)
+    bool MultiIsMinimized(int32_t id) {
+        if (id == 0)
+            return isWindowMinimized;
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew && ew->minimized;
+    }
+
+    // any thread: _SCREENICON without a handle: every open, visible window is minimized
+    bool MultiAllMinimized() {
+        bool any = false;
+        if (window && !mwMainClosed && !isWindowHidden) {
+            if (!isWindowMinimized)
+                return false;
+            any = true;
+        }
+        libqb_mutex_guard guard(mwMutex);
+        for (auto *ew : mwWindows) {
+            if (ew->hidden)
+                continue;
+            if (!ew->minimized)
+                return false;
+            any = true;
+        }
+        return any || isWindowMinimized;
+    }
+
+    bool MultiExists(int32_t id) {
+        if (id == 0)
+            return window != nullptr && !mwMainClosed;
+        libqb_mutex_guard guard(mwMutex);
+        return MultiFindLocked(id) != nullptr;
+    }
+
+    int32_t MultiTop() {
+        libqb_mutex_guard guard(mwMutex);
+        if (mwOrder.empty())
+            return mwMainClosed ? -1 : 0;
+        return mwOrder.front();
+    }
+
+    // op: 1 up, 2 down, 3 top, 4 bottom. Returns false if the window is not open.
+    bool MultiOrder(int32_t id, int32_t op) {
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwOrder.empty() && !mwMainClosed)
+                mwOrder.push_back(0);
+            auto it = std::find(mwOrder.begin(), mwOrder.end(), id);
+            if (it == mwOrder.end())
+                return false;
+            auto pos = size_t(it - mwOrder.begin());
+            auto layer = MultiLayerLocked(id);
+            switch (op) { // all moves stay within the window's layer
+            case 1:
+                if (pos > 0 && MultiLayerLocked(mwOrder[pos - 1]) == layer)
+                    std::swap(mwOrder[pos], mwOrder[pos - 1]);
+                break;
+            case 2:
+                if (pos + 1 < mwOrder.size() && MultiLayerLocked(mwOrder[pos + 1]) == layer)
+                    std::swap(mwOrder[pos], mwOrder[pos + 1]);
+                break;
+            case 3:
+                mwOrder.erase(it);
+                mwOrder.insert(mwOrder.begin(), id);
+                break;
+            case 4:
+                mwOrder.erase(it);
+                mwOrder.push_back(id);
+                break;
+            }
+            MultiSortLocked();
+        }
+        MessageQueue(new MessageMultiRestack());
+        return true;
+    }
+
+    // runs fn on the main thread and waits for it
+    void MultiRunOnMain(std::function<void()> fn) {
+        if (MessageIsMainThread()) {
+            fn();
+            return;
+        }
+        MessageMultiCall msg(std::move(fn));
+        MessageQueue(&msg);
+        msg.WaitForResponse();
+    }
+
+    // ---- per-window versions of the window commands (main thread) ----
+    void MultiSetTitle(int32_t id, const std::string &title) {
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id)) {
+            ew->title = title;
+            glfwSetWindowTitle(ew->win, title.c_str());
+        }
+    }
+
+    std::string MultiGetTitle(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew ? ew->title : std::string();
+    }
+
+    // main thread. Extra windows are created, resized and destroyed on the main thread, so an ExtraWindow
+    // found here stays valid until this function returns; mwMutex is not held while calling GLFW / Win32
+    // (a synchronous WM_MOVE would re-enter the position callback, which takes mwMutex).
+    ExtraWindow *MultiFindMain(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        return MultiFindLocked(id);
+    }
+
+    void MultiMove(int32_t id, int x, int y, bool center) {
+        auto *ew = MultiFindMain(id);
+        if (!ew || !ew->win)
+            return;
+        if (center) {
+            // Like the main window's _MIDDLE: center the outer frame (title bar and borders included)
+            // in the work area of the monitor the window is on.
+            ew->centerPending = true;
+            ew->centerDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+            MultiTryCenter(ew);
+            return;
+        }
+        ew->centerPending = false; // an explicit move supersedes an uncommitted _MIDDLE
+        glfwSetWindowPos(ew->win, x, y);
+        libqb_mutex_guard guard(mwMutex);
+        ew->posX = x;
+        ew->posY = y;
+    }
+
+    // main thread, after each event batch: deferred _MIDDLE of extra windows (X11)
+    void MultiFlushCenter() {
+        std::vector<int32_t> ids;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto *ew : mwWindows)
+                if (ew->centerPending)
+                    ids.push_back(ew->id);
+        }
+        for (auto id : ids)
+            if (auto *ew = MultiFindMain(id))
+                MultiTryCenter(ew);
+    }
+
+    // main thread: center now if the geometry is known (or the deadline passed); else keep it pending
+    void MultiTryCenter(ExtraWindow *ew) {
+        GLFWwindow *w = ew->win;
+        if (glfwGetWindowAttrib(w, GLFW_MAXIMIZED) == GLFW_TRUE || glfwGetWindowAttrib(w, GLFW_ICONIFIED) == GLFW_TRUE) {
+            ew->centerPending = false;
+            return;
+        }
+        const bool expired = std::chrono::steady_clock::now() >= ew->centerDeadline;
+        int x = 0, y = 0;
+#if defined(QB64_WINDOWS)
+        (void)expired;
+        ew->centerPending = false;
+        const HWND hwnd = glfwGetWin32Window(w);
+        RECT frame = {};
+        MONITORINFO info = {};
+        info.cbSize = sizeof(info);
+        const HMONITOR target = hwnd ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) : nullptr;
+        if (!target || !GetMonitorInfoW(target, &info) || !GetWindowRect(hwnd, &frame))
+            return;
+        // Native outer rectangle and work area, both in desktop coordinates (see FlushWinCenter)
+        const auto width = int64_t(frame.right) - frame.left, height = int64_t(frame.bottom) - frame.top;
+        const auto workWidth = int64_t(info.rcWork.right) - info.rcWork.left, workHeight = int64_t(info.rcWork.bottom) - info.rcWork.top;
+        if (width <= 0 || height <= 0 || workWidth <= 0 || workHeight <= 0)
+            return;
+        SetWindowPos(hwnd, nullptr, static_cast<int>(info.rcWork.left + (workWidth - width) / 2), static_cast<int>(info.rcWork.top + (workHeight - height) / 2),
+                     0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE);
+        glfwGetWindowPos(w, &x, &y); // client origin after the move
+#elif defined(QB64_LINUX)
+        if (glfwGetPlatform() != GLFW_PLATFORM_X11) {
+            ew->centerPending = false;
+            return;
+        }
+        int ww = 0, wh = 0;
+        glfwGetWindowSize(w, &ww, &wh);
+        if (ew->sizeRequestPending) { // _SCREENRESIZE not applied by the WM yet
+            if (!expired)
+                return;
+            ew->sizeRequestPending = false;
+        }
+        X11CenterFrame frame;
+        const bool frameKnown = X11CenterGetFrame(frame, w);
+        if (!frameKnown && !expired && glfwGetWindowAttrib(w, GLFW_VISIBLE) == GLFW_TRUE)
+            return; // the WM has not reported the frame extents of a new window yet
+        ew->centerPending = false;
+        if (ww <= 0 || wh <= 0)
+            return;
+        const auto area = X11CenterGetWorkArea(ww, wh, w, WindowGetCurrentMonitorInfo(w));
+        if (area.width <= 0 || area.height <= 0)
+            return;
+        std::tie(x, y) = X11CenterClientPosition(area, ww, wh, frame);
+        glfwSetWindowPos(w, x, y);
+#else
+        (void)expired;
+        ew->centerPending = false;
+        // macOS: positions, sizes and work areas are all in points (see FlushMacCenter)
+        auto *mon = WindowGetCurrentMonitorInfo(w);
+        if (!mon)
+            return;
+        int ax = 0, ay = 0, aw = 0, ah = 0, ww = 0, wh = 0;
+        glfwGetMonitorWorkarea(mon, &ax, &ay, &aw, &ah);
+        int left = 0, top = 0, right = 0, bottom = 0;
+        glfwGetWindowFrameSize(w, &left, &top, &right, &bottom);
+        glfwGetWindowSize(w, &ww, &wh);
+        if (aw <= 0 || ah <= 0 || ww <= 0 || wh <= 0)
+            return;
+        x = ax + (aw - (ww + left + right)) / 2 + left;
+        y = ay + (ah - (wh + top + bottom)) / 2 + top;
+        glfwSetWindowPos(w, x, y);
+#endif
+        libqb_mutex_guard guard(mwMutex);
+        ew->posX = x;
+        ew->posY = y;
+    }
+
+    // any thread: last known position (never waits for the window thread, e.g. while Windows is dragging a window)
+    std::pair<int, int> MultiGetPos(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id))
+            return {ew->posX, ew->posY};
+        return {0, 0};
+    }
+
+    // any thread: remember the target at once (so _SCREENX reads it back) and move without waiting
+    void MultiMoveAsync(int32_t id, int x, int y, bool center) {
+        if (!center) {
+            libqb_mutex_guard guard(mwMutex);
+            if (auto *ew = MultiFindLocked(id)) {
+                ew->posX = x;
+                ew->posY = y;
+            }
+        }
+        if (MessageIsMainThread())
+            MultiMove(id, x, y, center);
+        else
+            MessageQueue(new MessageMultiCallAsync([id, x, y, center]() { GLUTEmu::Instance().MultiMove(id, x, y, center); }));
+    }
+
+    void MultiSetHidden(int32_t id, bool hide) {
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id)) {
+            ew->hidden = hide;
+            if (hide)
+                glfwHideWindow(ew->win);
+            else
+                glfwShowWindow(ew->win);
+            ew->needsRedraw = true;
+        }
+    }
+
+    bool MultiIsHidden(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew ? ew->hidden : false;
+    }
+
+    // _SCREENORDER handleArray(): listed windows first (top first), the rest keep their order below; then by layer
+    void MultiOrderList(const std::vector<int32_t> &ids) {
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (mwOrder.empty() && !mwMainClosed)
+                mwOrder.push_back(0);
+            std::vector<int32_t> out;
+            for (auto id : ids)
+                if (std::find(mwOrder.begin(), mwOrder.end(), id) != mwOrder.end() && std::find(out.begin(), out.end(), id) == out.end())
+                    out.push_back(id);
+            if (out.empty())
+                return;
+            for (auto id : mwOrder)
+                if (std::find(out.begin(), out.end(), id) == out.end())
+                    out.push_back(id);
+            mwOrder = out;
+            MultiSortLocked();
+        }
+        MessageQueue(new MessageMultiRestack());
+    }
+
+    bool MultiSetLayer(int32_t id, int32_t layer) {
+        layer = layer < 0 ? 0 : (layer > 255 ? 255 : layer);
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (id == 0) {
+                if (window == nullptr)
+                    return false;
+                mwMainLayer = layer;
+            } else {
+                auto *ew = MultiFindLocked(id);
+                if (!ew)
+                    return false;
+                ew->layer = layer;
+            }
+            if (mwOrder.empty() && !mwMainClosed)
+                mwOrder.push_back(0);
+            MultiSortLocked();
+        }
+        MultiRunOnMain([this]() { MultiRestack(false); });
+        return true;
+    }
+
+    int32_t MultiGetLayer(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        return MultiLayerLocked(id);
+    }
+
+    // main thread: window style flags (MULTIWIN_STYLE_*). _TRANSPARENT can only be chosen when a window is created.
+    void MultiSetStyle(int32_t id, int32_t flags) {
+        GLFWwindow *w = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (id == 0) {
+                w = window;
+            } else if (auto *ew = MultiFindLocked(id)) {
+                w = ew->win;
+                ew->flags = (flags & ~MULTIWIN_STYLE_TRANSPARENT & MULTIWIN_STYLE_ALL) | (ew->flags & MULTIWIN_STYLE_TRANSPARENT);
+                ew->needsRedraw = true;
+            }
+        }
+        if (!w)
+            return;
+        if (id == 0) {
+            WindowSetBordered(!(flags & MULTIWIN_STYLE_BORDERLESS));
+            WindowSetFloating(flags & MULTIWIN_STYLE_ALWAYSONTOP);
+            WindowSetMousePassthrough(flags & MULTIWIN_STYLE_MOUSEPASS);
+        } else {
+            glfwSetWindowAttrib(w, GLFW_DECORATED, (flags & MULTIWIN_STYLE_BORDERLESS) ? GLFW_FALSE : GLFW_TRUE);
+            glfwSetWindowAttrib(w, GLFW_FLOATING, (flags & MULTIWIN_STYLE_ALWAYSONTOP) ? GLFW_TRUE : GLFW_FALSE);
+            glfwSetWindowAttrib(w, GLFW_MOUSE_PASSTHROUGH, (flags & MULTIWIN_STYLE_MOUSEPASS) ? GLFW_TRUE : GLFW_FALSE);
+        }
+        glfwSetWindowAttrib(w, GLFW_RESIZABLE, (flags & MULTIWIN_STYLE_SIZEABLE) ? GLFW_TRUE : GLFW_FALSE);
+    }
+
+    // main thread
+    int32_t MultiGetStyle(int32_t id) {
+        GLFWwindow *w = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (id == 0)
+                w = window;
+            else if (auto *ew = MultiFindLocked(id))
+                return ew->flags;
+        }
+        if (!w)
+            return 0;
+        int32_t f = 0;
+        if (glfwGetWindowAttrib(w, GLFW_DECORATED) != GLFW_TRUE)
+            f |= MULTIWIN_STYLE_BORDERLESS;
+        if (glfwGetWindowAttrib(w, GLFW_FLOATING) == GLFW_TRUE)
+            f |= MULTIWIN_STYLE_ALWAYSONTOP;
+        if (glfwGetWindowAttrib(w, GLFW_MOUSE_PASSTHROUGH) == GLFW_TRUE)
+            f |= MULTIWIN_STYLE_MOUSEPASS;
+        if (glfwGetWindowAttrib(w, GLFW_RESIZABLE) == GLFW_TRUE)
+            f |= MULTIWIN_STYLE_SIZEABLE;
+        if (glfwGetWindowAttrib(w, GLFW_TRANSPARENT_FRAMEBUFFER) == GLFW_TRUE)
+            f |= MULTIWIN_STYLE_TRANSPARENT;
+        return f;
+    }
+
+    // main thread
+    void MultiSetOpacity(int32_t id, int32_t opacity) {
+        opacity = opacity < 0 ? 0 : (opacity > 255 ? 255 : opacity);
+        if (id == 0) {
+            mwMainOpacity = opacity;
+            WindowSetOpacity(opacity / 255.0f);
+            return;
+        }
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id)) {
+            ew->opacity = opacity;
+            glfwSetWindowOpacity(ew->win, opacity / 255.0f);
+        }
+    }
+
+    // main thread
+    int32_t MultiGetOpacity(int32_t id) {
+        if (id == 0)
+            return mwMainOpacity;
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew ? ew->opacity : 255;
+    }
+
+    // any thread: true once after the user resized the window (_RESIZE(handle))
+    bool MultiTakeResize(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        if (!ew || !ew->resizeEvent)
+            return false;
+        ew->resizeEvent = false;
+        return true;
+    }
+
+    // any thread: client size of the window in screen coordinates (_RESIZEWIDTH/_RESIZEHEIGHT(handle))
+    std::pair<int, int> MultiGetWindowSize(int32_t id) {
+        libqb_mutex_guard guard(mwMutex);
+        if (auto *ew = MultiFindLocked(id))
+            return {ew->winW, ew->winH};
+        return {0, 0};
+    }
+
+    // any thread: the window's image changed size (_SCREENRESIZE). The window is resized to match,
+    // unless the user has resized it again since the program last checked _RESIZE(handle):
+    // the program will answer that newer size itself, and resizing now would fight the user's drag.
+    void MultiResizeImage(int32_t id, int32_t w, int32_t h) {
+        {
+            libqb_mutex_guard guard(mwMutex);
+            auto *ew = MultiFindLocked(id);
+            if (!ew)
+                return;
+            ew->imgW = w;
+            ew->imgH = h;
+            ew->hasPending = false; // a frame of the old size is never shown
+            ew->needsRedraw = true;
+        }
+        auto apply = [id, w, h]() {
+            auto &instance = GLUTEmu::Instance();
+            GLFWwindow *gw = nullptr;
+            {
+                libqb_mutex_guard guard(instance.mwMutex);
+                auto *ew = instance.MultiFindLocked(id);
+                if (!ew || ew->resizeEvent || (ew->winW == w && ew->winH == h) || ew->imgW != w || ew->imgH != h)
+                    return;
+                gw = ew->win;
+                ew->sizeRequestPending = true; // for a deferred _MIDDLE (X11)
+                ew->sizeRequestW = w;
+                ew->sizeRequestH = h;
+            }
+            glfwSetWindowSize(gw, w, h);
+        };
+        if (MessageIsMainThread())
+            apply();
+        else
+            MessageQueue(new MessageMultiCallAsync(apply));
+    }
+
+    int32_t MultiHover() const {
+        return mwHover;
+    }
+
+    int32_t MultiEventWindow() const {
+        return mwEventWindow;
     }
 
     [[nodiscard]] bool MainLoopIsRunning() const {
@@ -2444,6 +3886,7 @@ class GLUTEmu {
     GLUTEmu() {
         mainThreadId = std::this_thread::get_id();
         msgQueueMutex = libqb_mutex_new();
+        mwMutex = libqb_mutex_new();
 
 #ifdef QB64_WINDOWS
         // Set the Windows multimedia timer resolution to 1ms, matching FreeGLUT's behavior.
@@ -2756,7 +4199,8 @@ class GLUTEmu {
 
     /// @brief Get the monitor that the window is currently on, or the primary monitor if the window is not created or not on any monitor.
     /// See the discussion at https://github.com/glfw/glfw/issues/1699
-    GLFWmonitor *WindowGetCurrentMonitorInfo() {
+    GLFWmonitor *WindowGetCurrentMonitorInfo(GLFWwindow *forWindow = nullptr) {
+        GLFWwindow *window = forWindow ? forWindow : this->window; // multi-window: any window
         GLFWmonitor *best = nullptr;
 
         if (window != nullptr) {
@@ -3008,6 +4452,7 @@ class GLUTEmu {
             libqb_log_warn("Failed to load small resource icon");
         }
 
+        MultiSetIconNative(hBigIcon, hSmallIcon); // multi-window: program-wide icon
         return hBigIcon != nullptr && hSmallIcon != nullptr;
     }
 #elif defined(QB64_LINUX)
@@ -3305,6 +4750,30 @@ class GLUTEmu {
     std::thread::id mainThreadId;
     libqb_mutex *msgQueueMutex;
     std::queue<Message *> msgQueue;
+
+    // ---- multi-window state (extra windows opened with _NEWSCREEN) ----
+    libqb_mutex *mwMutex = nullptr;
+    std::vector<ExtraWindow *> mwWindows;  // guarded by mwMutex
+    std::vector<int32_t> mwOrder;          // Z order, top first; 0 = main window (guarded by mwMutex)
+    std::atomic_bool mwMainClosed = false; // main window closed by its close box / _CLOSESCREEN
+    bool mwMainExitOptIn = false;          // _EXIT(_DISPLAY) was called (mwMutex)
+    bool mwMainInIconGroup = false;        // main window minimized by _SCREENICON (no handle) (main thread)
+    // program-wide icon (_ICON) for extra windows (main thread)
+    std::vector<uint32_t> mwIconPixels[2];
+    int mwIconW[2] = {}, mwIconH[2] = {}, mwIconCount = 0;
+#if defined(QB64_WINDOWS)
+    HICON mwIconNative[2] = {}; // resource icons (owned by WindowLoadResourceIconNative)
+    bool mwIconNativeSet = false;
+#endif
+    bool mwMainExitRequest = false;        // main window close box clicked since then (mwMutex)
+    std::atomic_bool mwAnyExtraFocused = false;
+    std::atomic<int32_t> mwHover = -1;      // window under the mouse: -1 none, 0 main, >0 extra id
+    std::atomic<int32_t> mwEventWindow = 0; // window that produced the mouse event being delivered (main thread)
+    bool mwReportedFocus = false;
+    bool mwFocusLossPending = false; // main thread: see MultiReportFocus()
+    int32_t mwMainLayer = 128;             // layer of the main window
+    int32_t mwMainOpacity = 255;           // opacity last set for the main window (read back from here: X11 only reports it with a compositor)
+    std::atomic_bool mwRestacking = false; // set while the program restacks its windows (ignore focus side effects)
 };
 
 std::tuple<int, int, int> GLUTEmu_ScreenGetMode() {
@@ -3757,4 +5226,165 @@ void GLUTEmu_ProgramExit(int exitCode) {
     } else {
         GLUTEmu::Instance().MessageQueue(new GLUTEmu::MessageProgramExit(exitCode));
     }
+}
+
+//----------------------------------------------------------------------------------------------------
+// Multi-window C API (used by window-gui.cpp)
+//----------------------------------------------------------------------------------------------------
+
+bool GLUTEmu_MultiCreate(int32_t id, int32_t width, int32_t height, bool top, std::string_view title, int32_t flags, int32_t opacity) {
+    auto &e = GLUTEmu::Instance();
+    if (!e.WindowIsCreated())
+        return false;
+    bool result = false;
+    std::string t(title);
+    e.MultiRunOnMain([&]() { result = GLUTEmu::Instance().MultiCreate(id, width, height, top, t, flags, opacity); });
+    return result;
+}
+
+void GLUTEmu_MultiDestroy(int32_t id) {
+    auto &e = GLUTEmu::Instance();
+    if (e.MessageIsMainThread()) {
+        e.MultiDestroy(id);
+        return;
+    }
+    GLUTEmu::MessageMultiDestroy msg(id);
+    e.MessageQueue(&msg);
+    msg.WaitForResponse();
+}
+
+void GLUTEmu_MultiShowMain(bool show) {
+    auto &e = GLUTEmu::Instance();
+    if (e.MessageIsMainThread()) {
+        e.MultiShowMain(show);
+        return;
+    }
+    GLUTEmu::MessageMultiShowMain msg(show);
+    e.MessageQueue(&msg);
+    msg.WaitForResponse();
+}
+
+void GLUTEmu_MultiSubmitFrame(int32_t id, const uint32_t *pixels, int32_t width, int32_t height) {
+    GLUTEmu::Instance().MultiSubmitFrame(id, pixels, width, height);
+}
+
+std::vector<GLUTEmu_MultiInfo> GLUTEmu_MultiList() {
+    return GLUTEmu::Instance().MultiList();
+}
+
+bool GLUTEmu_MultiExists(int32_t id) {
+    return GLUTEmu::Instance().MultiExists(id);
+}
+
+int32_t GLUTEmu_MultiOpenCount() {
+    return GLUTEmu::Instance().MultiOpenCount();
+}
+
+int32_t GLUTEmu_MultiTop() {
+    return GLUTEmu::Instance().MultiTop();
+}
+
+bool GLUTEmu_MultiOrder(int32_t id, int32_t op) {
+    return GLUTEmu::Instance().MultiOrder(id, op);
+}
+
+int32_t GLUTEmu_MultiHover() {
+    return GLUTEmu::Instance().MultiHover();
+}
+
+int32_t GLUTEmu_MultiEventWindow() {
+    return GLUTEmu::Instance().MultiEventWindow();
+}
+
+void GLUTEmu_MultiSetTitle(int32_t id, std::string_view title) {
+    std::string t(title);
+    GLUTEmu::Instance().MultiRunOnMain([id, t]() { GLUTEmu::Instance().MultiSetTitle(id, t); });
+}
+
+std::string GLUTEmu_MultiGetTitle(int32_t id) {
+    return GLUTEmu::Instance().MultiGetTitle(id);
+}
+
+void GLUTEmu_MultiMove(int32_t id, int x, int y, bool center) {
+    GLUTEmu::Instance().MultiMoveAsync(id, x, y, center);
+}
+
+std::pair<int, int> GLUTEmu_MultiGetPosition(int32_t id) {
+    return GLUTEmu::Instance().MultiGetPos(id);
+}
+
+void GLUTEmu_MultiSetHidden(int32_t id, bool hide) {
+    GLUTEmu::Instance().MultiRunOnMain([id, hide]() { GLUTEmu::Instance().MultiSetHidden(id, hide); });
+}
+
+bool GLUTEmu_MultiIsHidden(int32_t id) {
+    return GLUTEmu::Instance().MultiIsHidden(id);
+}
+
+void GLUTEmu_MultiOrderList(const std::vector<int32_t> &ids) {
+    GLUTEmu::Instance().MultiOrderList(ids);
+}
+
+bool GLUTEmu_MultiSetLayer(int32_t id, int32_t layer) {
+    return GLUTEmu::Instance().MultiSetLayer(id, layer);
+}
+
+int32_t GLUTEmu_MultiGetLayer(int32_t id) {
+    return GLUTEmu::Instance().MultiGetLayer(id);
+}
+
+void GLUTEmu_MultiSetStyle(int32_t id, int32_t flags) {
+    GLUTEmu::Instance().MultiRunOnMain([id, flags]() { GLUTEmu::Instance().MultiSetStyle(id, flags); });
+}
+
+int32_t GLUTEmu_MultiGetStyle(int32_t id) {
+    int32_t r = 0;
+    GLUTEmu::Instance().MultiRunOnMain([id, &r]() { r = GLUTEmu::Instance().MultiGetStyle(id); });
+    return r;
+}
+
+void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity) {
+    GLUTEmu::Instance().MultiRunOnMain([id, opacity]() { GLUTEmu::Instance().MultiSetOpacity(id, opacity); });
+}
+
+void GLUTEmu_MultiMouseMove(int32_t id, double x, double y) {
+    GLUTEmu::Instance().MultiRunOnMain([id, x, y]() { GLUTEmu::Instance().MultiMouseMove(id, x, y); });
+}
+
+void GLUTEmu_MultiMinimizeProgram() {
+    GLUTEmu::Instance().MultiRunOnMain([]() { GLUTEmu::Instance().MultiMinimizeProgram(); });
+}
+
+void GLUTEmu_MultiMinimizeOne(int32_t id) {
+    GLUTEmu::Instance().MultiRunOnMain([id]() { GLUTEmu::Instance().MultiMinimizeOne(id); });
+}
+
+bool GLUTEmu_MultiIsMinimized(int32_t id) {
+    return GLUTEmu::Instance().MultiIsMinimized(id);
+}
+
+bool GLUTEmu_MultiAllMinimized() {
+    return GLUTEmu::Instance().MultiAllMinimized();
+}
+
+int32_t GLUTEmu_MultiWindowExit(int32_t id) {
+    return GLUTEmu::Instance().MultiWindowExit(id);
+}
+
+bool GLUTEmu_MultiTakeResize(int32_t id) {
+    return GLUTEmu::Instance().MultiTakeResize(id);
+}
+
+std::pair<int, int> GLUTEmu_MultiGetWindowSize(int32_t id) {
+    return GLUTEmu::Instance().MultiGetWindowSize(id);
+}
+
+void GLUTEmu_MultiResizeImage(int32_t id, int32_t width, int32_t height) {
+    GLUTEmu::Instance().MultiResizeImage(id, width, height);
+}
+
+int32_t GLUTEmu_MultiGetOpacity(int32_t id) {
+    int32_t r = 255;
+    GLUTEmu::Instance().MultiRunOnMain([id, &r]() { r = GLUTEmu::Instance().MultiGetOpacity(id); });
+    return r;
 }

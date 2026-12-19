@@ -44,6 +44,7 @@ struct mouse_event {
     uint32_t buttons; // button N uses bit (N - 1): 1=left, 2=right, 3=middle, 4+=extra
     double wheelX;    // horizontal wheel delta since latest _MOUSEINPUT event
     double wheelY;    // vertical wheel delta since latest _MOUSEINPUT event
+    int32_t screen;   // multiple windows: 0 = main window, >0 = image index of the extra window the event came from
 };
 
 static RingBuffer<mouse_event, 65536, true> mouse_event_queue;
@@ -57,6 +58,7 @@ static double g_lastRawMouseX = 0.0;
 static double g_lastRawMouseY = 0.0;
 static bool g_lastRawMouseValid = false;
 static GLUTEnum_MouseCursorMode g_lastRawMouseMode = GLUTEnum_MouseCursorMode::Normal;
+static int32_t g_lastRawMouseScreen = 0; // multiple windows: window the last position came from (0 = main window)
 
 // _MOUSEMOVE uses glfwSetCursorPos, which would otherwise be reported as a large mouse movement on the next position callback.
 static bool g_mouseWarpPending = false;
@@ -202,6 +204,20 @@ double func__mousemovementy() {
 void sub__mousemove(double x, double y) {
     OPTIONAL_GLUT();
 
+    // multi-window: when _DEST is shown in an extra window, the pointer moves into that window
+    // (x, y in its image pixels); otherwise into the main window as before
+    if (const int32_t mwId = multiwin_dest_window()) {
+        if (x < 0.0 || y < 0.0 || x > img[mwId].width - 1.0 || y > img[mwId].height - 1.0) {
+            error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+            return;
+        }
+        g_mouseWarpPending = true; // _MOUSEX/_MOUSEY of that window are image pixels too
+        g_mouseWarpX = x;
+        g_mouseWarpY = y;
+        GLUTEmu_MultiMouseMove(mwId, x, y);
+        return;
+    }
+
     int32_t sx, sy;
     double x2, y2;
     auto textMode = display_page->text;
@@ -266,7 +282,7 @@ void sub__mousemove(double x, double y) {
     x2 += environment_2d__screen_x1;
     y2 += environment_2d__screen_y1;
 
-    GLUTEmu_MouseMove(x2, y2);
+    GLUTEmu_MultiMouseMove(0, x2, y2); // = GLUTEmu_MouseMove(), also while another program window has the focus
 
     // Remember the warp destination so the resulting position callback is not reported as mouse movement.
     g_mouseWarpPending = true;
@@ -282,6 +298,12 @@ error:
 double func__mousex() {
     if (Image_IsSourceConsolePage()) {
         return func__console_mouse_x();
+    }
+
+    if (current_gui_state.screen > 0) { // event from an extra window: already in that image's pixel coordinates
+        int32_t p = (int32_t)std::floor(current_gui_state.x);
+        int32_t lim = (current_gui_state.screen < nextimg && img[current_gui_state.screen].valid) ? img[current_gui_state.screen].width : 1;
+        return p < 0 ? 0 : (p >= lim ? lim - 1 : p);
     }
 
     if (display_page->text) {
@@ -320,6 +342,12 @@ double func__mousex() {
 double func__mousey() {
     if (Image_IsSourceConsolePage()) {
         return func__console_mouse_y();
+    }
+
+    if (current_gui_state.screen > 0) { // event from an extra window: already in that image's pixel coordinates
+        int32_t p = (int32_t)std::floor(current_gui_state.y);
+        int32_t lim = (current_gui_state.screen < nextimg && img[current_gui_state.screen].valid) ? img[current_gui_state.screen].height : 1;
+        return p < 0 ? 0 : (p >= lim ? lim - 1 : p);
     }
 
     if (display_page->text) {
@@ -363,6 +391,14 @@ int32_t func__mouseinput() {
     }
 
     return QB_FALSE;
+}
+
+// Multiple windows: handle of the window that produced the event read by the latest _MOUSEINPUT
+// (_DISPLAY for the main window, the extra window's handle otherwise)
+int32_t func__mouseeventscreen() {
+    if (current_gui_state.screen > 0)
+        return -current_gui_state.screen;
+    return func__display();
 }
 
 int32_t func__mousebutton(int32_t i) {
@@ -423,6 +459,7 @@ void mouse_get_int33_status(uint16_t *buttons, double *x, double *y) {
 
 void Mouse_QueueButtonUpEvent(int button, double x, double y) {
     mouse_event event{};
+    event.screen = GLUTEmu_MultiEventWindow();
     event.x = x;
     event.y = y;
     event.buttons = last_gui_pushed.buttons;
@@ -444,6 +481,7 @@ void Mouse_QueueButtonUpEvent(int button, double x, double y) {
 
 void Mouse_QueueButtonDownEvent(int button, double x, double y) {
     mouse_event event{};
+    event.screen = GLUTEmu_MultiEventWindow();
     event.x = x;
     event.y = y;
     event.buttons = last_gui_pushed.buttons;
@@ -486,6 +524,14 @@ void Mouse_QueuePositionEvent(double x, double y, GLUTEnum_MouseCursorMode mode)
         g_lastRawMouseMode = mode;
     }
 
+    // Multiple windows: each window has its own coordinate system, so the first position
+    // from another window starts a new movement sequence instead of reporting a jump.
+    const int32_t eventScreen = GLUTEmu_MultiEventWindow();
+    if (eventScreen != g_lastRawMouseScreen) {
+        g_lastRawMouseValid = false;
+        g_lastRawMouseScreen = eventScreen;
+    }
+
     double movementx = 0.0;
     double movementy = 0.0;
     if (g_lastRawMouseValid) {
@@ -498,6 +544,7 @@ void Mouse_QueuePositionEvent(double x, double y, GLUTEnum_MouseCursorMode mode)
     g_lastRawMouseY = currentPixelY;
 
     mouse_event event{};
+    event.screen = eventScreen;
     if (mode == GLUTEnum_MouseCursorMode::Disabled) {
         event.x = 0.0;
         event.y = 0.0;
@@ -513,6 +560,7 @@ void Mouse_QueuePositionEvent(double x, double y, GLUTEnum_MouseCursorMode mode)
 
     // Push a second event to clear movement values, matching the old behavior.
     mouse_event reset{};
+    reset.screen = event.screen;
     reset.x = event.x;
     reset.y = event.y;
     reset.buttons = event.buttons;
@@ -570,6 +618,7 @@ void Mouse_QueueScrollEvent(double x, double y, double xOffset, double yOffset) 
     // QB64 convention for _MOUSEWHEEL: negative = up, positive = down.
     // negate Y so that scrolling up gives a negative value as expected.
     mouse_event event{};
+    event.screen = GLUTEmu_MultiEventWindow();
     event.x = x;
     event.y = y;
     event.buttons = last_gui_pushed.buttons;
@@ -580,6 +629,7 @@ void Mouse_QueueScrollEvent(double x, double y, double xOffset, double yOffset) 
 
     // Reset wheel so _MOUSEWHEEL returns 0 on the following _MOUSEINPUT call.
     mouse_event reset{};
+    reset.screen = event.screen;
     reset.x = x;
     reset.y = y;
     reset.buttons = last_gui_pushed.buttons;
@@ -650,7 +700,7 @@ void GLUT_MOUSE_SCROLL_FUNC(double x, double y, double xOffset, double yOffset) 
 }
 
 void GLUT_MOUSE_POSITION_FUNC(double x, double y, GLUTEnum_MouseCursorMode mode) {
-    if (g_mouseInsideWindow || mode == GLUTEnum_MouseCursorMode::Disabled) {
+    if (g_mouseInsideWindow || mode == GLUTEnum_MouseCursorMode::Disabled || GLUTEmu_MultiEventWindow() != 0) {
         Mouse_QueuePositionEvent(x, y, mode);
     }
 }

@@ -1,6 +1,7 @@
 #include "libqb-common.h"
 
 #include "error_handle.h"
+#include "graphics.h"
 #include "window.h"
 #ifdef QB64_WINDOWS
 #    include <windows.h>
@@ -158,7 +159,12 @@ void sub__resize(int32_t on_off, int32_t stretch_smooth) {
     }
 }
 
-int32_t func__resize() {
+int32_t func__resize(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // no extra windows in a console program
+        return QB_FALSE;
+    }
+
     if (resize_snapback)
         return QB_FALSE; // resize must be enabled
 
@@ -170,12 +176,49 @@ int32_t func__resize() {
     return QB_FALSE;
 }
 
-int32_t func__resizewidth() {
+int32_t func__resizewidth(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
     return resize_event_x;
 }
 
-int32_t func__resizeheight() {
+int32_t func__resizeheight(int32_t handle, int32_t passed) {
+    if (passed && handle != func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return 0;
+    }
     return resize_event_y;
+}
+
+// no extra windows in a console program
+int32_t multiwin_dest_window() {
+    return 0;
+}
+
+// _EXIT(windowHandle&): there are no windows (and no close boxes) in a console program
+int32_t multiwin_exit(int32_t handle) {
+    if (handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+    return 0;
+}
+
+// _SCREENRESIZE: no extra windows here, but the image itself can still change size
+void sub__screenresize(int32_t handle, int32_t width, int32_t height) {
+    if (is_error_pending())
+        return;
+    if (handle >= 0 || handle == func__display()) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    int32_t i = -handle;
+    if (i >= nextimg || !img[i].valid) {
+        error(QB_ERROR_INVALID_HANDLE);
+        return;
+    }
+    if (int32_t err = image_resize_in_place(i, width, height))
+        error(err);
 }
 
 int32_t func__scaledwidth() {
@@ -198,9 +241,14 @@ int32_t func__desktoprefreshrate() {
     return 0;
 }
 
-void sub_screenicon() {}
+void sub_screenicon(int32_t handle, int32_t passed) {
+    if (passed && handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
 
-int32_t func_screenicon() {
+int32_t func_screenicon(int32_t handle, int32_t passed) {
+    if (passed && handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
     return QB_FALSE;
 }
 
@@ -300,6 +348,120 @@ uintptr_t func__windowhandle([[maybe_unused]] int32_t type, [[maybe_unused]] int
 #endif
 }
 
-int32_t func_windowexists() {
-    return QB_TRUE;
+int32_t func_windowexists(int32_t handle, int32_t passed) {
+    (void)handle;
+    return passed ? QB_FALSE : QB_TRUE;
+}
+
+// Multiple windows are not available in console-only programs
+int32_t multiwin_top_image() {
+    return 0;
+}
+
+void multiwin_build_frames() {}
+
+bool multiwin_release_image(int32_t index) {
+    (void)index;
+    return true;
+}
+
+int32_t func__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed) {
+    (void)handle;
+    (void)position;
+    (void)flags;
+    (void)opacity;
+    (void)passed;
+    return 0;
+}
+
+void sub__screenorder_array(void *arrayRef) {
+    (void)arrayRef;
+}
+
+void sub__setscreenorder(int32_t handle, int32_t position) {
+    (void)handle;
+    (void)position;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__setscreenorder(int32_t handle) {
+    (void)handle;
+    return 0;
+}
+
+void sub__screenstyle(int32_t handle, int32_t flags) {
+    (void)handle;
+    (void)flags;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__screenstyle(int32_t handle) {
+    (void)handle;
+    return 0;
+}
+
+void sub__screenopacity(int32_t handle, int32_t opacity) {
+    (void)handle;
+    (void)opacity;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__screenopacity(int32_t handle) {
+    (void)handle;
+    return 0;
+}
+
+int32_t func__multiwin_borderless() {
+    return 1;
+}
+
+int32_t func__multiwin_alwaysontop() {
+    return 2;
+}
+
+int32_t func__multiwin_mousepass() {
+    return 4;
+}
+
+int32_t func__multiwin_sizeable() {
+    return 8;
+}
+
+int32_t func__multiwin_transparent() {
+    return 16;
+}
+
+void sub__closescreen(int32_t handle) {
+    (void)handle;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+void sub__screenorder(int32_t handle, int32_t op) {
+    (void)handle;
+    (void)op;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__screentop() {
+    return 0;
+}
+
+int32_t func__mousescreen() {
+    return 0;
+}
+
+int32_t func__multiwin_up() {
+    return MULTIWIN_UP;
+}
+
+int32_t func__multiwin_down() {
+    return MULTIWIN_DOWN;
+}
+
+int32_t func__multiwin_top() {
+    return MULTIWIN_TOP;
+}
+
+int32_t func__multiwin_bottom() {
+    return MULTIWIN_BOTTOM;
 }

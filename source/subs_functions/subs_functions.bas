@@ -146,24 +146,33 @@ SUB reginternal
     id.n = "_Resize"
     id.subfunc = 1
     id.callname = "func__resize"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZE"
+    id.hr_syntax = "_RESIZE[(windowHandle&)]"
     regid
 
     clearid
     id.n = "_ResizeWidth"
     id.subfunc = 1
     id.callname = "func__resizewidth"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEWIDTH"
+    id.hr_syntax = "_RESIZEWIDTH[(windowHandle&)]"
     regid
 
     clearid
     id.n = "_ResizeHeight"
     id.subfunc = 1
     id.callname = "func__resizeheight"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEHEIGHT"
+    id.hr_syntax = "_RESIZEHEIGHT[(windowHandle&)]"
     regid
 
     clearid
@@ -918,8 +927,11 @@ SUB reginternal
     id.n = "_Exit"
     id.subfunc = 1
     id.callname = "func__exit"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_EXIT"
+    id.hr_syntax = "_EXIT[(windowHandle&)]"
     regid
 
     clearid
@@ -3861,15 +3873,224 @@ SUB reginternal
     id.n = "_ScreenIcon" 'name change to from _ICONIFYWINDOW to _SCREENICON to match the screenshow and screenhide
     id.subfunc = 2
     id.callname = "sub_screenicon"
-    id.hr_syntax = "_SCREENICON"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_SCREENICON [windowHandle&]"
     regid
 
     clearid
     id.n = "_ScreenExists"
     id.subfunc = 1
     id.callname = "func_windowexists"
-    id.hr_syntax = "_SCREENEXISTS"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENEXISTS or _SCREENEXISTS(windowHandle&)"
     regid
+
+    '--- multiple windows ---
+    clearid
+    id.n = "_NewScreen"
+    id.subfunc = 1
+    id.callname = "func__newscreen"
+    id.args = 4
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,[?][,[?][,?]]]"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [{_TOP|_BOTTOM}][, [style&][, opacity%]]])"
+    regid
+
+    clearid
+    id.n = "_CloseScreen"
+    id.subfunc = 2
+    id.callname = "sub__closescreen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_CLOSESCREEN windowHandle&"
+    regid
+
+    clearid
+    id.n = "_ScreenOrder"
+    id.subfunc = 2
+    id.callname = "sub__screenorder"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENORDER windowHandle&, {_UP|_DOWN|_TOP|_BOTTOM} or _SCREENORDER handleArray&()"
+    regid
+
+    clearid
+    id.n = "_ScreenOrderArray"
+    id.subfunc = 2
+    id.callname = "sub__screenorder_array"
+    id.args = 1
+    id.arg = MKL$(-3)
+    id.hr_syntax = "_SCREENORDER handleArray&()"
+    regid
+
+    clearid
+    id.n = "_SetScreenOrder"
+    id.subfunc = 2
+    id.callname = "sub__setscreenorder"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SETSCREENORDER windowHandle&, layer%"
+    regid
+
+    clearid
+    id.n = "_SetScreenOrder"
+    id.subfunc = 1
+    id.callname = "func__setscreenorder"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SETSCREENORDER(windowHandle&)"
+    regid
+
+    clearid
+    id.n = "_ScreenStyle"
+    id.subfunc = 2
+    id.callname = "sub__screenstyle"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENSTYLE windowHandle&, style&"
+    regid
+
+    clearid
+    id.n = "_ScreenStyle"
+    id.subfunc = 1
+    id.callname = "func__screenstyle"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENSTYLE(windowHandle&)"
+    regid
+
+    clearid
+    id.n = "_ScreenOpacity"
+    id.subfunc = 2
+    id.callname = "sub__screenopacity"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENOPACITY windowHandle&, opacity%"
+    regid
+
+    clearid
+    id.n = "_ScreenOpacity"
+    id.subfunc = 1
+    id.callname = "func__screenopacity"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENOPACITY(windowHandle&)"
+    regid
+
+    clearid
+    id.n = "_Borderless"
+    id.subfunc = 1
+    id.callname = "func__multiwin_borderless"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_BORDERLESS"
+    regid
+
+    clearid
+    id.n = "_AlwaysOnTop"
+    id.subfunc = 1
+    id.callname = "func__multiwin_alwaysontop"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_ALWAYSONTOP"
+    regid
+
+    clearid
+    id.n = "_MousePass"
+    id.subfunc = 1
+    id.callname = "func__multiwin_mousepass"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSEPASS"
+    regid
+
+    clearid
+    id.n = "_Sizeable"
+    id.subfunc = 1
+    id.callname = "func__multiwin_sizeable"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SIZEABLE"
+    regid
+
+    clearid
+    id.n = "_Transparent"
+    id.subfunc = 1
+    id.callname = "func__multiwin_transparent"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_TRANSPARENT"
+    regid
+
+    clearid
+    id.n = "_ScreenTop"
+    id.subfunc = 1
+    id.callname = "func__screentop"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENTOP"
+    regid
+
+    clearid
+    id.n = "_MouseScreen"
+    id.subfunc = 1
+    id.callname = "func__mousescreen"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSESCREEN"
+    regid
+
+    clearid
+    id.n = "_MouseEventScreen"
+    id.subfunc = 1
+    id.callname = "func__mouseeventscreen"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MOUSEEVENTSCREEN"
+    regid
+
+    clearid
+    id.n = "_ScreenResize"
+    id.subfunc = 2
+    id.callname = "sub__screenresize"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENRESIZE imageHandle&, width&, height&"
+    regid
+
+    clearid
+    id.n = "_Up"
+    id.subfunc = 1
+    id.callname = "func__multiwin_up"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_UP"
+    regid
+
+    clearid
+    id.n = "_Down"
+    id.subfunc = 1
+    id.callname = "func__multiwin_down"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_DOWN"
+    regid
+
+    clearid
+    id.n = "_Top"
+    id.subfunc = 1
+    id.callname = "func__multiwin_top"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_TOP"
+    regid
+
+    clearid
+    id.n = "_Bottom"
+    id.subfunc = 1
+    id.callname = "func__multiwin_bottom"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_BOTTOM"
+    regid
+
 
     clearid
     id.n = "_ControlChr"
@@ -3994,9 +4215,11 @@ SUB reginternal
     id.n = "_ScreenIcon"
     id.subfunc = 1
     id.callname = "func_screenicon"
-    id.args = 0
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENICON"
+    id.hr_syntax = "_SCREENICON[(windowHandle&)]"
     regid
 
     clearid

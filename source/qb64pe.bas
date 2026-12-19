@@ -11844,6 +11844,19 @@ DO
                     GOTO finishedline
                 END IF
 
+                'multiple windows: _SCREENORDER handleArray() (one argument, no comma) -> the array form
+                IF firstelement$ = "_SCREENORDER" AND n > 1 THEN
+                    scrordcomma = 0
+                    FOR scrordi = 2 TO n
+                        IF getelement$(a$, scrordi) = "," THEN scrordcomma = -1: EXIT FOR
+                    NEXT
+                    IF scrordcomma = 0 THEN
+                        try = findid("_SCREENORDERARRAY")
+                        IF Error_Happened THEN GOTO errmes
+                        IF try = 0 THEN a$ = "_SCREENORDERARRAY not found": GOTO errmes
+                    END IF
+                END IF
+
                 'any other "unique" subs can be processed above
 
                 id2 = id
@@ -12123,6 +12136,18 @@ DO
                                 IF (sourcetyp AND ISREFERENCE) = 0 OR (sourcetyp AND ISARRAY) = 0 THEN a$ = "Expected SINGLE array name": GOTO errmes
                                 IF (sourcetyp AND ISFLOAT) = 0 OR (sourcetyp AND UDTMASK) <> 32 THEN a$ = "Expected SINGLE array name": GOTO errmes
                             END IF
+                        END IF
+
+                        'multiple windows: _SCREENORDER handleArray() needs a LONG array
+                        IF firstelement$ = "_SCREENORDER" THEN
+                            IF byteMemberRef$ <> "" THEN
+                                sourcetyp = byteMemberTyp
+                            ELSE
+                                byteArrayCheck$ = evaluate(e$, sourcetyp)
+                                IF Error_Happened THEN GOTO errmes
+                            END IF
+                            IF (sourcetyp AND ISREFERENCE) = 0 OR (sourcetyp AND ISARRAY) = 0 THEN a$ = "Expected LONG array name": GOTO errmes
+                            IF (sourcetyp AND (ISSTRING OR ISFLOAT OR ISOFFSET OR ISUDT OR ISUNSIGNED)) OR (sourcetyp AND UDTMASK) <> 32 THEN a$ = "Expected LONG array name": GOTO errmes
                         END IF
 
                         IF byteMemberRef$ <> "" THEN
