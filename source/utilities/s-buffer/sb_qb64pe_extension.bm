@@ -228,7 +228,30 @@ END SUB
 '--- what the file already holds.
 '---------------------------------------------------------------------
 SUB WriteBufferAt (buf&)
-    IF IsBufChanged%(buf&) _ANDALSO NOT BufMatchesFile%(buf&, SBufN(buf&)) THEN BufToFile buf&, SBufN(buf&)
+    IF IsBufChanged%(buf&) _ANDALSO NOT BufMatchesFile%(buf&, SBufN(buf&)) THEN
+        ' Invalidate BEFORE writing changed generated data, regardless of mtime.
+        IF LEN(tmpdir$) _ANDALSO LEFT$(SBufN(buf&), LEN(tmpdir$)) = tmpdir$ THEN
+            SELECT CASE LCASE$(GetFileExtension$(SBufN(buf&)))
+                CASE "txt", "h", "cpp", "bin", "mk", "rsp"
+                    InvalidateQbxCache
+                    RecordSplitCacheChange MID$(SBufN(buf&), LEN(tmpdir$) + 1)
+            END SELECT
+        END IF
+        BufToFile buf&, SBufN(buf&)
+    END IF
+END SUB
+
+'--- The marker is local to this compiler instance's temp folder. The Makefile
+'--- recreates it only after successfully linking a non-split executable.
+'--- Cache the invalidation only for the current compilation, avoiding a file
+'--- existence check for every changed buffer in large programs.
+SUB InvalidateQbxCache
+    IF QbxCacheInvalidated THEN EXIT SUB
+    IF _FILEEXISTS(tmpdir$ + "qbx_valid.txt") THEN
+        KILL tmpdir$ + "qbx_valid.txt"
+        IF _FILEEXISTS(tmpdir$ + "qbx_valid.txt") THEN ERROR 75
+    END IF
+    QbxCacheInvalidated = -1
 END SUB
 
 '---------------------------------------------------------------------
