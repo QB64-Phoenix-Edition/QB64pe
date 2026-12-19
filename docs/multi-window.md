@@ -40,6 +40,7 @@ In a program with more than one window, use `_EXIT(handle&)` for each window ins
 | `r& = _EXIT(windowHandle&)` | Close-box requests for one window (`_EXIT` with a handle; plain `_EXIT` is unchanged). The **first call** for a window opts it in: from then on its close box (or Alt+F4) no longer closes it and no longer sets plain `_EXIT`, even when it is the last window; `_EXIT(h&)` returns 1 once per click instead (then 0 until the next click) and the program decides, e.g. `_CLOSESCREEN` or `SYSTEM`. Windows that never had `_EXIT(h&)` called keep the normal close-box rules. `_EXIT(_DISPLAY)` is the main window, 0 the top window. A window that is closed (or whose image was freed) returns 0, so it can be checked in a loop without `_SCREENEXISTS`; only a positive handle (never a window) is error 5. A window that is closed and reopened (`_NEWSCREEN(_DISPLAY)`) starts without opt-in. Ctrl+Break is still reported only by plain `_EXIT`. In console-only programs it returns 0. |
 | `_SCREENRESIZE image&, width&, height&` | Changes the size of a graphics image **in place**: same handle, palette, colours and font. The top-left part that fits is kept, new pixels are 0. `VIEW`, `WINDOW` and `VIEW PRINT` are reset to the whole image, and `_MEM` blocks from `_MEMIMAGE` become invalid. If the image is shown in an extra window, the window is resized to match (see `_RESIZE(h&)` below). Error 5 for `_DISPLAY`/screen pages, text-mode images or a size below 1; error 258 for an invalid handle. Works on images without a window too. |
 | `_RESIZE(h&)`, `_RESIZEWIDTH(h&)`, `_RESIZEHEIGHT(h&)` | With a window handle: `_RESIZE(h&)` is -1 once after the user resized that window (needs `_SIZEABLE`) to a size other than its image's; `_RESIZEWIDTH(h&)` / `_RESIZEHEIGHT(h&)` return the window's current client size. Without a handle, or with `_DISPLAY`, they keep their old meaning (the main window). A handle that is not an open window = error 5. |
+| `_SCREENICON [h&]` / `m% = _SCREENICON[(h&)]` | `_SCREENICON` (with or without a handle) is the existing keyword, now with an optional window handle. **Without a handle** the statement minimizes the whole program: every open, visible window that is not already minimized, as **one group**; restoring any window of that group (for example from the taskbar) restores the rest of the group too. Windows the user minimized on his own are not part of the group and stay minimized. **With a handle** it minimizes just that window (no group). Minimizing and restoring done by the user is always per window. The function without a handle is -1 while every open, visible window is minimized; with a handle -1 while that window is minimized (0 for a closed window). Statement on a closed window, or a positive handle = error 5. |
 | `e% = _SCREENEXISTS(h&)` | -1 while that window is open, else 0. `_SCREENEXISTS` without a handle keeps its old meaning (the main window has been created). |
 | `_UP`, `_DOWN`, `_TOP`, `_BOTTOM` | The position values 1, 2, 3, 4 used by `_NEWSCREEN` and `_SCREENORDER`. |
 
@@ -105,6 +106,10 @@ image's size (for example by `_SCREENRESIZE` itself) does not count as a `_RESIZ
   on. On X11 it waits, at most 500 ms, until the window manager has applied a pending `_SCREENRESIZE` and
   reported the frame of a new window; a `_SCREENMOVE x, y` given meanwhile wins.
 * **`_DISPLAY` / `_AUTODISPLAY`:** extra windows are refreshed together with the main window.
+* **`_ICON`** is program-wide: it sets the icon of every window, and windows opened later get the same icon.
+* **`_MOUSEHIDE`, `_MOUSESHOW [style$]`, `_MOUSECURSOR`** are program-wide: the pointer is hidden, shown or given
+  its shape in every window, and windows opened later start with the current setting. `_MOUSEHIDE 2` (pointer
+  captured for relative movement) can capture only one window, so it applies to the main window only.
 * **Close box (window not opted in with `_EXIT(h&)`):** on any window but the last one, it closes that window
   and the program carries on (use `_SCREENEXISTS(h&)` to notice). On the last window it sets `_EXIT`, exactly as
   before (or ends the program if it never calls `_EXIT`).
@@ -130,8 +135,8 @@ windows:
 
 ## Limits in this version
 
-* `SCREEN`, `_FULLSCREEN`, the `_RESIZE` statement (`_RESIZE ON`/`OFF`), `_ICON`, `_SCREENICON`, `_MOUSEMOVE`, `_MOUSEHIDE`/`_MOUSESHOW`
-  still act on the main window only. (Extra windows use the `_SIZEABLE` style and `_RESIZE(h&)` instead.)
+* `SCREEN`, `_FULLSCREEN`, the `_RESIZE` statement (`_RESIZE ON`/`OFF`), `_MOUSEMOVE` and `_MOUSEHIDE 2` still act on the
+  main window only. (Extra windows use `_NEWSCREEN`/`_SCREENRESIZE`, the `_SIZEABLE` style and `_RESIZE(h&)` instead.)
 * Extra windows show 32-bit and 256-colour images (the 256-colour palette is applied). Text-mode (`SCREEN 0` style)
   images can not be shown in an extra window yet, and hardware images / `_GL` drawing appear only in the main window.
 * Extra windows open at the size of their image (scaled by the desktop if it uses HiDPI scaling). With `_SIZEABLE`
@@ -175,7 +180,7 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 
 ## Tests (docs/multi-window/tests)
 
-`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` / `mw7.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py` / `harness7.py`, which run the program on a virtual X display (Xvfb),
+`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` / `mw7.bas` / `mw8.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py` / `harness7.py` / `harness8.py`, which run the program on a virtual X display (Xvfb),
 take screenshots, and send real mouse clicks, key presses and close-box messages:
 
 | Checked | Result on Linux (Xvfb) |
@@ -211,6 +216,8 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | plain `_EXIT` unchanged: the close box of a last window that is not opted in sets it | pass |
 | single-window program using only `_EXIT(_DISPLAY)` is not ended by its close box | pass |
 | `_SCREENMOVE _MIDDLE` under a window manager (`fakewm.c`: title bar, top panel, delayed resizes; `mw7.bas` / `harness7.py`): main window; extra window right after `_NEWSCREEN` and right after `_SCREENRESIZE`; an explicit move wins | pass (2 fail without the fix) |
+| `_SCREENICON` under a window manager (`mw8.bas` / `harness8.py`): group minimize; a taskbar restore of one window restores the group; `_SCREENICON h&` and user minimize/restore stay per window; a user-minimized window stays out of the group; functions; errors | pass |
+| `_ICON` on every window, inherited by windows opened later; `_MOUSEHIDE` / `_MOUSESHOW "CROSSHAIR"` / plain `_MOUSESHOW` / `_MOUSECURSOR` give the same pointer in every window, also in windows opened later (pointer image read back with XFixes) | pass |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
 | console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 (`_SCREENRESIZE` still resizes the image) | pass |
 | CUBES3: three windows, snap, same frame in all three (`harness4.py`) | pass |

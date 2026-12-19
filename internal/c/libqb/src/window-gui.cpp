@@ -352,14 +352,40 @@ int32_t func__desktoprefreshrate() {
     return std::get<2>(GLUTEmu_ScreenGetMode());
 }
 
-void sub_screenicon() {
+// _SCREENICON [windowHandle&]
+// Without a handle: minimize the whole program as one group (restoring any window of the group from the
+// taskbar restores the rest). With a handle: minimize just that window. Windows the user minimizes or
+// restores on their own are not affected.
+void sub_screenicon(int32_t handle, int32_t passed) {
     NEEDS_GLUT();
-    GLUTEmu_WindowMinimize();
+    if (is_error_pending())
+        return;
+    if (!passed) {
+        GLUTEmu_MultiMinimizeProgram();
+        return;
+    }
+    int32_t id = handle > 0 ? -1 : multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id)) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    GLUTEmu_MultiMinimizeOne(id);
 }
 
-int32_t func_screenicon() {
+// _SCREENICON[(windowHandle&)]: without a handle -1 while every open window is minimized; with a handle
+// -1 while that window is minimized (0 for a closed window, error 5 for a positive handle)
+int32_t func_screenicon(int32_t handle, int32_t passed) {
+    if (passed && handle > 0) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return QB_FALSE;
+    }
     OPTIONAL_GLUT(QB_FALSE);
-    return QB_BOOL(GLUTEmu_WindowIsMinimized());
+    if (!passed)
+        return QB_BOOL(GLUTEmu_MultiAllMinimized());
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || !GLUTEmu_MultiExists(id))
+        return QB_FALSE;
+    return QB_BOOL(GLUTEmu_MultiIsMinimized(id));
 }
 
 int32_t func__hasfocus() {

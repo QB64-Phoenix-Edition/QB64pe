@@ -236,9 +236,14 @@ int32_t func__desktoprefreshrate() {
     return 0;
 }
 
-void sub_screenicon() {}
+void sub_screenicon(int32_t handle, int32_t passed) {
+    if (passed && handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
 
-int32_t func_screenicon() {
+int32_t func_screenicon(int32_t handle, int32_t passed) {
+    if (passed && handle > 0)
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
     return QB_FALSE;
 }
 

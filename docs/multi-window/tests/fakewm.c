@@ -4,6 +4,8 @@
 // - applies resizes, and reports the frame extents of new windows, only after DELAY_MS
 //   (like a real WM, the geometry is not final when the client's request returns)
 // - honours StaticGravity (GLFW): a requested position is the client origin
+// - minimize/restore (ICCCM): WM_CHANGE_STATE IconicState hides the frame and sets WM_STATE Iconic;
+//   a MapRequest of a minimized window (what a taskbar click or glfwRestoreWindow does) restores it
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -29,12 +31,18 @@ typedef struct {
     int pendW, pendH;      // resize waiting for DELAY_MS
     long long resizeAt;    // ms, 0 = none
     long long extentsAt;   // ms, 0 = done
+    int iconic;
 } Client;
 
 static Display *dpy;
 static Window root;
 static Client cl[MAXW];
-static Atom aExtents, aWorkarea, aCardinal;
+static Atom aExtents, aWorkarea, aCardinal, aWMState, aChangeState;
+
+static void set_wm_state(Window w, long state) { // ICCCM WM_STATE: 1 = Normal, 3 = Iconic
+    long v[2] = {state, None};
+    XChangeProperty(dpy, w, aWMState, aWMState, 32, PropModeReplace, (unsigned char *)v, 2);
+}
 
 static long long now_ms(void) {
     struct timeval tv;
@@ -89,8 +97,20 @@ static void manage(Window w) {
         XReparentWindow(dpy, w, c->frame, BL, BT);
         c->extentsAt = now_ms() + DELAY_MS;
     }
+    c->iconic = 0;
     XMapWindow(dpy, c->frame);
     XMapWindow(dpy, w);
+    set_wm_state(w, 1);
+}
+
+static void iconify(Window w) {
+    Client *c = find(w);
+    if (!c || c->iconic)
+        return;
+    c->iconic = 1;
+    XUnmapWindow(dpy, c->client); // ICCCM: the WM unmaps a minimized window; mapping it again restores it
+    XUnmapWindow(dpy, c->frame);
+    set_wm_state(c->client, 3);
 }
 
 static void apply_due(void) {
@@ -131,6 +151,8 @@ int main(void) {
     aExtents = XInternAtom(dpy, "_NET_FRAME_EXTENTS", False);
     aWorkarea = XInternAtom(dpy, "_NET_WORKAREA", False);
     aCardinal = XA_CARDINAL;
+    aWMState = XInternAtom(dpy, "WM_STATE", False);
+    aChangeState = XInternAtom(dpy, "WM_CHANGE_STATE", False);
     int sw = DisplayWidth(dpy, DefaultScreen(dpy)), sh = DisplayHeight(dpy, DefaultScreen(dpy));
     long wa[4] = {0, PANEL, sw, sh - PANEL};
     XChangeProperty(dpy, root, aWorkarea, aCardinal, 32, PropModeReplace, (unsigned char *)wa, 4);
@@ -186,6 +208,11 @@ int main(void) {
                 } else {
                     send_configure(c); // move only: confirm now (a resize is confirmed when applied)
                 }
+            } else if (ev.type == ClientMessage && ev.xclient.message_type == aChangeState) {
+                if (getenv("FAKEWM_LOG"))
+                    fprintf(stderr, "WM_CHANGE_STATE win %lx state %ld\n", ev.xclient.window, ev.xclient.data.l[0]);
+                if (ev.xclient.data.l[0] == 3)
+                    iconify(ev.xclient.window);
             } else if (ev.type == UnmapNotify || ev.type == DestroyNotify) {
                 Window w = ev.type == UnmapNotify ? ev.xunmap.window : ev.xdestroywindow.window;
                 Client *c = find(w);

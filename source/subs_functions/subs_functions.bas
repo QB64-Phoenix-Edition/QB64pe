@@ -3873,7 +3873,10 @@ SUB reginternal
     id.n = "_ScreenIcon" 'name change to from _ICONIFYWINDOW to _SCREENICON to match the screenshow and screenhide
     id.subfunc = 2
     id.callname = "sub_screenicon"
-    id.hr_syntax = "_SCREENICON"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_SCREENICON [windowHandle&]"
     regid
 
     clearid
@@ -4212,9 +4215,11 @@ SUB reginternal
     id.n = "_ScreenIcon"
     id.subfunc = 1
     id.callname = "func_screenicon"
-    id.args = 0
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENICON"
+    id.hr_syntax = "_SCREENICON[(windowHandle&)]"
     regid
 
     clearid

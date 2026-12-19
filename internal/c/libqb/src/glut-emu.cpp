@@ -755,6 +755,8 @@ class GLUTEmu {
                     glfwSetWindowIconifyCallback(window, [](GLFWwindow *win, int iconified) {
                         auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
                         instance->isWindowMinimized = (iconified == GLFW_TRUE);
+                        if (!instance->isWindowMinimized)
+                            instance->MultiIconGroupRestored(0); // multi-window: _SCREENICON group
 #if defined(QB64_WINDOWS)
                         // The restore notification may precede the size callbacks.
                         if (!instance->isWindowMinimized)
@@ -920,6 +922,7 @@ class GLUTEmu {
                     image[1].height = 16;
 
                     glfwSetWindowIcon(window, 2, image);
+                    MultiSetIconImages(2, image); // multi-window: program-wide icon
                 }
 
                 return;
@@ -959,6 +962,7 @@ class GLUTEmu {
                 images[1].height = imgSmall->height;
 
                 glfwSetWindowIcon(window, 2, images);
+                MultiSetIconImages(2, images); // multi-window: program-wide icon
             }
         } else {
             if (!Image_IsHandleValid(largeImageHandle) && !Image_IsHandleValid(smallImageHandle)) {
@@ -2216,6 +2220,7 @@ class GLUTEmu {
             cursor = glfwCreateStandardCursor(static_cast<int>(style));
             if (cursor != nullptr) {
                 glfwSetCursor(window, cursor);
+                MultiApplyCursor(); // multi-window: program-wide pointer
 
                 libqb_log_trace("Mouse cursor set to standard style %d", int(style));
 
@@ -2267,6 +2272,7 @@ class GLUTEmu {
             cursor = glfwCreateCursor(&cursorImage, hotspotX, hotspotY);
             if (cursor != nullptr) {
                 glfwSetCursor(window, cursor);
+                MultiApplyCursor(); // multi-window: program-wide pointer
 
                 libqb_log_trace("Mouse cursor set to custom image (handle: %d, hotspot: (%d, %d))", imageHandle, hotspotX, hotspotY);
 
@@ -2285,6 +2291,7 @@ class GLUTEmu {
         if (window != nullptr) {
             glfwSetInputMode(window, GLFW_CURSOR, static_cast<int>(mode));
             cursorMode = GLUTEnum_MouseCursorMode(glfwGetInputMode(window, GLFW_CURSOR));
+            MultiApplyCursorMode(mode); // multi-window: program-wide pointer (_MOUSEHIDE 2 stays on the main window)
 
             libqb_log_trace("Mouse cursor mode set to %d", int(mode));
         } else {
@@ -2518,6 +2525,8 @@ class GLUTEmu {
         int winW = 0, winH = 0;   // client size (screen coordinates), kept up to date by the size callback
         bool resizeEvent = false; // the user resized the window to a size other than the image's (read by _RESIZE(handle))
         bool exitOptIn = false;   // _EXIT(handle) was called for this window: its close box only sets exitRequest
+        bool minimized = false;   // iconified (mwMutex)
+        bool inIconGroup = false; // minimized by _SCREENICON (no handle) together with the program (main thread)
         bool exitRequest = false; // close box clicked since the last _EXIT(handle)
         // _SCREENMOVE _MIDDLE (main thread only). X11: the WM may apply a resize, and report the frame
         // extents of a new window, after glfwSetWindowSize / glfwShowWindow return, so the center waits.
@@ -2967,6 +2976,17 @@ class GLUTEmu {
             ew->posY = y;
         });
         glfwGetWindowPos(gw, &ew->posX, &ew->posY);
+        glfwSetWindowIconifyCallback(gw, [](GLFWwindow *win, int iconified) {
+            auto &instance = GLUTEmu::Instance();
+            auto *ew = MultiFromGLFW(win);
+            {
+                libqb_mutex_guard guard(instance.mwMutex);
+                ew->minimized = (iconified == GLFW_TRUE);
+            }
+            if (iconified != GLFW_TRUE)
+                instance.MultiIconGroupRestored(ew->id);
+        });
+        MultiApplyLook(gw); // the program's icon and mouse pointer
 
         {
             libqb_mutex_guard guard(mwMutex);
@@ -3170,6 +3190,181 @@ class GLUTEmu {
         bool r = ew->exitRequest;
         ew->exitRequest = false;
         return r ? 1 : 0;
+    }
+
+    // ---- program-wide look and _SCREENICON (all main thread) ----
+
+    std::vector<GLFWwindow *> MultiNativeWindows() {
+        std::vector<GLFWwindow *> list;
+        libqb_mutex_guard guard(mwMutex);
+        for (auto *ew : mwWindows)
+            if (ew->win)
+                list.push_back(ew->win);
+        return list;
+    }
+
+    // _ICON (images or QB64's default icon): keep a copy for windows opened later, apply to the open ones
+    void MultiSetIconImages(int count, const GLFWimage *images) {
+        mwIconCount = std::min(count, 2);
+        for (int i = 0; i < mwIconCount; i++) {
+            mwIconW[i] = images[i].width;
+            mwIconH[i] = images[i].height;
+            mwIconPixels[i].assign(images[i].pixels, images[i].pixels + size_t(images[i].width) * images[i].height * 4);
+        }
+#if defined(QB64_WINDOWS)
+        mwIconNativeSet = false;
+#endif
+        for (auto *w : MultiNativeWindows())
+            glfwSetWindowIcon(w, count, images);
+    }
+
+#if defined(QB64_WINDOWS)
+    // _ICON with the EXE's resource icon
+    void MultiSetIconNative(HICON big, HICON small) {
+        mwIconNative[0] = big;
+        mwIconNative[1] = small;
+        mwIconNativeSet = true;
+        mwIconCount = 0;
+        for (auto *w : MultiNativeWindows())
+            MultiApplyIconNative(w);
+    }
+
+    void MultiApplyIconNative(GLFWwindow *w) {
+        if (auto hWnd = glfwGetWin32Window(w)) {
+            if (mwIconNative[0])
+                SendMessage(hWnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(mwIconNative[0]));
+            if (mwIconNative[1])
+                SendMessage(hWnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(mwIconNative[1]));
+        }
+    }
+#endif
+
+    // _MOUSESHOW style$ / custom cursor: the same pointer shape in every window
+    void MultiApplyCursor() {
+        for (auto *w : MultiNativeWindows())
+            glfwSetCursor(w, cursor);
+    }
+
+    // _MOUSEHIDE / _MOUSESHOW: hidden or normal in every window. _MOUSEHIDE 2 (disabled: captured pointer,
+    // relative movement) can capture only one window, so it stays on the main window.
+    void MultiApplyCursorMode(GLUTEnum_MouseCursorMode mode) {
+        if (mode == GLUTEnum_MouseCursorMode::Disabled)
+            return;
+        for (auto *w : MultiNativeWindows())
+            glfwSetInputMode(w, GLFW_CURSOR, static_cast<int>(mode));
+    }
+
+    // a new extra window: the program's current icon and mouse pointer
+    void MultiApplyLook(GLFWwindow *w) {
+        if (mwIconCount > 0) {
+            GLFWimage images[2];
+            for (int i = 0; i < mwIconCount; i++)
+                images[i] = {mwIconW[i], mwIconH[i], reinterpret_cast<unsigned char *>(mwIconPixels[i].data())};
+            glfwSetWindowIcon(w, mwIconCount, images);
+        }
+#if defined(QB64_WINDOWS)
+        if (mwIconNativeSet)
+            MultiApplyIconNative(w);
+#endif
+        if (cursor)
+            glfwSetCursor(w, cursor);
+        if (cursorMode == GLUTEnum_MouseCursorMode::Hidden)
+            glfwSetInputMode(w, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    }
+
+    // _SCREENICON without a handle: minimize every open, visible, not yet minimized window as one group.
+    // Restoring any window of the group restores the rest of it (MultiIconGroupRestored); windows the
+    // user had minimized on their own are not part of the group.
+    void MultiMinimizeProgram() {
+        std::vector<GLFWwindow *> extra;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            for (auto *ew : mwWindows) {
+                ew->inIconGroup = false;
+                if (ew->win && !ew->hidden && !ew->minimized) {
+                    ew->inIconGroup = true;
+                    extra.push_back(ew->win);
+                }
+            }
+        }
+        const bool mainToo = window && !mwMainClosed && !isWindowHidden && !isWindowMinimized;
+        mwMainInIconGroup = mainToo;
+        for (auto *w : extra)
+            glfwIconifyWindow(w);
+        if (mainToo)
+            WindowMinimize();
+    }
+
+    // _SCREENICON windowHandle&: just that window (not a group)
+    void MultiMinimizeOne(int32_t id) {
+        if (id == 0) {
+            WindowMinimize();
+            return;
+        }
+        GLFWwindow *w = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (auto *ew = MultiFindLocked(id))
+                w = ew->win;
+        }
+        if (w)
+            glfwIconifyWindow(w);
+    }
+
+    // a window was restored (id 0 = main): if it belonged to the _SCREENICON group, restore the others too
+    void MultiIconGroupRestored(int32_t id) {
+        std::vector<GLFWwindow *> others;
+        bool member = false, mainToo = false;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (id == 0) {
+                member = mwMainInIconGroup;
+            } else if (auto *ew = MultiFindLocked(id)) {
+                member = ew->inIconGroup;
+            }
+            if (!member)
+                return;
+            // end the group first, so the windows restored below do not start this again
+            for (auto *ew : mwWindows) {
+                if (ew->inIconGroup && ew->id != id && ew->win)
+                    others.push_back(ew->win);
+                ew->inIconGroup = false;
+            }
+            mainToo = mwMainInIconGroup && id != 0;
+            mwMainInIconGroup = false;
+        }
+        for (auto *w : others)
+            glfwRestoreWindow(w);
+        if (mainToo)
+            WindowRestore();
+    }
+
+    // any thread: _SCREENICON(windowHandle&)
+    bool MultiIsMinimized(int32_t id) {
+        if (id == 0)
+            return isWindowMinimized;
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew && ew->minimized;
+    }
+
+    // any thread: _SCREENICON without a handle: every open, visible window is minimized
+    bool MultiAllMinimized() {
+        bool any = false;
+        if (window && !mwMainClosed && !isWindowHidden) {
+            if (!isWindowMinimized)
+                return false;
+            any = true;
+        }
+        libqb_mutex_guard guard(mwMutex);
+        for (auto *ew : mwWindows) {
+            if (ew->hidden)
+                continue;
+            if (!ew->minimized)
+                return false;
+            any = true;
+        }
+        return any || isWindowMinimized;
     }
 
     bool MultiExists(int32_t id) {
@@ -4193,6 +4388,7 @@ class GLUTEmu {
             libqb_log_warn("Failed to load small resource icon");
         }
 
+        MultiSetIconNative(hBigIcon, hSmallIcon); // multi-window: program-wide icon
         return hBigIcon != nullptr && hSmallIcon != nullptr;
     }
 #elif defined(QB64_LINUX)
@@ -4497,6 +4693,14 @@ class GLUTEmu {
     std::vector<int32_t> mwOrder;          // Z order, top first; 0 = main window (guarded by mwMutex)
     std::atomic_bool mwMainClosed = false; // main window closed by its close box / _CLOSESCREEN
     bool mwMainExitOptIn = false;          // _EXIT(_DISPLAY) was called (mwMutex)
+    bool mwMainInIconGroup = false;        // main window minimized by _SCREENICON (no handle) (main thread)
+    // program-wide icon (_ICON) for extra windows (main thread)
+    std::vector<uint32_t> mwIconPixels[2];
+    int mwIconW[2] = {}, mwIconH[2] = {}, mwIconCount = 0;
+#if defined(QB64_WINDOWS)
+    HICON mwIconNative[2] = {}; // resource icons (owned by WindowLoadResourceIconNative)
+    bool mwIconNativeSet = false;
+#endif
     bool mwMainExitRequest = false;        // main window close box clicked since then (mwMutex)
     std::atomic_bool mwAnyExtraFocused = false;
     std::atomic<int32_t> mwHover = -1;      // window under the mouse: -1 none, 0 main, >0 extra id
@@ -5077,6 +5281,22 @@ int32_t GLUTEmu_MultiGetStyle(int32_t id) {
 
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity) {
     GLUTEmu::Instance().MultiRunOnMain([id, opacity]() { GLUTEmu::Instance().MultiSetOpacity(id, opacity); });
+}
+
+void GLUTEmu_MultiMinimizeProgram() {
+    GLUTEmu::Instance().MultiRunOnMain([]() { GLUTEmu::Instance().MultiMinimizeProgram(); });
+}
+
+void GLUTEmu_MultiMinimizeOne(int32_t id) {
+    GLUTEmu::Instance().MultiRunOnMain([id]() { GLUTEmu::Instance().MultiMinimizeOne(id); });
+}
+
+bool GLUTEmu_MultiIsMinimized(int32_t id) {
+    return GLUTEmu::Instance().MultiIsMinimized(id);
+}
+
+bool GLUTEmu_MultiAllMinimized() {
+    return GLUTEmu::Instance().MultiAllMinimized();
 }
 
 int32_t GLUTEmu_MultiWindowExit(int32_t id) {
