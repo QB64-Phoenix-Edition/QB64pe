@@ -241,4 +241,8 @@ Not tested yet: a real desktop with a window manager, Windows, macOS.
   movement restarts when that window changes.
 * `source/subs_functions/subs_functions.bas`, `syntax_highlighter_list.bas` - keyword registration and IDE colouring.
 * `source/qb64pe.bas` - `_SCREENORDER` with a single array argument selects the array form, and the array must be LONG.
-* `internal/source/` - regenerated from the new compiler source.
+* `internal/source/` is **not** part of this branch: it is regenerated automatically after a merge to main. To
+  try the new keywords from a checkout of this branch, build as usual (`./setup_lnx.sh`, `setup_win.cmd`,
+  `setup_osx.command`), then rebuild the compiler from its BASIC source once:
+  `./qb64pe -x source/qb64pe.bas -o qb64pe` (on Windows `qb64pe -x source\qb64pe.bas -o qb64pe_new.exe`, then
+  replace `qb64pe.exe` with it, since a running EXE can't overwrite itself).
