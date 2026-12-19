@@ -1,3 +1,6 @@
+' Enable compiler-only cache hooks in the shared buffer library.
+$LET QB64PE_BUILD_OBJECT_CACHE = 1
+
 'All variables will be of type LONG unless explicitly defined
 DEFLNG A-Z
 

@@ -229,6 +229,7 @@ END SUB
 '---------------------------------------------------------------------
 SUB WriteBufferAt (buf&)
     IF IsBufChanged%(buf&) _ANDALSO NOT BufMatchesFile%(buf&, SBufN(buf&)) THEN
+        $IF QB64PE_BUILD_OBJECT_CACHE THEN
         ' Invalidate BEFORE writing changed generated data, regardless of mtime.
         IF LEN(tmpdir$) _ANDALSO LEFT$(SBufN(buf&), LEN(tmpdir$)) = tmpdir$ THEN
             SELECT CASE LCASE$(GetFileExtension$(SBufN(buf&)))
@@ -237,10 +238,12 @@ SUB WriteBufferAt (buf&)
                     RecordSplitCacheChange MID$(SBufN(buf&), LEN(tmpdir$) + 1)
             END SELECT
         END IF
+        $END IF
         BufToFile buf&, SBufN(buf&)
     END IF
 END SUB
 
+$IF QB64PE_BUILD_OBJECT_CACHE THEN
 '--- The marker is local to this compiler instance's temp folder. The Makefile
 '--- recreates it only after successfully linking a non-split executable.
 '--- Cache the invalidation only for the current compilation, avoiding a file
@@ -253,6 +256,7 @@ SUB InvalidateQbxCache
     END IF
     QbxCacheInvalidated = -1
 END SUB
+$END IF
 
 '---------------------------------------------------------------------
 '--- Writes a buffer out and hands its memory back, for a file that is
