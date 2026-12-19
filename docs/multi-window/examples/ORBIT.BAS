@@ -54,7 +54,8 @@ SCREEN win(0)
 _SCREENSHOW
 DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS
 _TITLE "Image Sample Orbitor"
-win(0) = _DISPLAY ' the main window's handle
+win(0) = _DISPLAY ' the main window's image
+_KEYSOURCE _FOLLOWFOCUS ' Esc works in any of the three windows
 
 win(1) = _NEWIMAGE(WIN_W, WIN_H, 32)
 win(2) = _NEWIMAGE(WIN_W, WIN_H, 32)
@@ -105,10 +106,10 @@ DO
     END IF
 
     _LIMIT 60
-LOOP UNTIL _KEYHIT = 27 OR _SCREENEXISTS(_DISPLAY) = 0 OR _EXIT
+LOOP UNTIL _KEYHIT = 27 OR _SCREENEXISTS(0) = 0 OR _EXIT
 
 '---- 4. clean up ------------------------------------------------------------------------------
-IF _SCREENEXISTS(_DISPLAY) THEN ' freeing the last open window is not allowed, so only free these
+IF _SCREENEXISTS(0) THEN ' freeing the last open window is not allowed, so only free these
     _FREEIMAGE win(1) '            while the main window is still open; SYSTEM releases the rest
     _FREEIMAGE win(2)
 END IF

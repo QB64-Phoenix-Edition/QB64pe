@@ -3,6 +3,7 @@
 #include "glut-emu.h"
 #include "qbs.h"
 #include <cstdint>
+#include <vector>
 
 void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_ButtonAction action, int modifiers);
 void GLUT_KEYBOARD_CHARACTER_FUNC(char32_t codepoint, int modifiers);
@@ -15,6 +16,16 @@ void keyboard_clear_keyhit_buffer();
 bool keyboard_pop_port60h_event(uint8_t *out);
 void keyboard_set_last_port60h_value(uint8_t v);
 uint8_t keyboard_get_last_port60h_value();
+
+// Multiple windows (_KEYSOURCE): the unread keys of one screen while another screen is the key source
+struct KeyboardBufferSnapshot {
+    std::vector<int64_t> keyhit; // _KEYHIT
+    std::vector<uint8_t> bios;   // INKEY$ / INPUT (pairs of bytes)
+    std::vector<uint8_t> port60; // INP(&H60)
+};
+void keyboard_take_buffers(KeyboardBufferSnapshot &out);
+void keyboard_append_buffers(const KeyboardBufferSnapshot &in);
+void keyboard_release_all_keys();
 
 int32_t func__capslock();
 int32_t func__scrolllock();

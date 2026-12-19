@@ -67,20 +67,23 @@ def rec(tag):
 try:
     ok=waitstate(1,20); check('mw5 reached resize step', ok)
     L=log(); D,H=rec('D')
-    check('_SCREENRESIZE keeps _MEMIMAGE valid before / invalid after', rec('T')==[-1] and rec('M')==[0])
-    check('_SCREENRESIZE: image is 320x100', rec('W')==[320,100])
-    check('_SCREENRESIZE keeps old pixels, new area 0', rec('P')==[-1,-1,-1])
+    check('screen handles: main 0, extra -16777217', D==0 and H==-16777217)
+    check('_SCREENSURFACE: screen now shows a 320x100 image', rec('W')==[320,100])
+    check('_SOURCE screenHandle reads the new image; _SOURCE reports the image', rec('P')==[-1,-1,-1])
+    check('_SCREENSURFACE(h) = new image, old image unchanged', rec('S')==[-1,200,150])
+    check('freeing the old image keeps the window', rec('M')==[-1])
     ew=[w for w in windows() if w[3]==320 and w[4]==100]
-    check('_SCREENRESIZE resizes the window to match', len(ew)==1)
+    check('_SCREENSURFACE resizes the window to match', len(ew)==1)
     check('own resize is not a _RESIZE event; size reported', rec('R')==[0,320,100])
-    check('errors: _DISPLAY, positive handle, text image, zero size', rec('E1')==[5] and rec('E2')==[5] and rec('E3')==[5] and rec('E4')==[5])
-    check('_SCREENRESIZE on an image without a window', rec('O')==[30,40,4])
-    check('_RESIZE(_DISPLAY) = _RESIZE (main window)', rec('N')==[0,0])
+    check('errors: text image, not a screen, main image, image of another screen, unused handle, _DISPLAY as screen',
+          [rec(t) for t in ('E1','E2','E3','E4','E5','E6')]==[[5]]*6)
+    check('_RESIZE(0) = _RESIZE (main window)', rec('N')==[0,0])
+    check('_SCREENSURFACE 0, img = SCREEN img', rec('Z')==[-1,-1])
     if ew:
         X.XResizeWindow(dpy,ew[0][0],260,180); X.XFlush(dpy)
     ack(1)
     ok=waitstate(2,20); check('mw5 reached mouse step', ok)
-    check('user resize: _RESIZE(h) true, new size, image follows', rec('U')==[-1,260,180,260,180])
+    check('user resize: _RESIZE(h) true, new size, new image via _SCREENSURFACE', rec('U')==[-1,260,180,260,180])
     check('no second event, window keeps user size', rec('V')==[0,260,180])
     ew=[w for w in windows() if w[3]==260 and w[4]==180]
     check('window still 260x180', len(ew)==1)
@@ -101,7 +104,7 @@ try:
     Q=[[int(float(v)) for v in l[1:]] for l in log() if l and l[0]=='Q']
     print('events',Q)
     mainev=[q for q in Q if q[0]==D]; extra=[q for q in Q if q[0]==H]
-    check('_MOUSEEVENTSCREEN: main-window events = _DISPLAY', any(q[1]==60 and q[2]==55 for q in mainev))
+    check('_MOUSEEVENTSCREEN: main-window events = 0', any(q[1]==60 and q[2]==55 for q in mainev))
     check('_MOUSEEVENTSCREEN: extra-window events = its handle, image coords', any(q[1]==30 and q[2]==35 for q in extra))
     check('every event is from one of the two windows', len(Q)>0 and all(q[0] in (D,H) for q in Q))
     check('no movement jump when crossing windows', all(abs(q[3])<=20 and abs(q[4])<=20 for q in Q))

@@ -1,4 +1,4 @@
-' mw5: _SCREENRESIZE, _RESIZE(handle) / _RESIZEWIDTH(handle) / _RESIZEHEIGHT(handle),
+' mw5: _SCREENSURFACE, _RESIZE(handle) / _RESIZEWIDTH(handle) / _RESIZEHEIGHT(handle),
 '      _MOUSEEVENTSCREEN and _MOUSEMOVEMENTX/Y across windows. Driven by harness5.py.
 DIM SHARED errnum AS LONG
 SCREEN _NEWIMAGE(300, 200, 32)
@@ -9,35 +9,39 @@ ON ERROR GOTO eh
 img& = _NEWIMAGE(200, 150, 32)
 _DEST img&
 CLS , _RGB32(10, 20, 30)
-PSET (5, 5), _RGB32(255, 0, 0)
 _DEST 0
 h& = _NEWSCREEN(img&, , _SIZEABLE)
 _DEST h&: _SCREENMOVE 400, 0: _DEST 0
 _DELAY 0.5
-PRINT #1, "D"; _DISPLAY; h&
+PRINT #1, "D"; 0; h&
 
-DIM m AS _MEM
-m = _MEMIMAGE(img&)
-PRINT #1, "T"; _MEMEXISTS(m)
-_SCREENRESIZE h&, 320, 100
+' a new image for the same screen: the window takes its size, the old image is not changed
+img2& = _NEWIMAGE(320, 100, 32)
+_DEST img2&: CLS , _RGB32(0, 0, 255): PSET (5, 5), _RGB32(255, 0, 0): _DEST 0
+_SCREENSURFACE h&, img2&
 PRINT #1, "W"; _WIDTH(h&); _HEIGHT(h&)
 _SOURCE h&
-PRINT #1, "P"; (POINT(5, 5) = _RGB32(255, 0, 0)); (POINT(250, 50) = 0); (POINT(100, 99) = _RGB32(10, 20, 30))
+PRINT #1, "P"; (POINT(5, 5) = _RGB32(255, 0, 0)); (POINT(250, 50) = _RGB32(0, 0, 255)); (_SOURCE = img2&)
 _SOURCE 0
-PRINT #1, "M"; _MEMEXISTS(m)
+PRINT #1, "S"; (_SCREENSURFACE(h&) = img2&); _WIDTH(img&); _HEIGHT(img&)
+_FREEIMAGE img& ' no longer shown: the window stays open
+PRINT #1, "M"; _SCREENEXISTS(h&)
 _DELAY 0.7
 PRINT #1, "R"; _RESIZE(h&); _RESIZEWIDTH(h&); _RESIZEHEIGHT(h&)
 
-errnum = 0: _SCREENRESIZE _DISPLAY, 10, 10: PRINT #1, "E1"; errnum
+errnum = 0: _SCREENSURFACE h&, _NEWIMAGE(80, 25, 0): PRINT #1, "E1"; errnum
 errnum = 0: x& = _RESIZE(5): PRINT #1, "E2"; errnum
-t& = _NEWIMAGE(10, 10, 0)
-errnum = 0: _SCREENRESIZE t&, 20, 20: PRINT #1, "E3"; errnum
-errnum = 0: _SCREENRESIZE h&, 0, 10: PRINT #1, "E4"; errnum
-o& = _NEWIMAGE(10, 10, 256)
-_DEST o&: PSET (1, 1), 4: _DEST 0
-_SCREENRESIZE o&, 30, 40
-_SOURCE o&: PRINT #1, "O"; _WIDTH(o&); _HEIGHT(o&); POINT(1, 1): _SOURCE 0
-PRINT #1, "N"; _RESIZE(_DISPLAY); _RESIZE
+errnum = 0: _SCREENSURFACE h&, _DISPLAY: PRINT #1, "E3"; errnum
+o& = _NEWIMAGE(10, 10, 32): s2& = _NEWSCREEN(o&)
+errnum = 0: _SCREENSURFACE h&, o&: PRINT #1, "E4"; errnum
+_CLOSESCREEN s2&
+errnum = 0: _SCREENSURFACE h& - 2, img2&: PRINT #1, "E5"; errnum
+errnum = 0: x& = _RESIZE(_DISPLAY): PRINT #1, "E6"; errnum
+PRINT #1, "N"; _RESIZE(0); _RESIZE
+m2& = _NEWIMAGE(300, 200, 32)
+_DEST m2&: CLS , _RGB32(0, 80, 0): _DEST 0
+_SCREENSURFACE 0, m2& ' the main window: the same as SCREEN m2&
+PRINT #1, "Z"; (_DISPLAY = m2&); (_SCREENSURFACE(0) = m2&)
 
 ' 1: the harness resizes the extra window (as a user dragging its border would)
 state 1
@@ -47,7 +51,11 @@ DO
     IF _RESIZE(h&) THEN got& = -1: rw& = _RESIZEWIDTH(h&): rh& = _RESIZEHEIGHT(h&)
     _LIMIT 100
 LOOP UNTIL got& OR TIMER - t# > 3
-IF got& THEN _SCREENRESIZE h&, rw&, rh&
+IF got& THEN ' draw at the new size: a new image of that size, the old one freed
+    n& = _NEWIMAGE(rw&, rh&, 32)
+    _SCREENSURFACE h&, n&
+    _FREEIMAGE img2&: img2& = n&
+END IF
 PRINT #1, "U"; got&; rw&; rh&; _WIDTH(h&); _HEIGHT(h&)
 _DELAY 0.7
 PRINT #1, "V"; _RESIZE(h&); _RESIZEWIDTH(h&); _RESIZEHEIGHT(h&)

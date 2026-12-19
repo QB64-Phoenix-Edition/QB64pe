@@ -35,7 +35,6 @@ void sub__resize(int32_t on_off, int32_t stretch_smooth);
 int32_t func__resize(int32_t handle = 0, int32_t passed = 0);
 int32_t func__resizewidth(int32_t handle = 0, int32_t passed = 0);
 int32_t func__resizeheight(int32_t handle = 0, int32_t passed = 0);
-void sub__screenresize(int32_t handle, int32_t width, int32_t height);
 int32_t multiwin_dest_window();
 int32_t multiwin_exit(int32_t handle);
 int32_t func__scaledwidth();
@@ -70,6 +69,8 @@ int32_t func_windowexists(int32_t handle = 0, int32_t passed = 0);
 #define MULTIWIN_DOWN 2
 #define MULTIWIN_TOP 3
 #define MULTIWIN_BOTTOM 4
+#define MULTIWIN_FOLLOWFOCUS 1 // _KEYSOURCE _FOLLOWFOCUS (positive: never a screen handle)
+#define MULTIWIN_NOSCREEN 1    // _MOUSESCREEN when the pointer is outside every window
 int32_t func__newscreen(int32_t handle, int32_t position, int32_t flags, int32_t opacity, int32_t passed);
 void sub__screenorder_array(void *arrayRef);
 void sub__setscreenorder(int32_t handle, int32_t position);
@@ -91,6 +92,15 @@ int32_t func__multiwin_up();
 int32_t func__multiwin_down();
 int32_t func__multiwin_top();
 int32_t func__multiwin_bottom();
-int32_t multiwin_top_image();
+int32_t multiwin_image_handle(int32_t handle);
+int32_t multiwin_screen_image_index(int32_t id);
+int32_t multiwin_screen_handle(int32_t id);
+bool multiwin_keyboard_unavailable();
+void multiwin_reopen_main();
+void sub__screensurface(int32_t handle, int32_t image);
+int32_t func__screensurface(int32_t handle);
+void sub__keysource(int32_t handle);
+int32_t func__keysource();
+int32_t func__followfocus();
 void multiwin_build_frames();
 bool multiwin_release_image(int32_t index);

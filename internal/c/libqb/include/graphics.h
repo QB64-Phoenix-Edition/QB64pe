@@ -242,7 +242,6 @@ void validatepage(int32_t pageNumber);
 void display();
 
 int32_t func__display();
-int32_t image_resize_in_place(int32_t i, int32_t w, int32_t h);
 int32_t func__newimage(int32_t x, int32_t y, int32_t bpp, int32_t passed);
 int32_t func__copyimage(int32_t i, int32_t mode, int32_t passed);
 void sub__freeimage(int32_t i, int32_t passed);

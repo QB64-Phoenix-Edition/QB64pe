@@ -10,20 +10,28 @@ b& = _NEWIMAGE(160, 120, 256)
 _DEST b&: CLS , 4
 _DEST 0
 OPEN "log.txt" FOR OUTPUT AS #1
-mainH& = _DISPLAY
+mainH& = 0 ' the main window is screen 0
 ha& = _NEWSCREEN(a&)
 hb& = _NEWSCREEN(b&, _BOTTOM)
-PRINT #1, "1 ha="; (ha& = a&); " hb="; (hb& = b&); " top=a "; (_SCREENTOP = ha&); " ex "; _SCREENEXISTS(ha&); _SCREENEXISTS(hb&); _SCREENEXISTS(mainH&); _SCREENEXISTS
+PRINT #1, "1 ha="; ha&; " hb="; hb&; " top=a "; (_SCREENTOP = ha&); " ex "; _SCREENEXISTS(ha&); _SCREENEXISTS(hb&); _SCREENEXISTS(mainH&); _SCREENEXISTS
 PRINT #1, "1 again="; _NEWSCREEN(a&); " text="; _NEWSCREEN(_NEWIMAGE(80, 25, 0))
+PRINT #1, "1 surface="; (_SCREENSURFACE(ha&) = a&); (_SCREENSURFACE(hb&) = b&); (_SCREENSURFACE(0) = _DISPLAY); " w,h="; _WIDTH(ha&); _HEIGHT(ha&); _WIDTH(hb&); _HEIGHT(hb&)
+errHit = 0: x& = _SCREENSTYLE(a&): e1& = errHit ' an image handle is not a screen handle
+errHit = 0: x& = _SCREENSTYLE(ha& + 1): e2& = errHit ' even: never a screen
+DIM s AS SINGLE: s = ha&
+errHit = 0: x& = _SCREENSTYLE(s): e3& = errHit ' a handle kept in a SINGLE
+errHit = 0: x& = _NEWSCREEN(_DISPLAY): e4& = errHit
+PRINT #1, "1 errors="; e1&; e2&; e3&; e4&; " single ok="; (CLNG(s) <> ha&)
 Sync 1
 _SCREENORDER hb&, _TOP
 _DELAY 0.3
 PRINT #1, "2 top=b "; (_SCREENTOP = hb&)
 Sync 2
-_DEST 0
-PRINT #1, "3 dest0=b "; (_DEST = hb&)
+_DEST hb&
+PRINT #1, "3 dest=b image "; (_DEST = b&)
 LINE (0, 0)-(159, 119), 14, BF
-_DEST mainH&
+_DEST 0
+PRINT #1, "3 dest0=page 0 "; (_DEST = _DISPLAY)
 _DELAY 0.3
 Sync 3
 _SCREENORDER hb&, _BOTTOM
@@ -46,25 +54,40 @@ DO
 LOOP UNTIL TIMER - t# > 3
 PRINT #1, "6 mousescreen=a "; (_MOUSESCREEN = ha&); " x,y="; _MOUSEX; _MOUSEY
 Sync 7
-' harness typed x while a is focused
-t# = TIMER: k$ = ""
+' harness typed x while a is focused: the key source is the main window, so the key waits in a's buffer
+t# = TIMER: k1$ = ""
 DO
-    k$ = INKEY$
+    k1$ = INKEY$
     _LIMIT 100
-LOOP UNTIL k$ <> "" OR TIMER - t# > 3
-PRINT #1, "7 key="; k$
+LOOP UNTIL k1$ <> "" OR TIMER - t# > 1
+src0& = _KEYSOURCE
+_KEYSOURCE ha&
+t# = TIMER: k2$ = ""
+DO
+    k2$ = INKEY$
+    _LIMIT 100
+LOOP UNTIL k2$ <> "" OR TIMER - t# > 2
+PRINT #1, "7 main=["; k1$; "] a=["; k2$; "] src0="; src0&; " src=a "; (_KEYSOURCE = ha&); " follow="; _FOLLOWFOCUS
+errHit = 0: _KEYSOURCE a&: e1& = errHit
+_KEYSOURCE _FOLLOWFOCUS: f& = _KEYSOURCE
+_KEYSOURCE ha&
 _CLOSESCREEN ha&
-PRINT #1, "8 a closed "; (_SCREENEXISTS(ha&) = 0)
+PRINT #1, "8 a closed "; (_SCREENEXISTS(ha&) = 0); " keysource back to main "; _KEYSOURCE; " err="; e1&; " follow="; f&
 _CLOSESCREEN mainH&
 _DELAY 0.3
-PRINT #1, "8 main closed "; (_SCREENEXISTS(mainH&) = 0); " top=b "; (_SCREENTOP = hb&)
+PRINT #1, "8 main closed "; (_SCREENEXISTS(mainH&) = 0); _SCREENEXISTS; " top=b "; (_SCREENTOP = hb&)
+errHit = 0: LINE INPUT l$: e1& = errHit
+errHit = 0: SLEEP: e2& = errHit
+errHit = 0: i$ = INPUT$(1): e3& = errHit
+PRINT #1, "8 no key source: errors="; e1&; e2&; e3&
 errHit = 0: _CLOSESCREEN hb&
 PRINT #1, "8 last close err="; errHit; " b still open "; _SCREENEXISTS(hb&)
 errHit = 0: _FREEIMAGE b&
 PRINT #1, "9 free last err="; errHit
-r& = _NEWSCREEN(mainH&)
+SCREEN _NEWIMAGE(320, 240, 32)
+CLS , _RGB32(255, 0, 0)
 _DELAY 0.3
-PRINT #1, "10 main reopened "; (r& = mainH&); _SCREENEXISTS(mainH&)
+PRINT #1, "10 main reopened by SCREEN "; _SCREENEXISTS(mainH&); _SCREENEXISTS
 Sync 10
 ' harness sends WM_DELETE_WINDOW to b (160x120)
 t# = TIMER

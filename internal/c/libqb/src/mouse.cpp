@@ -207,7 +207,8 @@ void sub__mousemove(double x, double y) {
     // multi-window: when _DEST is shown in an extra window, the pointer moves into that window
     // (x, y in its image pixels); otherwise into the main window as before
     if (const int32_t mwId = multiwin_dest_window()) {
-        if (x < 0.0 || y < 0.0 || x > img[mwId].width - 1.0 || y > img[mwId].height - 1.0) {
+        const int32_t si = multiwin_screen_image_index(mwId);
+        if (!si || x < 0.0 || y < 0.0 || x > img[si].width - 1.0 || y > img[si].height - 1.0) {
             error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
             return;
         }
@@ -302,7 +303,8 @@ double func__mousex() {
 
     if (current_gui_state.screen > 0) { // event from an extra window: already in that image's pixel coordinates
         int32_t p = (int32_t)std::floor(current_gui_state.x);
-        int32_t lim = (current_gui_state.screen < nextimg && img[current_gui_state.screen].valid) ? img[current_gui_state.screen].width : 1;
+        int32_t si = multiwin_screen_image_index(current_gui_state.screen);
+        int32_t lim = si ? img[si].width : 1;
         return p < 0 ? 0 : (p >= lim ? lim - 1 : p);
     }
 
@@ -346,7 +348,8 @@ double func__mousey() {
 
     if (current_gui_state.screen > 0) { // event from an extra window: already in that image's pixel coordinates
         int32_t p = (int32_t)std::floor(current_gui_state.y);
-        int32_t lim = (current_gui_state.screen < nextimg && img[current_gui_state.screen].valid) ? img[current_gui_state.screen].height : 1;
+        int32_t si = multiwin_screen_image_index(current_gui_state.screen);
+        int32_t lim = si ? img[si].height : 1;
         return p < 0 ? 0 : (p >= lim ? lim - 1 : p);
     }
 
@@ -396,9 +399,7 @@ int32_t func__mouseinput() {
 // Multiple windows: handle of the window that produced the event read by the latest _MOUSEINPUT
 // (_DISPLAY for the main window, the extra window's handle otherwise)
 int32_t func__mouseeventscreen() {
-    if (current_gui_state.screen > 0)
-        return -current_gui_state.screen;
-    return func__display();
+    return multiwin_screen_handle(current_gui_state.screen); // 0 = main window
 }
 
 int32_t func__mousebutton(int32_t i) {

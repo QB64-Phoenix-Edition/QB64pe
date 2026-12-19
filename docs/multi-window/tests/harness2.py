@@ -76,5 +76,9 @@ except Exception as e:
 finally:
     if prog.poll() is None: prog.kill()
     xv.kill()
-print(open('log.txt').read() if os.path.exists('log.txt') else 'no log')
+L=open('log.txt').read() if os.path.exists('log.txt') else ''
+for exp in ['1 single: click=-1  30  40  key=q mousescreen=main -1  top=main -1','2 title a=AAA x,y= 100  50','2 title main=MAIN','3 hidden -1',
+            '5 click in a=-1  50  50  mousescreen=a -1  top=a -1']:
+    check('log: '+exp, exp in L.splitlines() or exp+' ' in L.splitlines())
+print(L if L else 'no log')
 print('prog.err:',open('prog.err').read()[-800:])

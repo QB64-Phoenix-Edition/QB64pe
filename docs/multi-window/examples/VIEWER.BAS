@@ -14,8 +14,9 @@
 ' Mouse: click to select, double-click a folder to open/close it, wheel scrolls.
 '
 ' Images: every picture is loaded, scaled into the view image and freed straight away.
-' When a picture needs a different window size, a new view image + window is made and
-' the old one is freed (_FREEIMAGE also closes its window), so nothing is left behind.
+' When a picture needs a different window size, a new view image is made, the picture
+' window is switched to it with _SCREENSURFACE (the window takes its size) and the old
+' image is freed, so nothing is left behind.
 
 OPTION _EXPLICIT
 $RESIZE:OFF
@@ -38,6 +39,7 @@ DIM SHARED sep AS STRING
 
 ' ---- view window ----
 DIM SHARED viewImg AS LONG ' image shown in the second window (0 = none)
+DIM SHARED viewScr AS LONG ' screen handle of the second window (0 = none)
 DIM SHARED shownPath AS STRING ' picture currently shown
 DIM SHARED statusText AS STRING
 
@@ -56,6 +58,7 @@ IF visRows < 10 THEN visRows = 10
 treeImg = _NEWIMAGE(TREE_W, (visRows + TOP_ROWS + BOTTOM_ROWS) * ROW_H, 32)
 SCREEN treeImg
 DO: _LIMIT 60: LOOP UNTIL _SCREENEXISTS
+_KEYSOURCE _FOLLOWFOCUS ' keys work in either window
 _TITLE "Picture Viewer - files"
 _SCREENMOVE 20, 40
 
@@ -67,23 +70,23 @@ needDraw = -1
 
 DO
     ' --- the user closed the tree window: quit (the picture window alone is not useful) ---
-    IF _SCREENEXISTS(_DISPLAY) = 0 OR _EXIT THEN EXIT DO
+    IF _SCREENEXISTS(0) = 0 OR _EXIT THEN EXIT DO
     ' --- the user closed the picture window: forget it (free its image) ---
-    IF viewImg THEN
-        IF _SCREENEXISTS(viewImg) = 0 THEN _FREEIMAGE viewImg: viewImg = 0: shownPath = ""
+    IF viewScr THEN
+        IF _SCREENEXISTS(viewScr) = 0 THEN _FREEIMAGE viewImg: viewImg = 0: viewScr = 0: shownPath = ""
     END IF
 
     ' --- mouse (only events from the tree window) ---
     wheel = 0
     DO WHILE _MOUSEINPUT
-        IF _MOUSESCREEN = _DISPLAY THEN wheel = wheel + _MOUSEWHEEL
+        IF _MOUSESCREEN = 0 THEN wheel = wheel + _MOUSEWHEEL
     LOOP
     IF wheel THEN
         topLine = topLine + wheel * 3
         ClampView
         needDraw = -1
     END IF
-    IF _MOUSEBUTTON(1) AND _MOUSESCREEN = _DISPLAY THEN
+    IF _MOUSEBUTTON(1) AND _MOUSESCREEN = 0 THEN
         IF mouseWasDown = 0 THEN
             mx = _MOUSEX: my = _MOUSEY
             row = my \ ROW_H - TOP_ROWS
@@ -168,7 +171,7 @@ LOOP
 ' (if the tree window was closed, the picture window is the last one open and can't be freed
 '  while the program runs; SYSTEM releases it)
 IF viewImg THEN
-    IF _SCREENEXISTS(_DISPLAY) THEN _FREEIMAGE viewImg
+    IF _SCREENEXISTS(0) THEN _FREEIMAGE viewImg
 END IF
 SYSTEM
 
@@ -333,7 +336,7 @@ END SUB
 
 SUB ShowPicture (file$)
     DIM src AS LONG, sw AS LONG, sh AS LONG, vw AS LONG, vh AS LONG, maxW AS LONG
-    DIM oldImg AS LONG, x AS LONG, y AS LONG, keepPos AS _BYTE, d AS LONG
+    DIM oldImg AS LONG, d AS LONG
 
     src = _LOADIMAGE(file$, 32)
     IF src >= -1 THEN statusText = "Can't load that picture.": EXIT SUB
@@ -348,22 +351,23 @@ SUB ShowPicture (file$)
     IF vw < 1 THEN vw = 1
     IF vh < 1 THEN vh = 1
 
-    ' new size? make a new view image + window; the old one is freed below
+    ' new size? make a new view image and show it in the picture window (opened the first time)
     IF viewImg = 0 OR _WIDTH(viewImg) <> vw OR _HEIGHT(viewImg) <> vh THEN
         oldImg = viewImg
-        IF oldImg THEN ' remember where the user put the window
-            IF _SCREENEXISTS(oldImg) THEN _DEST oldImg: x = _SCREENX: y = _SCREENY: keepPos = -1
-        END IF
         viewImg = _NEWIMAGE(vw, vh, 32)
-        IF _NEWSCREEN(viewImg) = 0 THEN
-            _FREEIMAGE viewImg: viewImg = oldImg: _DEST _DISPLAY
-            _FREEIMAGE src
-            statusText = "Could not open the picture window."
-            EXIT SUB
+        IF viewScr THEN
+            _SCREENSURFACE viewScr, viewImg ' same window (and position), new size
+        ELSE
+            viewScr = _NEWSCREEN(viewImg)
+            IF viewScr = 0 THEN
+                _FREEIMAGE viewImg: viewImg = 0
+                _FREEIMAGE src
+                statusText = "Could not open the picture window."
+                EXIT SUB
+            END IF
+            _DEST viewScr: _SCREENMOVE 20 + TREE_W + 30, 40
         END IF
-        _DEST viewImg
-        IF keepPos THEN _SCREENMOVE x, y ELSE _SCREENMOVE 20 + TREE_W + 30, 40
-        IF oldImg THEN _FREEIMAGE oldImg ' also closes the old window
+        IF oldImg THEN _FREEIMAGE oldImg ' no longer shown by any window
     END IF
 
     ' scale the picture into the view image, then free the loaded picture

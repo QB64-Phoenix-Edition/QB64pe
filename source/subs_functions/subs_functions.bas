@@ -150,7 +150,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZE[(windowHandle&)]"
+    id.hr_syntax = "_RESIZE[(screenHandle&)]"
     regid
 
     clearid
@@ -161,7 +161,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEWIDTH[(windowHandle&)]"
+    id.hr_syntax = "_RESIZEWIDTH[(screenHandle&)]"
     regid
 
     clearid
@@ -172,7 +172,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_RESIZEHEIGHT[(windowHandle&)]"
+    id.hr_syntax = "_RESIZEHEIGHT[(screenHandle&)]"
     regid
 
     clearid
@@ -931,7 +931,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_EXIT[(windowHandle&)]"
+    id.hr_syntax = "_EXIT[(screenHandle&)]"
     regid
 
     clearid
@@ -3422,7 +3422,7 @@ SUB reginternal
     clearid
     id.n = "Screen"
     id.subfunc = 2
-    id.callname = "qbg_screen"
+    id.callname = "qbg_screen_statement"
     id.args = 5
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     'id.specialformat = "[?][,[?][,[?][,?]]]" 'new!
@@ -3876,7 +3876,7 @@ SUB reginternal
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
-    id.hr_syntax = "_SCREENICON [windowHandle&]"
+    id.hr_syntax = "_SCREENICON [screenHandle&]"
     regid
 
     clearid
@@ -3887,7 +3887,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENEXISTS or _SCREENEXISTS(windowHandle&)"
+    id.hr_syntax = "_SCREENEXISTS or _SCREENEXISTS(screenHandle&)"
     regid
 
     '--- multiple windows ---
@@ -3908,7 +3908,7 @@ SUB reginternal
     id.callname = "sub__closescreen"
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_CLOSESCREEN windowHandle&"
+    id.hr_syntax = "_CLOSESCREEN screenHandle&"
     regid
 
     clearid
@@ -3917,7 +3917,7 @@ SUB reginternal
     id.callname = "sub__screenorder"
     id.args = 2
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_SCREENORDER windowHandle&, {_UP|_DOWN|_TOP|_BOTTOM} or _SCREENORDER handleArray&()"
+    id.hr_syntax = "_SCREENORDER screenHandle&, {_UP|_DOWN|_TOP|_BOTTOM} or _SCREENORDER handleArray&()"
     regid
 
     clearid
@@ -3935,7 +3935,7 @@ SUB reginternal
     id.callname = "sub__setscreenorder"
     id.args = 2
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_SETSCREENORDER windowHandle&, layer%"
+    id.hr_syntax = "_SETSCREENORDER screenHandle&, layer%"
     regid
 
     clearid
@@ -3945,7 +3945,7 @@ SUB reginternal
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SETSCREENORDER(windowHandle&)"
+    id.hr_syntax = "_SETSCREENORDER(screenHandle&)"
     regid
 
     clearid
@@ -3954,7 +3954,7 @@ SUB reginternal
     id.callname = "sub__screenstyle"
     id.args = 2
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_SCREENSTYLE windowHandle&, style&"
+    id.hr_syntax = "_SCREENSTYLE screenHandle&, style&"
     regid
 
     clearid
@@ -3964,7 +3964,7 @@ SUB reginternal
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENSTYLE(windowHandle&)"
+    id.hr_syntax = "_SCREENSTYLE(screenHandle&)"
     regid
 
     clearid
@@ -3973,7 +3973,7 @@ SUB reginternal
     id.callname = "sub__screenopacity"
     id.args = 2
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_SCREENOPACITY windowHandle&, opacity%"
+    id.hr_syntax = "_SCREENOPACITY screenHandle&, opacity%"
     regid
 
     clearid
@@ -3983,7 +3983,7 @@ SUB reginternal
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENOPACITY(windowHandle&)"
+    id.hr_syntax = "_SCREENOPACITY(screenHandle&)"
     regid
 
     clearid
@@ -4051,12 +4051,47 @@ SUB reginternal
     regid
 
     clearid
-    id.n = "_ScreenResize"
+    id.n = "_ScreenSurface"
     id.subfunc = 2
-    id.callname = "sub__screenresize"
-    id.args = 3
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_SCREENRESIZE imageHandle&, width&, height&"
+    id.callname = "sub__screensurface"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_SCREENSURFACE screenHandle&, imageHandle&"
+    regid
+
+    clearid
+    id.n = "_ScreenSurface"
+    id.subfunc = 1
+    id.callname = "func__screensurface"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_SCREENSURFACE(screenHandle&)"
+    regid
+
+    clearid
+    id.n = "_KeySource"
+    id.subfunc = 2
+    id.callname = "sub__keysource"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_KEYSOURCE screenHandle& or _KEYSOURCE _FOLLOWFOCUS"
+    regid
+
+    clearid
+    id.n = "_KeySource"
+    id.subfunc = 1
+    id.callname = "func__keysource"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_KEYSOURCE"
+    regid
+
+    clearid
+    id.n = "_FollowFocus"
+    id.subfunc = 1
+    id.callname = "func__followfocus"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_FOLLOWFOCUS"
     regid
 
     clearid
@@ -4219,7 +4254,7 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENICON[(windowHandle&)]"
+    id.hr_syntax = "_SCREENICON[(screenHandle&)]"
     regid
 
     clearid

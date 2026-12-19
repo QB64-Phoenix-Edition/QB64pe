@@ -1,4 +1,4 @@
-' mw8: _SCREENICON [windowHandle&], program-wide _ICON and _MOUSEHIDE/_MOUSESHOW.
+' mw8: _SCREENICON [screenHandle&], program-wide _ICON and _MOUSEHIDE/_MOUSESHOW.
 ' Driven by harness8.py under fakewm.c (minimize/restore need a window manager).
 DIM SHARED errnum AS LONG
 SCREEN _NEWIMAGE(300, 200, 32)
@@ -11,15 +11,15 @@ ic& = _NEWIMAGE(32, 32, 32): _DEST ic&: CLS , _RGB32(255, 0, 0): _DEST _DISPLAY
 _ICON ic&
 c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32)): _DEST c&: _SCREENMOVE 800, 60: _DEST _DISPLAY ' opened after _ICON
 _DELAY 0.7
-PRINT #1, "H"; _DISPLAY; a&; b&; c&
+PRINT #1, "H"; 0; a&; b&; c&
 
 ' 1: _SCREENICON minimizes the whole program as a group
 _SCREENICON
 _DELAY 0.7
-PRINT #1, "I1"; _SCREENICON; _SCREENICON(a&); _SCREENICON(_DISPLAY)
+PRINT #1, "I1"; _SCREENICON; _SCREENICON(a&); _SCREENICON(0)
 state 1 ' harness: all iconic; the user restores A from the taskbar
 _DELAY 0.7
-PRINT #1, "I2"; _SCREENICON; _SCREENICON(_DISPLAY); _SCREENICON(b&); _SCREENICON(c&)
+PRINT #1, "I2"; _SCREENICON; _SCREENICON(0); _SCREENICON(b&); _SCREENICON(c&)
 state 2 ' harness: the whole group is back
 
 ' 3: _SCREENICON b& minimizes just B
@@ -28,14 +28,14 @@ _DELAY 0.7
 PRINT #1, "I3"; _SCREENICON; _SCREENICON(b&); _SCREENICON(a&)
 state 3 ' harness: only B iconic; the user restores B (only B) and minimizes A himself
 _DELAY 0.7
-PRINT #1, "I4"; _SCREENICON(a&); _SCREENICON(b&); _SCREENICON(_DISPLAY)
+PRINT #1, "I4"; _SCREENICON(a&); _SCREENICON(b&); _SCREENICON(0)
 
 ' 4: the group leaves out A, which the user minimized on his own
 _SCREENICON
 _DELAY 0.7
 state 4 ' harness: all iconic; the user restores the main window
 _DELAY 0.7
-PRINT #1, "I5"; _SCREENICON(_DISPLAY); _SCREENICON(a&); _SCREENICON(b&); _SCREENICON(c&)
+PRINT #1, "I5"; _SCREENICON(0); _SCREENICON(a&); _SCREENICON(b&); _SCREENICON(c&)
 
 errnum = 0: _SCREENICON 5: PRINT #1, "E1"; errnum
 _CLOSESCREEN c&

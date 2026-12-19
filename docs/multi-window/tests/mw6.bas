@@ -1,4 +1,4 @@
-' mw6: _EXIT(windowHandle&). Driven by harness6.py (sends close-box messages).
+' mw6: _EXIT(screenHandle&). Driven by harness6.py (sends close-box messages).
 DIM SHARED errnum AS LONG
 SCREEN _NEWIMAGE(300, 200, 32)
 _SCREENMOVE 0, 0
@@ -9,7 +9,7 @@ imgA& = _NEWIMAGE(200, 150, 32): a& = _NEWSCREEN(imgA&)
 _DEST a&: _SCREENMOVE 400, 0
 imgB& = _NEWIMAGE(160, 120, 32): b& = _NEWSCREEN(imgB&)
 _DEST b&: _SCREENMOVE 700, 0
-_DEST _DISPLAY
+_DEST 0
 _DELAY 0.5
 PRINT #1, "X0"; _EXIT(a&)
 
@@ -18,25 +18,25 @@ state 1
 PRINT #1, "X1"; _EXIT(a&); _EXIT(a&); _SCREENEXISTS(a&); _SCREENEXISTS(b&); _EXIT
 errnum = 0: z& = _EXIT(b&): PRINT #1, "E1"; z&; errnum
 errnum = 0: z& = _EXIT(5): PRINT #1, "E2"; errnum
-freed& = _NEWIMAGE(20, 20, 32): _FREEIMAGE freed&
-errnum = 0: z& = _EXIT(freed&): PRINT #1, "E3"; z&; errnum
-PRINT #1, "M"; _EXIT(_DISPLAY) ' opts the main window in
+errnum = 0: z& = _EXIT(imgA&): PRINT #1, "E3"; z&; errnum ' an image handle is not a screen handle
+PRINT #1, "M"; _EXIT(0) ' opts the main window in
 
 ' 2: close boxes of the main window and A
 state 2
-PRINT #1, "X2"; _EXIT(_DISPLAY); _SCREENEXISTS(_DISPLAY); _EXIT(a&); _EXIT
+PRINT #1, "X2"; _EXIT(0); _SCREENEXISTS(0); _EXIT(a&); _EXIT
 
 ' 3: main window closed by the program; close box of A, now the last window
-_CLOSESCREEN _DISPLAY
+_CLOSESCREEN 0
 state 3
 PRINT #1, "X3"; _EXIT(a&); _SCREENEXISTS(a&); _EXIT
 
 ' 4: reopened main window starts without _EXIT(handle); its close box closes it again
-r& = _NEWSCREEN(_DISPLAY)
+SCREEN _NEWIMAGE(300, 200, 32) ' SCREEN reopens the main window
+r& = -1
 _DELAY 0.5
 state 4
-errnum = 0: c& = _EXIT(_DISPLAY)
-PRINT #1, "X4"; r& <> 0; _SCREENEXISTS(_DISPLAY); _SCREENEXISTS(a&); _EXIT; c&; errnum
+errnum = 0: c& = _EXIT(0)
+PRINT #1, "X4"; r& <> 0; _SCREENEXISTS(0); _SCREENEXISTS(a&); _EXIT; c&; errnum
 ' 5: window C is never opted in; after closing A it is the last window, so its close box
 '    sets plain _EXIT exactly as before (and C stays open)
 c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32))

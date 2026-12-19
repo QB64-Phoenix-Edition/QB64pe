@@ -2492,6 +2492,41 @@ void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_Bu
     }
 }
 
+// Multiple windows (_KEYSOURCE): moves the unread keys out of the keyboard buffers (they are empty afterwards)
+void keyboard_take_buffers(KeyboardBufferSnapshot &out) {
+    int64_t k;
+    while (keyhit_buffer.Pop(k))
+        out.keyhit.push_back(k);
+    int32_t head = cmem[kBiosKeyboardBufferHeadOffset];
+    int32_t tail = cmem[kBiosKeyboardBufferTailOffset];
+    while (head != tail) {
+        out.bios.push_back(cmem[kBiosKeyboardDataOffset + head]);
+        out.bios.push_back(cmem[kBiosKeyboardDataOffset + head + 1]);
+        head += 2;
+        if (head == kBiosKeyboardBufferEndExclusive)
+            head = kBiosKeyboardBufferStart;
+    }
+    cmem[kBiosKeyboardBufferHeadOffset] = tail;
+    uint8_t b;
+    while (port60h_buffer.Pop(b))
+        out.port60.push_back(b);
+}
+
+// Multiple windows (_KEYSOURCE): puts keys taken with keyboard_take_buffers back, after any keys already waiting
+void keyboard_append_buffers(const KeyboardBufferSnapshot &in) {
+    for (auto k : in.keyhit)
+        keyhit_buffer.Push(k);
+    for (size_t i = 0; i + 1 < in.bios.size(); i += 2)
+        keyboard_push_bios_keystroke(in.bios[i], in.bios[i + 1]);
+    for (auto b : in.port60)
+        port60h_buffer.Push(b);
+}
+
+// Multiple windows (_KEYSOURCE): the keys held in the old key source are released, as after a focus loss
+void keyboard_release_all_keys() {
+    GLUT_KEYBOARD_FOCUS_FUNC(false);
+}
+
 void GLUT_KEYBOARD_FOCUS_FUNC(bool focused) {
     if (focused) {
         keyboard_update_shift_state();

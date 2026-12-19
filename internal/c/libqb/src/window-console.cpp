@@ -160,7 +160,7 @@ void sub__resize(int32_t on_off, int32_t stretch_smooth) {
 }
 
 int32_t func__resize(int32_t handle, int32_t passed) {
-    if (passed && handle != func__display()) {
+    if (passed && handle != 0) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // no extra windows in a console program
         return QB_FALSE;
     }
@@ -177,7 +177,7 @@ int32_t func__resize(int32_t handle, int32_t passed) {
 }
 
 int32_t func__resizewidth(int32_t handle, int32_t passed) {
-    if (passed && handle != func__display()) {
+    if (passed && handle != 0) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
         return 0;
     }
@@ -185,7 +185,7 @@ int32_t func__resizewidth(int32_t handle, int32_t passed) {
 }
 
 int32_t func__resizeheight(int32_t handle, int32_t passed) {
-    if (passed && handle != func__display()) {
+    if (passed && handle != 0) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
         return 0;
     }
@@ -197,28 +197,16 @@ int32_t multiwin_dest_window() {
     return 0;
 }
 
-// _EXIT(windowHandle&): there are no windows (and no close boxes) in a console program
-int32_t multiwin_exit(int32_t handle) {
-    if (handle > 0)
-        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-    return 0;
+// a number that could be a screen handle: 0 (main window) or an odd number from -16777217 down
+static bool multiwin_handle_form(int32_t handle) {
+    return handle == 0 || (handle <= -16777217 && ((int64_t(-16777217) - handle) & 1) == 0);
 }
 
-// _SCREENRESIZE: no extra windows here, but the image itself can still change size
-void sub__screenresize(int32_t handle, int32_t width, int32_t height) {
-    if (is_error_pending())
-        return;
-    if (handle >= 0 || handle == func__display()) {
+// _EXIT(screenHandle&): there are no windows (and no close boxes) in a console program
+int32_t multiwin_exit(int32_t handle) {
+    if (!multiwin_handle_form(handle))
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-        return;
-    }
-    int32_t i = -handle;
-    if (i >= nextimg || !img[i].valid) {
-        error(QB_ERROR_INVALID_HANDLE);
-        return;
-    }
-    if (int32_t err = image_resize_in_place(i, width, height))
-        error(err);
+    return 0;
 }
 
 int32_t func__scaledwidth() {
@@ -242,12 +230,12 @@ int32_t func__desktoprefreshrate() {
 }
 
 void sub_screenicon(int32_t handle, int32_t passed) {
-    if (passed && handle > 0)
+    if (passed && !multiwin_handle_form(handle))
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
 }
 
 int32_t func_screenicon(int32_t handle, int32_t passed) {
-    if (passed && handle > 0)
+    if (passed && !multiwin_handle_form(handle))
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
     return QB_FALSE;
 }
@@ -349,13 +337,59 @@ uintptr_t func__windowhandle([[maybe_unused]] int32_t type, [[maybe_unused]] int
 }
 
 int32_t func_windowexists(int32_t handle, int32_t passed) {
-    (void)handle;
-    return passed ? QB_FALSE : QB_TRUE;
+    return (passed && handle != 0) ? QB_FALSE : QB_TRUE;
 }
 
 // Multiple windows are not available in console-only programs
-int32_t multiwin_top_image() {
+int32_t multiwin_image_handle(int32_t handle) {
+    return handle > -16777217 ? handle : 0; // no screens: a screen handle is not open
+}
+
+int32_t multiwin_screen_image_index(int32_t id) {
+    (void)id;
     return 0;
+}
+
+int32_t multiwin_screen_handle(int32_t id) {
+    (void)id;
+    return 0;
+}
+
+bool multiwin_keyboard_unavailable() {
+    return false;
+}
+
+void multiwin_reopen_main() {}
+
+void sub__screensurface(int32_t handle, int32_t image) {
+    (void)handle;
+    (void)image;
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+}
+
+int32_t func__screensurface(int32_t handle) {
+    if (handle == 0)
+        return func__display();
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+    return 0;
+}
+
+static int32_t console_keysource = 0;
+
+void sub__keysource(int32_t handle) {
+    if (handle != 0 && handle != MULTIWIN_FOLLOWFOCUS) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
+    console_keysource = handle;
+}
+
+int32_t func__keysource() {
+    return console_keysource;
+}
+
+int32_t func__followfocus() {
+    return MULTIWIN_FOLLOWFOCUS;
 }
 
 void multiwin_build_frames() {}
@@ -447,7 +481,7 @@ int32_t func__screentop() {
 }
 
 int32_t func__mousescreen() {
-    return 0;
+    return MULTIWIN_NOSCREEN;
 }
 
 int32_t func__multiwin_up() {

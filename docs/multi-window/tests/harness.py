@@ -68,7 +68,7 @@ try:
     assert waitstate(1); im=shot('s1.png'); print('s1 windows',windows()); print('s1',px(im,5,5),px(im,300,200),px(im,180,130))
     check('a on top (green at 5,5)',px(im,5,5)==(0,255,0)); check('main visible red at 300,200',px(im,300,200)==(255,0,0)); ack(1)
     assert waitstate(2); im=shot('s2.png'); print('s2',px(im,5,5)); check('b on top after _SCREENORDER _TOP (not green/red)',px(im,5,5) not in [(0,255,0),(255,0,0)]); ack(2)
-    assert waitstate(3); im=shot('s3.png'); print('s3',px(im,5,5)); check('_DEST 0 drew yellow into b',px(im,5,5)==(255,255,85)); ack(3)
+    assert waitstate(3); im=shot('s3.png'); print('s3',px(im,5,5)); check('_DEST hb& drew yellow into b',px(im,5,5)==(255,255,85)); ack(3)
     assert waitstate(4); im=shot('s4.png'); print('s4',px(im,5,5)); check('b to bottom -> a on top',px(im,5,5)==(0,255,0)); ack(4)
     assert waitstate(5); click(300,200); time.sleep(0.5); im=shot('s5.png'); print('s5',px(im,5,5)); check('click main raises it (red at 5,5)',px(im,5,5)==(255,0,0)); ack(5)
     assert waitstate(6); time.sleep(0.3); move(60,70); time.sleep(0.2); move(50,60); time.sleep(0.3); ack(6)
@@ -82,5 +82,12 @@ except Exception as e:
 finally:
     if prog.poll() is None: prog.kill()
     xv.kill()
-print(open('log.txt').read() if os.path.exists('log.txt') else 'no log')
+L=open('log.txt').read() if os.path.exists('log.txt') else ''
+for exp in ['1 ha=-16777217  hb=-16777219  top=a -1  ex -1 -1 -1 -1','1 again= 0  text= 0','1 surface=-1 -1 -1  w,h= 200  150  160  120',
+            '1 errors= 5  5  5  5  single ok=-1','2 top=b -1','3 dest=b image -1','3 dest0=page 0 -1','4 top=a -1','5 top=main -1',
+            '6 mousescreen=a -1  x,y= 50  60','7 main=[] a=[x] src0= 0  src=a -1  follow= 1','8 a closed -1  keysource back to main  0  err= 5  follow= 1',
+            '8 main closed -1  0  top=b -1','8 no key source: errors= 5  5  5','8 last close err= 5  b still open -1','9 free last err= 5',
+            '10 main reopened by SCREEN -1 -1','11 b closed by close box -1  exit= 0','12 last close box sets _EXIT  1']:
+    check('log: '+exp, exp in L.splitlines() or exp+' ' in L.splitlines())
+print(L if L else 'no log')
 print('prog.err:',open('prog.err').read()[-800:])

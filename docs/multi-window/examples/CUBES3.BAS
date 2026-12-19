@@ -28,7 +28,8 @@ DIM SHARED tex(5) AS LONG '                                    2x2 solid colour 
 DIM SHARED ax AS SINGLE, ay AS SINGLE, az AS SINGLE '          rotation angles
 DIM SHARED outline AS LONG '                                   draw darker face edges (O key)
 
-DIM win(1 TO NWIN) AS LONG '                 window (image) handles; win(1) = main window
+DIM win(1 TO NWIN) AS LONG '                 screen handles; win(1) = 0 = main window
+DIM surf(1 TO NWIN) AS LONG '                the image each screen shows
 DIM lastX(1 TO NWIN) AS LONG, lastY(1 TO NWIN) AS LONG
 DIM ignore(1 TO NWIN) AS LONG
 DIM frameImg AS LONG, i AS LONG, j AS LONG, k$
@@ -53,10 +54,12 @@ FOR i = 0 TO 5: tex(i) = _NEWIMAGE(2, 2, 32): NEXT
 ' ---- windows -----------------------------------------------------------------------
 SCREEN _NEWIMAGE(W, H, 32)
 DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS ' wait until the main window is up
-win(1) = _DISPLAY
+_KEYSOURCE _FOLLOWFOCUS ' the keys work in every window
+win(1) = 0: surf(1) = _DISPLAY
 FOR i = 2 TO NWIN
-    win(i) = _NEWIMAGE(W, H, 32)
-    IF _NEWSCREEN(win(i)) = 0 THEN PRINT "Could not open window"; i: END
+    surf(i) = _NEWIMAGE(W, H, 32)
+    win(i) = _NEWSCREEN(surf(i))
+    IF win(i) = 0 THEN PRINT "Could not open window"; i: END
 NEXT
 frameImg = _NEWIMAGE(W, H, 32) ' the cube is rendered here once per frame
 
@@ -121,8 +124,8 @@ DO
     FOR i = 1 TO NWIN
         IF _SCREENEXISTS(win(i)) THEN
             anyOpen = -1
-            _PUTIMAGE (0, 0), frameImg, win(i)
-            _DEST win(i)
+            _PUTIMAGE (0, 0), frameImg, surf(i)
+            _DEST win(i) ' a screen handle draws into the image that screen shows
             COLOR _RGB32(255, 255, 255): _PRINTMODE _KEEPBACKGROUND
             _PRINTSTRING (4, 4), "Window" + STR$(i) + "  " + LTRIM$(STR$(fps)) + " fps"
             IF paused THEN _PRINTSTRING (4, H - 20), "paused"

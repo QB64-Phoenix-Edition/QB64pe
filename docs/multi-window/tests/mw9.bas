@@ -7,7 +7,7 @@ ON ERROR GOTO eh
 a& = _NEWSCREEN(_NEWIMAGE(200, 100, 32), , _SIZEABLE): _DEST a&: _SCREENMOVE 400, 60: _DEST _DISPLAY
 noWin& = _NEWIMAGE(50, 50, 32)
 _DELAY 0.5
-PRINT #1, "H"; _DISPLAY; a&
+PRINT #1, "H"; 0; a&
 state 1 ' harness: main window has the focus; A is stretched to 400x200
 _DEST a&: _MOUSEMOVE 50, 25: _DEST _DISPLAY
 report "P1"

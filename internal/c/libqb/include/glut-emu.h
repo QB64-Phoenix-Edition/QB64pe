@@ -333,6 +333,8 @@ struct GLUTEmu_MultiInfo {
 bool GLUTEmu_MultiCreate(int32_t id, int32_t width, int32_t height, bool top, std::string_view title, int32_t flags = 0, int32_t opacity = 255);
 void GLUTEmu_MultiDestroy(int32_t id);
 void GLUTEmu_MultiShowMain(bool show);
+void GLUTEmu_MultiSetKeySource(int32_t source); // -1 = follow the focus, 0 = main window, >0 = extra window id
+int32_t GLUTEmu_MultiGetKeySource();
 void GLUTEmu_MultiSubmitFrame(int32_t id, const uint32_t *pixels, int32_t width, int32_t height);
 std::vector<GLUTEmu_MultiInfo> GLUTEmu_MultiList();
 bool GLUTEmu_MultiExists(int32_t id);

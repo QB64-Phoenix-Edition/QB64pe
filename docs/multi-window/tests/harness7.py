@@ -51,7 +51,7 @@ try:
     check('main window _MIDDLE (upstream)', C.get((400,300)), expect(400,300))
     check('extra window _MIDDLE right after _NEWSCREEN', C.get((200,100)), expect(200,100))
     open('ack.txt','w').write('1\n'); waitstate(2); C=clients(); print('framed windows:',C)
-    check('extra window _MIDDLE right after _SCREENRESIZE', C.get((300,200)), expect(300,200))
+    check('extra window _MIDDLE right after _SCREENSURFACE (new size)', C.get((300,200)), expect(300,200))
     open('ack.txt','w').write('2\n'); waitstate(3); time.sleep(0.3); C=clients(); print('framed windows:',C)
     check('explicit _SCREENMOVE after _MIDDLE wins', C.get((260,120)), (50,100))
     open('ack.txt','w').write('3\n')

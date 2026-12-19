@@ -2,7 +2,7 @@ SCREEN _NEWIMAGE(320, 240, 32)
 _TITLE "MAIN"
 CLS , _RGB32(255, 0, 0)
 OPEN "log.txt" FOR OUTPUT AS #1
-mainH& = _DISPLAY
+mainH& = 0 ' the main window is screen 0 (and _DEST 0 is its page)
 ' ---- single window behaviour first ----
 Sync 1
 ' harness: click 30,40 and type q in main window

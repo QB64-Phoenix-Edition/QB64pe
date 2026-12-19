@@ -3,67 +3,68 @@ ON ERROR GOTO trap
 DIM SHARED errHit AS LONG
 SCREEN _NEWIMAGE(320, 240, 32)
 CLS , _RGB32(255, 0, 0)
-mainH& = _DISPLAY
+mainH& = 0 ' the main window is screen 0
 a& = _NEWIMAGE(200, 150, 32): _DEST a&: CLS , _RGB32(0, 255, 0)
 b& = _NEWIMAGE(160, 120, 256): _DEST b&: CLS , 1
 c& = _NEWIMAGE(120, 90, 32): _DEST c&: CLS , _RGB32(255, 255, 0)
-_DEST mainH&
+_DEST 0
 OPEN "log.txt" FOR OUTPUT AS #1
-r& = _NEWSCREEN(a&): r& = _NEWSCREEN(b&): r& = _NEWSCREEN(c&)
+sa& = _NEWSCREEN(a&): sb& = _NEWSCREEN(b&): sc& = _NEWSCREEN(c&)
 DIM o(3) AS LONG
-o(0) = 0: o(1) = c&: o(2) = 0: o(3) = b&
+o(0) = sc&: o(1) = a&: o(2) = sc&: o(3) = sb& ' an image handle and a repeat are skipped
 _SCREENORDER o()
 _DELAY 0.4
-PRINT #1, "1 array top=c "; (_SCREENTOP = c&)
+PRINT #1, "1 array top=c "; (_SCREENTOP = sc&)
 Sync 1
-DIM z(4) AS LONG
+DIM z(4) AS LONG ' all 0: the main window
 _SCREENORDER z()
-PRINT #1, "2 zeros no change top=c "; (_SCREENTOP = c&)
-PRINT #1, "2 default layer "; _SETSCREENORDER(a&); _SETSCREENORDER(mainH&)
-_SETSCREENORDER a&, 10
-_SCREENORDER c&, _TOP
 _DELAY 0.4
-PRINT #1, "2 layer a=10 top=a "; (_SCREENTOP = a&); " layer "; _SETSCREENORDER(a&)
+PRINT #1, "2 zeros main to top "; (_SCREENTOP = mainH&)
+PRINT #1, "2 default layer "; _SETSCREENORDER(sa&); _SETSCREENORDER(mainH&)
+_SETSCREENORDER sa&, 10
+_SCREENORDER sc&, _TOP
+_DELAY 0.4
+PRINT #1, "2 layer a=10 top=a "; (_SCREENTOP = sa&); " layer "; _SETSCREENORDER(sa&)
 Sync 2
 ' harness clicks main at 300,200 and types k
 t# = TIMER: k$ = ""
 DO: k$ = INKEY$: _LIMIT 100: LOOP UNTIL k$ <> "" OR TIMER - t# > 3
-PRINT #1, "3 after click main: top=a "; (_SCREENTOP = a&); " key="; k$
+PRINT #1, "3 after click main: top=a "; (_SCREENTOP = sa&); " key="; k$
 Sync 3
-_SETSCREENORDER a&, 200
+_SETSCREENORDER sa&, 200
 _DELAY 0.4
 PRINT #1, "4 a to layer 200 top=main "; (_SCREENTOP = mainH&)
 Sync 4
-_SCREENSTYLE c&, _BORDERLESS OR _SIZEABLE
-PRINT #1, "5 style c="; _SCREENSTYLE(c&)
-_SCREENOPACITY c&, 128
-PRINT #1, "5 opacity c="; _SCREENOPACITY(c&)
+_SCREENSTYLE sc&, _BORDERLESS OR _SIZEABLE
+PRINT #1, "5 style c="; _SCREENSTYLE(sc&)
+_SCREENOPACITY sc&, 128
+PRINT #1, "5 opacity c="; _SCREENOPACITY(sc&)
 _SCREENSTYLE mainH&, _SCREENSTYLE(mainH&) OR _ALWAYSONTOP
 PRINT #1, "5 main style has ontop "; ((_SCREENSTYLE(mainH&) AND _ALWAYSONTOP) <> 0)
 _SCREENSTYLE mainH&, _SCREENSTYLE(mainH&) AND NOT _ALWAYSONTOP
 _SCREENOPACITY mainH&, 200
 PRINT #1, "5 main opacity="; _SCREENOPACITY(mainH&)
 _SCREENOPACITY mainH&, 255
-d& = _NEWIMAGE(100, 80, 32): _DEST d&: CLS , _RGBA32(0, 0, 255, 128): _DEST mainH&
-r& = _NEWSCREEN(d&, _BOTTOM, _TRANSPARENT OR _BORDERLESS, 200)
-PRINT #1, "6 flags newscreen ok "; (r& = d&); " style="; _SCREENSTYLE(d&); " opacity="; _SCREENOPACITY(d&); " top still main "; (_SCREENTOP = mainH&)
+d& = _NEWIMAGE(100, 80, 32): _DEST d&: CLS , _RGBA32(0, 0, 255, 128): _DEST 0
+sd& = _NEWSCREEN(d&, _BOTTOM, _TRANSPARENT OR _BORDERLESS, 200)
+PRINT #1, "6 flags newscreen ok "; (sd& < 0); " style="; _SCREENSTYLE(sd&); " opacity="; _SCREENOPACITY(sd&); " top still main "; (_SCREENTOP = mainH&)
 e& = _NEWIMAGE(90, 70, 32)
-r& = _NEWSCREEN(e&, , _SIZEABLE)
-PRINT #1, "6 skipped arg ok "; (r& = e&); " style="; _SCREENSTYLE(e&)
+se& = _NEWSCREEN(e&, , _SIZEABLE)
+PRINT #1, "6 skipped arg ok "; (se& < 0); " style="; _SCREENSTYLE(se&)
 errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), _TOP, 64)
 PRINT #1, "6 bad flags err="; errHit
-_CLOSESCREEN e&
-_SETSCREENORDER c&, 0
+_CLOSESCREEN se&
+_SETSCREENORDER sc&, 0
 _DELAY 0.4
 Sync 6
 ' harness resized c (borderless+sizeable) to 240x180 and moved the mouse to 120,90 inside it
 t# = TIMER
 DO
     WHILE _MOUSEINPUT: WEND
-    IF _MOUSESCREEN = c& AND _MOUSEX = 60 AND _MOUSEY = 45 THEN EXIT DO
+    IF _MOUSESCREEN = sc& AND _MOUSEX = 60 AND _MOUSEY = 45 THEN EXIT DO
     _LIMIT 100
 LOOP UNTIL TIMER - t# > 3
-PRINT #1, "7 stretched mouse "; _MOUSEX; _MOUSEY; " screen=c "; (_MOUSESCREEN = c&)
+PRINT #1, "7 stretched mouse "; _MOUSEX; _MOUSEY; " screen=c "; (_MOUSESCREEN = sc&)
 Sync 7
 CLOSE #1
 SYSTEM

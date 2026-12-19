@@ -97,7 +97,7 @@ try:
     check('mw8 started', waitstate(1))
     st={k:iconic(k) for k in ('main','a','b','c')}
     check('_SCREENICON minimizes every window', all(st.values()), st)
-    check('_SCREENICON / _SCREENICON(a) / _SCREENICON(_DISPLAY) = -1 while minimized', rec('I1')==[-1,-1,-1], rec('I1'))
+    check('_SCREENICON / _SCREENICON(a) / _SCREENICON(0) = -1 while minimized', rec('I1')==[-1,-1,-1], rec('I1'))
     X.XMapWindow(dpy,win('a')); X.XFlush(dpy); time.sleep(0.8); ack(1)
     check('mw8 step 2', waitstate(2))
     st={k:iconic(k) for k in ('main','a','b','c')}
