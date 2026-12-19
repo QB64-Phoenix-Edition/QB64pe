@@ -305,7 +305,7 @@ static ma_result ma_modplay_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_te
 
     // Calculate the length
     ma_int64 file_size = ma_modplay_of_callback__tell(pModplay);
-    if (file_size < 1) {
+    if (file_size < 1 || file_size > std::numeric_limits<int>::max()) {
         return MA_INVALID_FILE;
     }
 
@@ -314,11 +314,52 @@ static ma_result ma_modplay_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_te
         return MA_BAD_SEEK;
     }
 
+    // Let libxmp inspect the stream through callbacks before allocating a full
+    // tune buffer. The same format tests are used by xmp_test_module_from_memory.
+    // Its callback seek/tell API uses long, hence the signed-int size guard above.
+    const xmp_callbacks callbacks = {
+        [](void *dest, unsigned long len, unsigned long nmemb, void *priv) -> unsigned long {
+            auto mod = static_cast<ma_modplay *>(priv);
+            if (!len || !nmemb || nmemb > std::numeric_limits<size_t>::max() / len) {
+                return 0;
+            }
+            size_t bytesRead = 0;
+            const auto result = mod->onRead(mod->pReadSeekTellUserData, dest, static_cast<size_t>(len) * nmemb, &bytesRead);
+            return (result == MA_SUCCESS || result == MA_AT_END) ? static_cast<unsigned long>(bytesRead / len) : 0;
+        },
+        [](void *priv, long offset, int whence) -> int {
+            return ma_modplay_of_callback__seek(priv, offset, whence);
+        },
+        [](void *priv) -> long {
+            const auto position = ma_modplay_of_callback__tell(priv);
+            if (position < 0 || position > std::numeric_limits<long>::max()) {
+                return -1;
+            }
+            return static_cast<long>(position);
+        },
+        nullptr // The miniaudio decoder owns the stream.
+    };
+    xmp_test_info probeInfo;
+    if (xmp_test_module_from_callbacks(pModplay, callbacks, &probeInfo) != 0) {
+        return MA_INVALID_FILE;
+    }
+    if (ma_modplay_of_callback__seek(pModplay, 0, SEEK_SET) != 0) {
+        return MA_BAD_SEEK;
+    }
+
     // Allocate some memory for the tune
-    std::vector<uint8_t> tune(file_size);
+    std::vector<uint8_t> tune;
+    if (static_cast<ma_uint64>(file_size) > tune.max_size()) {
+        return MA_INVALID_FILE;
+    }
+    try {
+        tune.resize(static_cast<size_t>(file_size));
+    } catch (const std::bad_alloc &) {
+        return MA_OUT_OF_MEMORY;
+    }
 
     // Read the file
-    if (ma_modplay_of_callback__read(pModplay, tune.data(), (int)file_size) < 1) {
+    if (ma_modplay_of_callback__read(pModplay, tune.data(), static_cast<int>(file_size)) != file_size) {
         return MA_IO_ERROR;
     }
 
