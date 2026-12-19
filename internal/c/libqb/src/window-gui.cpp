@@ -352,6 +352,16 @@ int32_t func__desktoprefreshrate() {
     return std::get<2>(GLUTEmu_ScreenGetMode());
 }
 
+// The extra window that shows _DEST (0 = none: the main window applies). Used by _MOUSEMOVE.
+int32_t multiwin_dest_window() {
+    if (!libqb_is_glut_up())
+        return 0;
+    int32_t dest = func__dest();
+    if (dest < 0 && dest != func__display() && GLUTEmu_MultiExists(-dest))
+        return -dest;
+    return 0;
+}
+
 // _SCREENICON [windowHandle&]
 // Without a handle: minimize the whole program as one group (restoring any window of the group from the
 // taskbar restores the rest). With a handle: minimize just that window. Windows the user minimizes or

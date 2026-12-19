@@ -15,6 +15,7 @@
 #    define GLFW_EXPOSE_NATIVE_WIN32
 #    define GLFW_EXPOSE_NATIVE_WGL
 #elif defined(QB64_MACOSX)
+#    include <CoreGraphics/CoreGraphics.h> // multi-window: CGWarpMouseCursorPosition (_MOUSEMOVE)
 #    define GLFW_EXPOSE_NATIVE_COCOA
 #    define GLFW_EXPOSE_NATIVE_NSGL
 #elif defined(QB64_LINUX)
@@ -3192,6 +3193,69 @@ class GLUTEmu {
         return r ? 1 : 0;
     }
 
+    // ---- _MOUSEMOVE (main thread) ----
+
+    // id 0: the main window, x, y as for MouseMove(). Extra window: x, y in its image pixels.
+    void MultiMouseMove(int32_t id, double x, double y) {
+        GLFWwindow *w = nullptr;
+        if (id == 0) {
+            if (!window)
+                return;
+            if (isWindowFocused) { // the usual case: exactly what MouseMove() does
+                MouseMove(x, y);
+                return;
+            }
+            w = window;
+            const auto [sx, sy] = WindowClientScale();
+            x *= sx;
+            y *= sy;
+        } else {
+            auto *ew = MultiFindMain(id);
+            if (!ew || !ew->win)
+                return;
+            w = ew->win;
+            int ww = 0, wh = 0;
+            glfwGetWindowSize(w, &ww, &wh);
+            if (ew->imgW > 0) // image pixels -> window units (the inverse of MultiToImage)
+                x = x * ww / ew->imgW;
+            if (ew->imgH > 0)
+                y = y * wh / ew->imgH;
+        }
+        MultiWarpPointer(w, x, y);
+    }
+
+    // glfwSetCursorPos() does nothing for a window without the input focus. While another of the
+    // program's windows has it, move the pointer with the platform's own call (as a single-window
+    // program, nothing happens while the program does not have the focus at all).
+    void MultiWarpPointer(GLFWwindow *w, double x, double y) {
+        if (glfwGetWindowAttrib(w, GLFW_FOCUSED) == GLFW_TRUE || !WindowIsFocused()) {
+            glfwSetCursorPos(w, x, y);
+            return;
+        }
+#if defined(QB64_WINDOWS)
+        if (const HWND hwnd = glfwGetWin32Window(w)) {
+            POINT p = {LONG(x), LONG(y)};
+            ClientToScreen(hwnd, &p);
+            SetCursorPos(p.x, p.y);
+        }
+#elif defined(QB64_MACOSX)
+        int px = 0, py = 0; // content origin, global display coordinates (points, top-left origin)
+        glfwGetWindowPos(w, &px, &py);
+        CGWarpMouseCursorPosition(CGPointMake(px + x, py + y));
+        CGAssociateMouseAndMouseCursorPosition(true);
+#elif defined(QB64_LINUX)
+        if (glfwGetPlatform() == GLFW_PLATFORM_X11) {
+            auto *display = glfwGetX11Display();
+            XWarpPointer(display, None, glfwGetX11Window(w), 0, 0, 0, 0, int(x), int(y));
+            XFlush(display);
+        } else {
+            glfwSetCursorPos(w, x, y);
+        }
+#else
+        glfwSetCursorPos(w, x, y);
+#endif
+    }
+
     // ---- program-wide look and _SCREENICON (all main thread) ----
 
     std::vector<GLFWwindow *> MultiNativeWindows() {
@@ -5281,6 +5345,10 @@ int32_t GLUTEmu_MultiGetStyle(int32_t id) {
 
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity) {
     GLUTEmu::Instance().MultiRunOnMain([id, opacity]() { GLUTEmu::Instance().MultiSetOpacity(id, opacity); });
+}
+
+void GLUTEmu_MultiMouseMove(int32_t id, double x, double y) {
+    GLUTEmu::Instance().MultiRunOnMain([id, x, y]() { GLUTEmu::Instance().MultiMouseMove(id, x, y); });
 }
 
 void GLUTEmu_MultiMinimizeProgram() {

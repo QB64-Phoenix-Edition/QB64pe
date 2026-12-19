@@ -192,6 +192,11 @@ int32_t func__resizeheight(int32_t handle, int32_t passed) {
     return resize_event_y;
 }
 
+// no extra windows in a console program
+int32_t multiwin_dest_window() {
+    return 0;
+}
+
 // _EXIT(windowHandle&): there are no windows (and no close boxes) in a console program
 int32_t multiwin_exit(int32_t handle) {
     if (handle > 0)

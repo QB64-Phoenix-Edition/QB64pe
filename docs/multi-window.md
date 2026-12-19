@@ -106,6 +106,10 @@ image's size (for example by `_SCREENRESIZE` itself) does not count as a `_RESIZ
   on. On X11 it waits, at most 500 ms, until the window manager has applied a pending `_SCREENRESIZE` and
   reported the frame of a new window; a `_SCREENMOVE x, y` given meanwhile wins.
 * **`_DISPLAY` / `_AUTODISPLAY`:** extra windows are refreshed together with the main window.
+* **`_MOUSEMOVE x, y`** moves the pointer into `_DEST`'s window when `_DEST` is shown in an extra window, with `x, y`
+  in that window's image pixels (also when the window is stretched); otherwise into the main window as before.
+  Outside the image = error 5. It also works while another of the program's windows has the focus (the platform's
+  own pointer call is used then); while the whole program is in the background it does nothing, as before.
 * **`_ICON`** is program-wide: it sets the icon of every window, and windows opened later get the same icon.
 * **`_MOUSEHIDE`, `_MOUSESHOW [style$]`, `_MOUSECURSOR`** are program-wide: the pointer is hidden, shown or given
   its shape in every window, and windows opened later start with the current setting. `_MOUSEHIDE 2` (pointer
@@ -135,7 +139,7 @@ windows:
 
 ## Limits in this version
 
-* `SCREEN`, `_FULLSCREEN`, the `_RESIZE` statement (`_RESIZE ON`/`OFF`), `_MOUSEMOVE` and `_MOUSEHIDE 2` still act on the
+* `SCREEN`, `_FULLSCREEN`, the `_RESIZE` statement (`_RESIZE ON`/`OFF`) and `_MOUSEHIDE 2` still act on the
   main window only. (Extra windows use `_NEWSCREEN`/`_SCREENRESIZE`, the `_SIZEABLE` style and `_RESIZE(h&)` instead.)
 * Extra windows show 32-bit and 256-colour images (the 256-colour palette is applied). Text-mode (`SCREEN 0` style)
   images can not be shown in an extra window yet, and hardware images / `_GL` drawing appear only in the main window.
@@ -180,7 +184,7 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 
 ## Tests (docs/multi-window/tests)
 
-`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` / `mw6.bas` / `mw7.bas` / `mw8.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` / `harness6.py` / `harness7.py` / `harness8.py`, which run the program on a virtual X display (Xvfb),
+`mw1.bas` / `mw2.bas` / `mw3.bas` / `mw5.bas` ... `mw9.bas` are driven by `harness.py` / `harness2.py` / `harness3.py` / `harness5.py` ... `harness9.py`, which run the program on a virtual X display (Xvfb),
 take screenshots, and send real mouse clicks, key presses and close-box messages:
 
 | Checked | Result on Linux (Xvfb) |
@@ -218,6 +222,7 @@ take screenshots, and send real mouse clicks, key presses and close-box messages
 | `_SCREENMOVE _MIDDLE` under a window manager (`fakewm.c`: title bar, top panel, delayed resizes; `mw7.bas` / `harness7.py`): main window; extra window right after `_NEWSCREEN` and right after `_SCREENRESIZE`; an explicit move wins | pass (2 fail without the fix) |
 | `_SCREENICON` under a window manager (`mw8.bas` / `harness8.py`): group minimize; a taskbar restore of one window restores the group; `_SCREENICON h&` and user minimize/restore stay per window; a user-minimized window stays out of the group; functions; errors | pass |
 | `_ICON` on every window, inherited by windows opened later; `_MOUSEHIDE` / `_MOUSESHOW "CROSSHAIR"` / plain `_MOUSESHOW` / `_MOUSECURSOR` give the same pointer in every window, also in windows opened later (pointer image read back with XFixes) | pass |
+| `_MOUSEMOVE` (`mw9.bas` / `harness9.py`): into a stretched extra window (image pixels) while the main window has the focus, into the focused window, into the main window while an extra window has the focus; nothing while another program has the focus; `_DEST` not in a window = main window; errors; warps are not reported as movement | pass |
 | `_TRANSPARENT` / opacity visual effect | not testable here (no compositor) |
 | console-only (`$CONSOLE:ONLY`) program using the keywords compiles; they do nothing / return 0 (`_SCREENRESIZE` still resizes the image) | pass |
 | CUBES3: three windows, snap, same frame in all three (`harness4.py`) | pass |

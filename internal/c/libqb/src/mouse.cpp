@@ -204,6 +204,20 @@ double func__mousemovementy() {
 void sub__mousemove(double x, double y) {
     OPTIONAL_GLUT();
 
+    // multi-window: when _DEST is shown in an extra window, the pointer moves into that window
+    // (x, y in its image pixels); otherwise into the main window as before
+    if (const int32_t mwId = multiwin_dest_window()) {
+        if (x < 0.0 || y < 0.0 || x > img[mwId].width - 1.0 || y > img[mwId].height - 1.0) {
+            error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+            return;
+        }
+        g_mouseWarpPending = true; // _MOUSEX/_MOUSEY of that window are image pixels too
+        g_mouseWarpX = x;
+        g_mouseWarpY = y;
+        GLUTEmu_MultiMouseMove(mwId, x, y);
+        return;
+    }
+
     int32_t sx, sy;
     double x2, y2;
     auto textMode = display_page->text;
@@ -268,7 +282,7 @@ void sub__mousemove(double x, double y) {
     x2 += environment_2d__screen_x1;
     y2 += environment_2d__screen_y1;
 
-    GLUTEmu_MouseMove(x2, y2);
+    GLUTEmu_MultiMouseMove(0, x2, y2); // = GLUTEmu_MouseMove(), also while another program window has the focus
 
     // Remember the warp destination so the resulting position callback is not reported as mouse movement.
     g_mouseWarpPending = true;

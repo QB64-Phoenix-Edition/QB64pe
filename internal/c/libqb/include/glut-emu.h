@@ -354,6 +354,7 @@ void GLUTEmu_MultiSetStyle(int32_t id, int32_t flags);
 int32_t GLUTEmu_MultiGetStyle(int32_t id);
 void GLUTEmu_MultiSetOpacity(int32_t id, int32_t opacity);
 int32_t GLUTEmu_MultiGetOpacity(int32_t id);
+void GLUTEmu_MultiMouseMove(int32_t id, double x, double y);
 void GLUTEmu_MultiMinimizeProgram();
 void GLUTEmu_MultiMinimizeOne(int32_t id);
 bool GLUTEmu_MultiIsMinimized(int32_t id);
