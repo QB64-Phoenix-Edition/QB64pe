@@ -442,7 +442,7 @@ static ma_result ma_midi_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell_
 
     // Calculate the length
     ma_int64 file_size = ma_midi_of_callback__tell(pMIDI);
-    if (file_size < 1) {
+    if (file_size < 2 || file_size > std::numeric_limits<int>::max()) {
         return MA_INVALID_FILE;
     }
 
@@ -451,11 +451,42 @@ static ma_result ma_midi_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell_
         return MA_BAD_SEEK;
     }
 
+    // Every supported MIDI detector requires one of these prefixes. This is
+    // only a conservative prefilter; MIDIProcessor still validates the full file.
+    // Include LDS, RCP and raw SysEx candidates even though some also need a filename.
+    uint8_t header[32]{};
+    const auto headerSize = static_cast<int>(std::min<ma_int64>(file_size, sizeof(header)));
+    if (ma_midi_of_callback__read(pMIDI, header, headerSize) != headerSize) {
+        return MA_IO_ERROR;
+    }
+    const auto startsWith = [&](const char *magic, size_t count) {
+        return static_cast<size_t>(headerSize) >= count && std::memcmp(header, magic, count) == 0;
+    };
+    const bool riffMidi = startsWith("RIFF", 4) && headerSize >= 12 &&
+                          (std::memcmp(header + 8, "RMID", 4) == 0 || std::memcmp(header + 8, "MIDS", 4) == 0);
+    if (!(startsWith("MThd", 4) || riffMidi || startsWith("FORM", 4) || startsWith("HMIMIDI", 7) ||
+          startsWith("HMI-MIDISONG", 12) || startsWith("MUS\x1a", 4) || startsWith("GMF\x01", 4) ||
+          startsWith("RCM-PC98V2.0(C)COME ON MUSIC", 28) || startsWith("COME ON MUSIC RECOMPOSER RCP3.0", 31) ||
+          header[0] <= 2 || header[0] == 0xf0)) {
+        return MA_INVALID_FILE;
+    }
+    if (ma_midi_of_callback__seek(pMIDI, 0, SEEK_SET) != 0) {
+        return MA_BAD_SEEK;
+    }
+
     // Allocate some memory for the tune
-    std::vector<uint8_t> tune(file_size);
+    std::vector<uint8_t> tune;
+    if (static_cast<ma_uint64>(file_size) > tune.max_size()) {
+        return MA_INVALID_FILE;
+    }
+    try {
+        tune.resize(static_cast<size_t>(file_size));
+    } catch (const std::bad_alloc &) {
+        return MA_OUT_OF_MEMORY;
+    }
 
     // Read the file
-    if (ma_midi_of_callback__read(pMIDI, &tune[0], (int)file_size) < 1) {
+    if (ma_midi_of_callback__read(pMIDI, &tune[0], static_cast<int>(file_size)) != file_size) {
         return MA_IO_ERROR;
     }
 
