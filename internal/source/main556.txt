@@ -1,273 +1,181 @@
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 qbs* FUNC_FINDCURRENTSF(int32*_FUNC_FINDCURRENTSF_LONG_WHICHLINE){
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 qbs *tqbs;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 ptrszint tmp_long;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 int32 tmp_fileno;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 #include "data556.txt"
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 mem_lock *sf_mem_lock;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 new_mem_lock();
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 sf_mem_lock->type=3;
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 libqb_check_stack();
-#line 20748 "ide/ide_methods.bas"
+#line 20761 "ide/ide_methods.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 20753 "ide/ide_methods.bas"
+#line 20766 "ide/ide_methods.bas"
 do{
-#line 20753 "ide/ide_methods.bas"
+#line 20766 "ide/ide_methods.bas"
 qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_new_txt_len("",0));
-#line 20753 "ide/ide_methods.bas"
+#line 20766 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 20753 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20753,"ide_methods.bas");}while(r);
-#line 20754 "ide/ide_methods.bas"
+#line 20766 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20766,"ide_methods.bas");}while(r);
+#line 20767 "ide/ide_methods.bas"
 S_556_2:;
-#line 20754 "ide/ide_methods.bas"
+#line 20767 "ide/ide_methods.bas"
 if ((-(*_FUNC_FINDCURRENTSF_LONG_WHICHLINE> 0 ))||is_error_pending()){
-#line 20754 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20754,"ide_methods.bas");if(r)goto S_556_2;}
-#line 20755 "ide/ide_methods.bas"
+#line 20767 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20767,"ide_methods.bas");if(r)goto S_556_2;}
+#line 20768 "ide/ide_methods.bas"
 S_556_3:;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 fornext_value556_2=*_FUNC_FINDCURRENTSF_LONG_WHICHLINE;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 fornext_finalvalue556_2= 1 ;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 fornext_step556_2= -1 ;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 if (fornext_step556_2<0) fornext_step_negative556_2=1; else fornext_step_negative556_2=0;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 if (is_error_pending()) goto fornext_error556_2;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 goto fornext_entrylabel556_2;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 while(1){
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 fornext_value556_2=fornext_step556_2+(*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK);
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 fornext_entrylabel556_2:
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 *_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK=fornext_value556_2;
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 if (fornext_step_negative556_2){
-#line 20755 "ide/ide_methods.bas"
+#line 20768 "ide/ide_methods.bas"
 if (fornext_value556_2<fornext_finalvalue556_2) break;
-#line 20755 "ide/ide_methods.bas"
-}else{
-#line 20755 "ide/ide_methods.bas"
-if (fornext_value556_2>fornext_finalvalue556_2) break;
-#line 20755 "ide/ide_methods.bas"
-}
-#line 20755 "ide/ide_methods.bas"
-fornext_error556_2:;
-#line 20755 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20755,"ide_methods.bas");if(r)goto S_556_3;}
-#line 20756 "ide/ide_methods.bas"
-do{
-#line 20756 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK));
-#line 20756 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20756 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20756,"ide_methods.bas");}while(r);
-#line 20757 "ide/ide_methods.bas"
-do{
-#line 20757 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
-#line 20757 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20757 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20757,"ide_methods.bas");}while(r);
-#line 20758 "ide/ide_methods.bas"
-do{
-#line 20758 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ISSF=FUNC_IDEPROCEDUREHEADER(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE);
-#line 20758 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20758 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20758,"ide_methods.bas");}while(r);
-#line 20759 "ide/ide_methods.bas"
-S_556_7:;
-#line 20759 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len("END SUB",7)))&(-(*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK<*_FUNC_FINDCURRENTSF_LONG_WHICHLINE))))||is_error_pending()){
-#line 20759 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20759,"ide_methods.bas");if(r)goto S_556_7;}
-#line 20759 "ide/ide_methods.bas"
-do{
-#line 20759 "ide/ide_methods.bas"
-goto fornext_exit_556_1;
-#line 20759 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20759,"ide_methods.bas");}while(r);
-#line 20759 "ide/ide_methods.bas"
-}
-#line 20760 "ide/ide_methods.bas"
-S_556_10:;
-#line 20760 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 12 ),qbs_new_txt_len("END FUNCTION",12)))&(-(*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK<*_FUNC_FINDCURRENTSF_LONG_WHICHLINE))))||is_error_pending()){
-#line 20760 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20760,"ide_methods.bas");if(r)goto S_556_10;}
-#line 20760 "ide/ide_methods.bas"
-do{
-#line 20760 "ide/ide_methods.bas"
-goto fornext_exit_556_1;
-#line 20760 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20760,"ide_methods.bas");}while(r);
-#line 20760 "ide/ide_methods.bas"
-}
-#line 20761 "ide/ide_methods.bas"
-S_556_13:;
-#line 20761 "ide/ide_methods.bas"
-if ((*_FUNC_FINDCURRENTSF_LONG_ISSF)||is_error_pending()){
-#line 20761 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20761,"ide_methods.bas");if(r)goto S_556_13;}
-#line 20762 "ide/ide_methods.bas"
-S_556_14:;
-#line 20762 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_right(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len(" STATIC",7))))||is_error_pending()){
-#line 20762 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20762,"ide_methods.bas");if(r)goto S_556_14;}
-#line 20763 "ide/ide_methods.bas"
-do{
-#line 20763 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_rtrim(qbs_left(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 7 )));
-#line 20763 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20763 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20763,"ide_methods.bas");}while(r);
-#line 20764 "ide/ide_methods.bas"
-}
-#line 20766 "ide/ide_methods.bas"
-S_556_17:;
-#line 20766 "ide/ide_methods.bas"
-if ((-(*_FUNC_FINDCURRENTSF_LONG_ISSF== 1 ))||is_error_pending()){
-#line 20766 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20766,"ide_methods.bas");if(r)goto S_556_17;}
-#line 20767 "ide/ide_methods.bas"
-do{
-#line 20767 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_right(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 4 ));
-#line 20767 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20767 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20767,"ide_methods.bas");}while(r);
 #line 20768 "ide/ide_methods.bas"
 }else{
+#line 20768 "ide/ide_methods.bas"
+if (fornext_value556_2>fornext_finalvalue556_2) break;
+#line 20768 "ide/ide_methods.bas"
+}
+#line 20768 "ide/ide_methods.bas"
+fornext_error556_2:;
+#line 20768 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20768,"ide_methods.bas");if(r)goto S_556_3;}
 #line 20769 "ide/ide_methods.bas"
 do{
 #line 20769 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_right(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 9 ));
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK));
 #line 20769 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 20769 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20769,"ide_methods.bas");}while(r);
 #line 20770 "ide/ide_methods.bas"
-}
+do{
+#line 20770 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
+#line 20770 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20770 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20770,"ide_methods.bas");}while(r);
 #line 20771 "ide/ide_methods.bas"
 do{
 #line 20771 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
+*_FUNC_FINDCURRENTSF_LONG_ISSF=FUNC_IDEPROCEDUREHEADER(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE);
 #line 20771 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 20771 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20771,"ide_methods.bas");}while(r);
 #line 20772 "ide/ide_methods.bas"
+S_556_7:;
+#line 20772 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len("END SUB",7)))&(-(*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK<*_FUNC_FINDCURRENTSF_LONG_WHICHLINE))))||is_error_pending()){
+#line 20772 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20772,"ide_methods.bas");if(r)goto S_556_7;}
+#line 20772 "ide/ide_methods.bas"
 do{
 #line 20772 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_CHECKARGS=func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_new_txt_len("(",1),0);
-#line 20772 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
+goto fornext_exit_556_1;
 #line 20772 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20772,"ide_methods.bas");}while(r);
+#line 20772 "ide/ide_methods.bas"
+}
 #line 20773 "ide/ide_methods.bas"
-S_556_24:;
+S_556_10:;
 #line 20773 "ide/ide_methods.bas"
-if ((*_FUNC_FINDCURRENTSF_LONG_CHECKARGS)||is_error_pending()){
+if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 12 ),qbs_new_txt_len("END FUNCTION",12)))&(-(*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK<*_FUNC_FINDCURRENTSF_LONG_WHICHLINE))))||is_error_pending()){
 #line 20773 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20773,"ide_methods.bas");if(r)goto S_556_24;}
-#line 20774 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20773,"ide_methods.bas");if(r)goto S_556_10;}
+#line 20773 "ide/ide_methods.bas"
 do{
+#line 20773 "ide/ide_methods.bas"
+goto fornext_exit_556_1;
+#line 20773 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20773,"ide_methods.bas");}while(r);
+#line 20773 "ide/ide_methods.bas"
+}
 #line 20774 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_rtrim(qbs_left(_FUNC_FINDCURRENTSF_STRING_THISLINE,*_FUNC_FINDCURRENTSF_LONG_CHECKARGS- 1 )));
+S_556_13:;
 #line 20774 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
+if ((*_FUNC_FINDCURRENTSF_LONG_ISSF)||is_error_pending()){
 #line 20774 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20774,"ide_methods.bas");}while(r);
+if(qbevent){evnt(30488,20774,"ide_methods.bas");if(r)goto S_556_13;}
 #line 20775 "ide/ide_methods.bas"
-}else{
+S_556_14:;
+#line 20775 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_right(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len(" STATIC",7))))||is_error_pending()){
+#line 20775 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20775,"ide_methods.bas");if(r)goto S_556_14;}
 #line 20776 "ide/ide_methods.bas"
 do{
 #line 20776 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,_FUNC_FINDCURRENTSF_STRING_THISLINE);
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_rtrim(qbs_left(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 7 )));
 #line 20776 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 20776 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20776,"ide_methods.bas");}while(r);
 #line 20777 "ide/ide_methods.bas"
 }
-#line 20781 "ide/ide_methods.bas"
+#line 20779 "ide/ide_methods.bas"
+S_556_17:;
+#line 20779 "ide/ide_methods.bas"
+if ((-(*_FUNC_FINDCURRENTSF_LONG_ISSF== 1 ))||is_error_pending()){
+#line 20779 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20779,"ide_methods.bas");if(r)goto S_556_17;}
+#line 20780 "ide/ide_methods.bas"
 do{
+#line 20780 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_right(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 4 ));
+#line 20780 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20780 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20780,"ide_methods.bas");}while(r);
 #line 20781 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= 0 ;
-#line 20781 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20781,"ide_methods.bas");}while(r);
-#line 20782 "ide/ide_methods.bas"
-S_556_30:;
-#line 20782 "ide/ide_methods.bas"
-fornext_value556_7=*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK;
-#line 20782 "ide/ide_methods.bas"
-fornext_finalvalue556_7= 1 ;
-#line 20782 "ide/ide_methods.bas"
-fornext_step556_7= -1 ;
-#line 20782 "ide/ide_methods.bas"
-if (fornext_step556_7<0) fornext_step_negative556_7=1; else fornext_step_negative556_7=0;
-#line 20782 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error556_7;
-#line 20782 "ide/ide_methods.bas"
-goto fornext_entrylabel556_7;
-#line 20782 "ide/ide_methods.bas"
-while(1){
-#line 20782 "ide/ide_methods.bas"
-fornext_value556_7=fornext_step556_7+(*_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK);
-#line 20782 "ide/ide_methods.bas"
-fornext_entrylabel556_7:
-#line 20782 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK=fornext_value556_7;
-#line 20782 "ide/ide_methods.bas"
-if (fornext_step_negative556_7){
-#line 20782 "ide/ide_methods.bas"
-if (fornext_value556_7<fornext_finalvalue556_7) break;
-#line 20782 "ide/ide_methods.bas"
 }else{
 #line 20782 "ide/ide_methods.bas"
-if (fornext_value556_7>fornext_finalvalue556_7) break;
-#line 20782 "ide/ide_methods.bas"
-}
-#line 20782 "ide/ide_methods.bas"
-fornext_error556_7:;
-#line 20782 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20782,"ide_methods.bas");if(r)goto S_556_30;}
-#line 20783 "ide/ide_methods.bas"
 do{
-#line 20783 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK));
-#line 20783 "ide/ide_methods.bas"
+#line 20782 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_right(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_THISLINE->len- 9 ));
+#line 20782 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
+#line 20782 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20782,"ide_methods.bas");}while(r);
 #line 20783 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20783,"ide_methods.bas");}while(r);
+}
 #line 20784 "ide/ide_methods.bas"
 do{
 #line 20784 "ide/ide_methods.bas"
@@ -279,296 +187,388 @@ if(!qbevent)break;evnt(30488,20784,"ide_methods.bas");}while(r);
 #line 20785 "ide/ide_methods.bas"
 do{
 #line 20785 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_ucase(_FUNC_FINDCURRENTSF_STRING_THISLINE));
+*_FUNC_FINDCURRENTSF_LONG_CHECKARGS=func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_new_txt_len("(",1),0);
 #line 20785 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
 #line 20785 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20785,"ide_methods.bas");}while(r);
 #line 20786 "ide/ide_methods.bas"
-S_556_34:;
+S_556_24:;
 #line 20786 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 8 ),qbs_new_txt_len("DECLARE ",8)))&(-(func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_new_txt_len(" LIBRARY",8),0)> 0 ))))||is_error_pending()){
+if ((*_FUNC_FINDCURRENTSF_LONG_CHECKARGS)||is_error_pending()){
 #line 20786 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20786,"ide_methods.bas");if(r)goto S_556_34;}
-#line 20786 "ide/ide_methods.bas"
-do{
-#line 20786 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= -1 ;
-#line 20786 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20786,"ide_methods.bas");}while(r);
-#line 20786 "ide/ide_methods.bas"
-do{
-#line 20786 "ide/ide_methods.bas"
-goto fornext_exit_556_6;
-#line 20786 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20786,"ide_methods.bas");}while(r);
-#line 20786 "ide/ide_methods.bas"
-}
-#line 20787 "ide/ide_methods.bas"
-S_556_38:;
-#line 20787 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 11 ),qbs_new_txt_len("END DECLARE",11))))||is_error_pending()){
-#line 20787 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20787,"ide_methods.bas");if(r)goto S_556_38;}
+if(qbevent){evnt(30488,20786,"ide_methods.bas");if(r)goto S_556_24;}
 #line 20787 "ide/ide_methods.bas"
 do{
 #line 20787 "ide/ide_methods.bas"
-goto fornext_exit_556_6;
+qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_rtrim(qbs_left(_FUNC_FINDCURRENTSF_STRING_THISLINE,*_FUNC_FINDCURRENTSF_LONG_CHECKARGS- 1 )));
+#line 20787 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
 #line 20787 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20787,"ide_methods.bas");}while(r);
-#line 20787 "ide/ide_methods.bas"
-}
 #line 20788 "ide/ide_methods.bas"
-fornext_continue_556_6:;
-#line 20788 "ide/ide_methods.bas"
-}
-#line 20788 "ide/ide_methods.bas"
-fornext_exit_556_6:;
-#line 20790 "ide/ide_methods.bas"
-S_556_42:;
-#line 20790 "ide/ide_methods.bas"
-if ((-(*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE== -1 ))||is_error_pending()){
-#line 20790 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20790,"ide_methods.bas");if(r)goto S_556_42;}
-#line 20791 "ide/ide_methods.bas"
-do{
-#line 20791 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_new_txt_len("",0));
-#line 20791 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20791 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20791,"ide_methods.bas");}while(r);
-#line 20792 "ide/ide_methods.bas"
 }else{
+#line 20789 "ide/ide_methods.bas"
+do{
+#line 20789 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,_FUNC_FINDCURRENTSF_STRING_THISLINE);
+#line 20789 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20789 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20789,"ide_methods.bas");}while(r);
+#line 20790 "ide/ide_methods.bas"
+}
+#line 20794 "ide/ide_methods.bas"
+do{
+#line 20794 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= 0 ;
+#line 20794 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20794,"ide_methods.bas");}while(r);
+#line 20795 "ide/ide_methods.bas"
+S_556_30:;
+#line 20795 "ide/ide_methods.bas"
+fornext_value556_7=*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK;
+#line 20795 "ide/ide_methods.bas"
+fornext_finalvalue556_7= 1 ;
+#line 20795 "ide/ide_methods.bas"
+fornext_step556_7= -1 ;
+#line 20795 "ide/ide_methods.bas"
+if (fornext_step556_7<0) fornext_step_negative556_7=1; else fornext_step_negative556_7=0;
+#line 20795 "ide/ide_methods.bas"
+if (is_error_pending()) goto fornext_error556_7;
+#line 20795 "ide/ide_methods.bas"
+goto fornext_entrylabel556_7;
+#line 20795 "ide/ide_methods.bas"
+while(1){
+#line 20795 "ide/ide_methods.bas"
+fornext_value556_7=fornext_step556_7+(*_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK);
+#line 20795 "ide/ide_methods.bas"
+fornext_entrylabel556_7:
+#line 20795 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK=fornext_value556_7;
+#line 20795 "ide/ide_methods.bas"
+if (fornext_step_negative556_7){
+#line 20795 "ide/ide_methods.bas"
+if (fornext_value556_7<fornext_finalvalue556_7) break;
+#line 20795 "ide/ide_methods.bas"
+}else{
+#line 20795 "ide/ide_methods.bas"
+if (fornext_value556_7>fornext_finalvalue556_7) break;
+#line 20795 "ide/ide_methods.bas"
+}
+#line 20795 "ide/ide_methods.bas"
+fornext_error556_7:;
+#line 20795 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20795,"ide_methods.bas");if(r)goto S_556_30;}
+#line 20796 "ide/ide_methods.bas"
+do{
+#line 20796 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK));
+#line 20796 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20796 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20796,"ide_methods.bas");}while(r);
 #line 20797 "ide/ide_methods.bas"
 do{
 #line 20797 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 0 ;
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
+#line 20797 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
 #line 20797 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20797,"ide_methods.bas");}while(r);
 #line 20798 "ide/ide_methods.bas"
-S_556_46:;
+do{
 #line 20798 "ide/ide_methods.bas"
-fornext_value556_9=*_FUNC_FINDCURRENTSF_LONG_WHICHLINE;
+qbs_set(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_ucase(_FUNC_FINDCURRENTSF_STRING_THISLINE));
 #line 20798 "ide/ide_methods.bas"
-fornext_finalvalue556_9=*__LONG_IDEN;
+qbs_cleanup(qbs_tmp_base,0);
 #line 20798 "ide/ide_methods.bas"
-fornext_step556_9= 1 ;
-#line 20798 "ide/ide_methods.bas"
-if (fornext_step556_9<0) fornext_step_negative556_9=1; else fornext_step_negative556_9=0;
-#line 20798 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error556_9;
-#line 20798 "ide/ide_methods.bas"
-goto fornext_entrylabel556_9;
-#line 20798 "ide/ide_methods.bas"
-while(1){
-#line 20798 "ide/ide_methods.bas"
-fornext_value556_9=fornext_step556_9+(*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK);
-#line 20798 "ide/ide_methods.bas"
-fornext_entrylabel556_9:
-#line 20798 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK=fornext_value556_9;
-#line 20798 "ide/ide_methods.bas"
-if (fornext_step_negative556_9){
-#line 20798 "ide/ide_methods.bas"
-if (fornext_value556_9<fornext_finalvalue556_9) break;
-#line 20798 "ide/ide_methods.bas"
-}else{
-#line 20798 "ide/ide_methods.bas"
-if (fornext_value556_9>fornext_finalvalue556_9) break;
-#line 20798 "ide/ide_methods.bas"
-}
-#line 20798 "ide/ide_methods.bas"
-fornext_error556_9:;
-#line 20798 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20798,"ide_methods.bas");if(r)goto S_556_46;}
+if(!qbevent)break;evnt(30488,20798,"ide_methods.bas");}while(r);
+#line 20799 "ide/ide_methods.bas"
+S_556_34:;
+#line 20799 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 8 ),qbs_new_txt_len("DECLARE ",8)))&(-(func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_new_txt_len(" LIBRARY",8),0)> 0 ))))||is_error_pending()){
+#line 20799 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20799,"ide_methods.bas");if(r)goto S_556_34;}
 #line 20799 "ide/ide_methods.bas"
 do{
 #line 20799 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK));
-#line 20799 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
+*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= -1 ;
 #line 20799 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20799,"ide_methods.bas");}while(r);
+#line 20799 "ide/ide_methods.bas"
+do{
+#line 20799 "ide/ide_methods.bas"
+goto fornext_exit_556_6;
+#line 20799 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20799,"ide_methods.bas");}while(r);
+#line 20799 "ide/ide_methods.bas"
+}
+#line 20800 "ide/ide_methods.bas"
+S_556_38:;
+#line 20800 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 11 ),qbs_new_txt_len("END DECLARE",11))))||is_error_pending()){
+#line 20800 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20800,"ide_methods.bas");if(r)goto S_556_38;}
 #line 20800 "ide/ide_methods.bas"
 do{
 #line 20800 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
-#line 20800 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
+goto fornext_exit_556_6;
 #line 20800 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20800,"ide_methods.bas");}while(r);
+#line 20800 "ide/ide_methods.bas"
+}
 #line 20801 "ide/ide_methods.bas"
-do{
+fornext_continue_556_6:;
 #line 20801 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_NEXTSF=FUNC_IDEPROCEDUREHEADER(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE);
+}
 #line 20801 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20801 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20801,"ide_methods.bas");}while(r);
-#line 20802 "ide/ide_methods.bas"
-S_556_50:;
-#line 20802 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len("END SUB",7))))||is_error_pending()){
-#line 20802 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20802,"ide_methods.bas");if(r)goto S_556_50;}
-#line 20802 "ide/ide_methods.bas"
-do{
-#line 20802 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 1 ;
-#line 20802 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20802,"ide_methods.bas");}while(r);
-#line 20802 "ide/ide_methods.bas"
-do{
-#line 20802 "ide/ide_methods.bas"
-goto fornext_exit_556_8;
-#line 20802 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20802,"ide_methods.bas");}while(r);
-#line 20802 "ide/ide_methods.bas"
-}
+fornext_exit_556_6:;
 #line 20803 "ide/ide_methods.bas"
-S_556_54:;
+S_556_42:;
 #line 20803 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 12 ),qbs_new_txt_len("END FUNCTION",12))))||is_error_pending()){
+if ((-(*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE== -1 ))||is_error_pending()){
 #line 20803 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20803,"ide_methods.bas");if(r)goto S_556_54;}
-#line 20803 "ide/ide_methods.bas"
-do{
-#line 20803 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 2 ;
-#line 20803 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20803,"ide_methods.bas");}while(r);
-#line 20803 "ide/ide_methods.bas"
-do{
-#line 20803 "ide/ide_methods.bas"
-goto fornext_exit_556_8;
-#line 20803 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20803,"ide_methods.bas");}while(r);
-#line 20803 "ide/ide_methods.bas"
-}
-#line 20804 "ide/ide_methods.bas"
-S_556_58:;
-#line 20804 "ide/ide_methods.bas"
-if ((*_FUNC_FINDCURRENTSF_LONG_NEXTSF&(-(*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK==*_FUNC_FINDCURRENTSF_LONG_WHICHLINE)))||is_error_pending()){
-#line 20804 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20804,"ide_methods.bas");if(r)goto S_556_58;}
+if(qbevent){evnt(30488,20803,"ide_methods.bas");if(r)goto S_556_42;}
 #line 20804 "ide/ide_methods.bas"
 do{
 #line 20804 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_ENDEDSF=*_FUNC_FINDCURRENTSF_LONG_NEXTSF;
-#line 20804 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20804,"ide_methods.bas");}while(r);
-#line 20804 "ide/ide_methods.bas"
-do{
-#line 20804 "ide/ide_methods.bas"
-goto fornext_exit_556_8;
-#line 20804 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20804,"ide_methods.bas");}while(r);
-#line 20804 "ide/ide_methods.bas"
-}
-#line 20805 "ide/ide_methods.bas"
-S_556_62:;
-#line 20805 "ide/ide_methods.bas"
-if ((*_FUNC_FINDCURRENTSF_LONG_NEXTSF&(-(*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE== 0 )))||is_error_pending()){
-#line 20805 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20805,"ide_methods.bas");if(r)goto S_556_62;}
-#line 20805 "ide/ide_methods.bas"
-do{
-#line 20805 "ide/ide_methods.bas"
-goto fornext_exit_556_8;
-#line 20805 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20805,"ide_methods.bas");}while(r);
-#line 20805 "ide/ide_methods.bas"
-}
-#line 20806 "ide/ide_methods.bas"
-S_556_65:;
-#line 20806 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 8 ),qbs_new_txt_len("DECLARE ",8)))&(-(func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_new_txt_len(" LIBRARY",8),0)> 0 ))))||is_error_pending()){
-#line 20806 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20806,"ide_methods.bas");if(r)goto S_556_65;}
-#line 20806 "ide/ide_methods.bas"
-do{
-#line 20806 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= -1 ;
-#line 20806 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20806,"ide_methods.bas");}while(r);
-#line 20806 "ide/ide_methods.bas"
-}
-#line 20807 "ide/ide_methods.bas"
-S_556_68:;
-#line 20807 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 11 ),qbs_new_txt_len("END DECLARE",11))))||is_error_pending()){
-#line 20807 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20807,"ide_methods.bas");if(r)goto S_556_68;}
-#line 20807 "ide/ide_methods.bas"
-do{
-#line 20807 "ide/ide_methods.bas"
-*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= 0 ;
-#line 20807 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20807,"ide_methods.bas");}while(r);
-#line 20807 "ide/ide_methods.bas"
-}
-#line 20808 "ide/ide_methods.bas"
-fornext_continue_556_8:;
-#line 20808 "ide/ide_methods.bas"
-}
-#line 20808 "ide/ide_methods.bas"
-fornext_exit_556_8:;
-#line 20809 "ide/ide_methods.bas"
-S_556_72:;
-#line 20809 "ide/ide_methods.bas"
-if ((-(*_FUNC_FINDCURRENTSF_LONG_ENDEDSF== 0 ))||is_error_pending()){
-#line 20809 "ide/ide_methods.bas"
-if(qbevent){evnt(30488,20809,"ide_methods.bas");if(r)goto S_556_72;}
-#line 20809 "ide/ide_methods.bas"
-do{
-#line 20809 "ide/ide_methods.bas"
 qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_new_txt_len("",0));
-#line 20809 "ide/ide_methods.bas"
+#line 20804 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 20809 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20809,"ide_methods.bas");}while(r);
-#line 20809 "ide/ide_methods.bas"
+#line 20804 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20804,"ide_methods.bas");}while(r);
+#line 20805 "ide/ide_methods.bas"
 }else{
-#line 20809 "ide/ide_methods.bas"
-do{
-#line 20809 "ide/ide_methods.bas"
-goto fornext_exit_556_1;
-#line 20809 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30488,20809,"ide_methods.bas");}while(r);
-#line 20809 "ide/ide_methods.bas"
-}
 #line 20810 "ide/ide_methods.bas"
-}
+do{
+#line 20810 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 0 ;
+#line 20810 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20810,"ide_methods.bas");}while(r);
+#line 20811 "ide/ide_methods.bas"
+S_556_46:;
+#line 20811 "ide/ide_methods.bas"
+fornext_value556_9=*_FUNC_FINDCURRENTSF_LONG_WHICHLINE;
+#line 20811 "ide/ide_methods.bas"
+fornext_finalvalue556_9=*__LONG_IDEN;
+#line 20811 "ide/ide_methods.bas"
+fornext_step556_9= 1 ;
+#line 20811 "ide/ide_methods.bas"
+if (fornext_step556_9<0) fornext_step_negative556_9=1; else fornext_step_negative556_9=0;
+#line 20811 "ide/ide_methods.bas"
+if (is_error_pending()) goto fornext_error556_9;
+#line 20811 "ide/ide_methods.bas"
+goto fornext_entrylabel556_9;
+#line 20811 "ide/ide_methods.bas"
+while(1){
+#line 20811 "ide/ide_methods.bas"
+fornext_value556_9=fornext_step556_9+(*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK);
+#line 20811 "ide/ide_methods.bas"
+fornext_entrylabel556_9:
+#line 20811 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK=fornext_value556_9;
+#line 20811 "ide/ide_methods.bas"
+if (fornext_step_negative556_9){
+#line 20811 "ide/ide_methods.bas"
+if (fornext_value556_9<fornext_finalvalue556_9) break;
+#line 20811 "ide/ide_methods.bas"
+}else{
+#line 20811 "ide/ide_methods.bas"
+if (fornext_value556_9>fornext_finalvalue556_9) break;
 #line 20811 "ide/ide_methods.bas"
 }
+#line 20811 "ide/ide_methods.bas"
+fornext_error556_9:;
+#line 20811 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20811,"ide_methods.bas");if(r)goto S_556_46;}
 #line 20812 "ide/ide_methods.bas"
-fornext_continue_556_1:;
+do{
 #line 20812 "ide/ide_methods.bas"
-}
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK));
 #line 20812 "ide/ide_methods.bas"
-fornext_exit_556_1:;
+qbs_cleanup(qbs_tmp_base,0);
+#line 20812 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20812,"ide_methods.bas");}while(r);
 #line 20813 "ide/ide_methods.bas"
-}
+do{
+#line 20813 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDCURRENTSF_STRING_THISLINE)));
+#line 20813 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20813 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20813,"ide_methods.bas");}while(r);
+#line 20814 "ide/ide_methods.bas"
+do{
+#line 20814 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_NEXTSF=FUNC_IDEPROCEDUREHEADER(_FUNC_FINDCURRENTSF_STRING_THISLINE,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE);
+#line 20814 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20814 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20814,"ide_methods.bas");}while(r);
+#line 20815 "ide/ide_methods.bas"
+S_556_50:;
+#line 20815 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 7 ),qbs_new_txt_len("END SUB",7))))||is_error_pending()){
+#line 20815 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20815,"ide_methods.bas");if(r)goto S_556_50;}
 #line 20815 "ide/ide_methods.bas"
 do{
 #line 20815 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF,_FUNC_FINDCURRENTSF_STRING_SFNAME);
-#line 20815 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
+*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 1 ;
 #line 20815 "ide/ide_methods.bas"
 if(!qbevent)break;evnt(30488,20815,"ide_methods.bas");}while(r);
+#line 20815 "ide/ide_methods.bas"
+do{
+#line 20815 "ide/ide_methods.bas"
+goto fornext_exit_556_8;
+#line 20815 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20815,"ide_methods.bas");}while(r);
+#line 20815 "ide/ide_methods.bas"
+}
 #line 20816 "ide/ide_methods.bas"
+S_556_54:;
+#line 20816 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 12 ),qbs_new_txt_len("END FUNCTION",12))))||is_error_pending()){
+#line 20816 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20816,"ide_methods.bas");if(r)goto S_556_54;}
+#line 20816 "ide/ide_methods.bas"
+do{
+#line 20816 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_ENDEDSF= 2 ;
+#line 20816 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20816,"ide_methods.bas");}while(r);
+#line 20816 "ide/ide_methods.bas"
+do{
+#line 20816 "ide/ide_methods.bas"
+goto fornext_exit_556_8;
+#line 20816 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20816,"ide_methods.bas");}while(r);
+#line 20816 "ide/ide_methods.bas"
+}
+#line 20817 "ide/ide_methods.bas"
+S_556_58:;
+#line 20817 "ide/ide_methods.bas"
+if ((*_FUNC_FINDCURRENTSF_LONG_NEXTSF&(-(*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK==*_FUNC_FINDCURRENTSF_LONG_WHICHLINE)))||is_error_pending()){
+#line 20817 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20817,"ide_methods.bas");if(r)goto S_556_58;}
+#line 20817 "ide/ide_methods.bas"
+do{
+#line 20817 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_ENDEDSF=*_FUNC_FINDCURRENTSF_LONG_NEXTSF;
+#line 20817 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20817,"ide_methods.bas");}while(r);
+#line 20817 "ide/ide_methods.bas"
+do{
+#line 20817 "ide/ide_methods.bas"
+goto fornext_exit_556_8;
+#line 20817 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20817,"ide_methods.bas");}while(r);
+#line 20817 "ide/ide_methods.bas"
+}
+#line 20818 "ide/ide_methods.bas"
+S_556_62:;
+#line 20818 "ide/ide_methods.bas"
+if ((*_FUNC_FINDCURRENTSF_LONG_NEXTSF&(-(*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE== 0 )))||is_error_pending()){
+#line 20818 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20818,"ide_methods.bas");if(r)goto S_556_62;}
+#line 20818 "ide/ide_methods.bas"
+do{
+#line 20818 "ide/ide_methods.bas"
+goto fornext_exit_556_8;
+#line 20818 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20818,"ide_methods.bas");}while(r);
+#line 20818 "ide/ide_methods.bas"
+}
+#line 20819 "ide/ide_methods.bas"
+S_556_65:;
+#line 20819 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,(qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 8 ),qbs_new_txt_len("DECLARE ",8)))&(-(func_instr(NULL,_FUNC_FINDCURRENTSF_STRING_NCTHISLINE,qbs_new_txt_len(" LIBRARY",8),0)> 0 ))))||is_error_pending()){
+#line 20819 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20819,"ide_methods.bas");if(r)goto S_556_65;}
+#line 20819 "ide/ide_methods.bas"
+do{
+#line 20819 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= -1 ;
+#line 20819 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20819,"ide_methods.bas");}while(r);
+#line 20819 "ide/ide_methods.bas"
+}
+#line 20820 "ide/ide_methods.bas"
+S_556_68:;
+#line 20820 "ide/ide_methods.bas"
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_left(_FUNC_FINDCURRENTSF_STRING_NCTHISLINE, 11 ),qbs_new_txt_len("END DECLARE",11))))||is_error_pending()){
+#line 20820 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20820,"ide_methods.bas");if(r)goto S_556_68;}
+#line 20820 "ide/ide_methods.bas"
+do{
+#line 20820 "ide/ide_methods.bas"
+*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE= 0 ;
+#line 20820 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20820,"ide_methods.bas");}while(r);
+#line 20820 "ide/ide_methods.bas"
+}
+#line 20821 "ide/ide_methods.bas"
+fornext_continue_556_8:;
+#line 20821 "ide/ide_methods.bas"
+}
+#line 20821 "ide/ide_methods.bas"
+fornext_exit_556_8:;
+#line 20822 "ide/ide_methods.bas"
+S_556_72:;
+#line 20822 "ide/ide_methods.bas"
+if ((-(*_FUNC_FINDCURRENTSF_LONG_ENDEDSF== 0 ))||is_error_pending()){
+#line 20822 "ide/ide_methods.bas"
+if(qbevent){evnt(30488,20822,"ide_methods.bas");if(r)goto S_556_72;}
+#line 20822 "ide/ide_methods.bas"
+do{
+#line 20822 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_SFNAME,qbs_new_txt_len("",0));
+#line 20822 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20822 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20822,"ide_methods.bas");}while(r);
+#line 20822 "ide/ide_methods.bas"
+}else{
+#line 20822 "ide/ide_methods.bas"
+do{
+#line 20822 "ide/ide_methods.bas"
+goto fornext_exit_556_1;
+#line 20822 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20822,"ide_methods.bas");}while(r);
+#line 20822 "ide/ide_methods.bas"
+}
+#line 20823 "ide/ide_methods.bas"
+}
+#line 20824 "ide/ide_methods.bas"
+}
+#line 20825 "ide/ide_methods.bas"
+fornext_continue_556_1:;
+#line 20825 "ide/ide_methods.bas"
+}
+#line 20825 "ide/ide_methods.bas"
+fornext_exit_556_1:;
+#line 20826 "ide/ide_methods.bas"
+}
+#line 20828 "ide/ide_methods.bas"
+do{
+#line 20828 "ide/ide_methods.bas"
+qbs_set(_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF,_FUNC_FINDCURRENTSF_STRING_SFNAME);
+#line 20828 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20828 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30488,20828,"ide_methods.bas");}while(r);
+#line 20829 "ide/ide_methods.bas"
 exit_subfunc:;
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 free_mem_lock(sf_mem_lock);
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 #include "free556.txt"
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 cmem_sp=tmp_cmem_sp;
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 qbs_maketmp(_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF);return _FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF;
-#line 20816 "ide/ide_methods.bas"
+#line 20829 "ide/ide_methods.bas"
 }

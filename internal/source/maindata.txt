@@ -3123,11 +3123,11 @@ __INTEGER_OPTIONSMENUGUIDIALOGS=(int16*)mem_static_malloc(2);
 #line 233 "ide/ide_global.bas"
 }
 #line 233 "ide/ide_global.bas"
-if(__INTEGER_OPTIONSMENUWRITEWHILETRANSLATING==NULL){
+if(__INTEGER_OPTIONSMENUWRITECPPIMMEDIATELY==NULL){
 #line 233 "ide/ide_global.bas"
-__INTEGER_OPTIONSMENUWRITEWHILETRANSLATING=(int16*)mem_static_malloc(2);
+__INTEGER_OPTIONSMENUWRITECPPIMMEDIATELY=(int16*)mem_static_malloc(2);
 #line 233 "ide/ide_global.bas"
-*__INTEGER_OPTIONSMENUWRITEWHILETRANSLATING=0;
+*__INTEGER_OPTIONSMENUWRITECPPIMMEDIATELY=0;
 #line 233 "ide/ide_global.bas"
 }
 #line 234 "ide/ide_global.bas"
@@ -5247,164 +5247,174 @@ if (!__STRING_COMPILERSETTINGSSECTION)__STRING_COMPILERSETTINGSSECTION=qbs_new(0
 #line 27 "ide/config/cfg_global.bas"
 if (!__STRING_VWATCHPANELSECTION)__STRING_VWATCHPANELSECTION=qbs_new(0,0);
 #line 28 "ide/config/cfg_global.bas"
+if (!__STRING_CURRENTVERSIONFILE)__STRING_CURRENTVERSIONFILE=qbs_new(0,0);
+#line 28 "ide/config/cfg_global.bas"
+if(__BYTE_VALIDINSTALL==NULL){
+#line 28 "ide/config/cfg_global.bas"
+__BYTE_VALIDINSTALL=(int8*)mem_static_malloc(1);
+#line 28 "ide/config/cfg_global.bas"
+*__BYTE_VALIDINSTALL=0;
+#line 28 "ide/config/cfg_global.bas"
+}
+#line 29 "ide/config/cfg_global.bas"
 if (!__STRING_CONFIGFOLDER)__STRING_CONFIGFOLDER=qbs_new(0,0);
-#line 28 "ide/config/cfg_global.bas"
+#line 29 "ide/config/cfg_global.bas"
 if(__BYTE_ASKTOCOPYOTHER==NULL){
-#line 28 "ide/config/cfg_global.bas"
+#line 29 "ide/config/cfg_global.bas"
 __BYTE_ASKTOCOPYOTHER=(int8*)mem_static_malloc(1);
-#line 28 "ide/config/cfg_global.bas"
+#line 29 "ide/config/cfg_global.bas"
 *__BYTE_ASKTOCOPYOTHER=0;
-#line 28 "ide/config/cfg_global.bas"
-}
 #line 29 "ide/config/cfg_global.bas"
+}
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_CONFIGFILE)__STRING_CONFIGFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_DEBUGFILE)__STRING_DEBUGFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_AUTOSAVEFILE)__STRING_AUTOSAVEFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_RECENTFILE)__STRING_RECENTFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_SEARCHEDFILE)__STRING_SEARCHEDFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_BOOKMARKSFILE)__STRING_BOOKMARKSFILE=qbs_new(0,0);
-#line 29 "ide/config/cfg_global.bas"
+#line 30 "ide/config/cfg_global.bas"
 if (!__STRING_UNDOFILE)__STRING_UNDOFILE=qbs_new(0,0);
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 if(__LONG_IDEBASETCPPORT==NULL){
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 __LONG_IDEBASETCPPORT=(int32*)mem_static_malloc(4);
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 *__LONG_IDEBASETCPPORT=0;
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 }
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 if(__BYTE_AUTOADDDEBUGCOMMAND==NULL){
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 __BYTE_AUTOADDDEBUGCOMMAND=(int8*)mem_static_malloc(1);
-#line 30 "ide/config/cfg_global.bas"
+#line 31 "ide/config/cfg_global.bas"
 *__BYTE_AUTOADDDEBUGCOMMAND=0;
-#line 30 "ide/config/cfg_global.bas"
-}
 #line 31 "ide/config/cfg_global.bas"
+}
+#line 32 "ide/config/cfg_global.bas"
 if (!__STRING_WIKIBASEADDRESS)__STRING_WIKIBASEADDRESS=qbs_new(0,0);
-#line 31 "ide/config/cfg_global.bas"
+#line 32 "ide/config/cfg_global.bas"
 if (!__STRING_DEFAULTTERMINAL)__STRING_DEFAULTTERMINAL=qbs_new(0,0);
-#line 32 "ide/config/cfg_global.bas"
+#line 33 "ide/config/cfg_global.bas"
 if(__LONG_GENERATELICENSEFILE==NULL){
-#line 32 "ide/config/cfg_global.bas"
+#line 33 "ide/config/cfg_global.bas"
 __LONG_GENERATELICENSEFILE=(int32*)mem_static_malloc(4);
-#line 32 "ide/config/cfg_global.bas"
+#line 33 "ide/config/cfg_global.bas"
 *__LONG_GENERATELICENSEFILE=0;
-#line 32 "ide/config/cfg_global.bas"
-}
 #line 33 "ide/config/cfg_global.bas"
+}
+#line 34 "ide/config/cfg_global.bas"
 if(__LONG_MAXPARALLELPROCESSES==NULL){
-#line 33 "ide/config/cfg_global.bas"
+#line 34 "ide/config/cfg_global.bas"
 __LONG_MAXPARALLELPROCESSES=(int32*)mem_static_malloc(4);
-#line 33 "ide/config/cfg_global.bas"
+#line 34 "ide/config/cfg_global.bas"
 *__LONG_MAXPARALLELPROCESSES=0;
-#line 33 "ide/config/cfg_global.bas"
-}
 #line 34 "ide/config/cfg_global.bas"
+}
+#line 35 "ide/config/cfg_global.bas"
 if (!__STRING_EXTRACPPFLAGS)__STRING_EXTRACPPFLAGS=qbs_new(0,0);
-#line 34 "ide/config/cfg_global.bas"
+#line 35 "ide/config/cfg_global.bas"
 if (!__STRING_EXTRALINKERFLAGS)__STRING_EXTRALINKERFLAGS=qbs_new(0,0);
-#line 35 "ide/config/cfg_global.bas"
+#line 36 "ide/config/cfg_global.bas"
 if(__LONG_STRIPDEBUGSYMBOLS==NULL){
-#line 35 "ide/config/cfg_global.bas"
+#line 36 "ide/config/cfg_global.bas"
 __LONG_STRIPDEBUGSYMBOLS=(int32*)mem_static_malloc(4);
-#line 35 "ide/config/cfg_global.bas"
+#line 36 "ide/config/cfg_global.bas"
 *__LONG_STRIPDEBUGSYMBOLS=0;
-#line 35 "ide/config/cfg_global.bas"
-}
 #line 36 "ide/config/cfg_global.bas"
+}
+#line 37 "ide/config/cfg_global.bas"
 if(__LONG_OPTIMIZECPPPROGRAM==NULL){
-#line 36 "ide/config/cfg_global.bas"
+#line 37 "ide/config/cfg_global.bas"
 __LONG_OPTIMIZECPPPROGRAM=(int32*)mem_static_malloc(4);
-#line 36 "ide/config/cfg_global.bas"
+#line 37 "ide/config/cfg_global.bas"
 *__LONG_OPTIMIZECPPPROGRAM=0;
-#line 36 "ide/config/cfg_global.bas"
-}
 #line 37 "ide/config/cfg_global.bas"
+}
+#line 38 "ide/config/cfg_global.bas"
 if(__LONG_SPLITOBJECTFILES==NULL){
-#line 37 "ide/config/cfg_global.bas"
+#line 38 "ide/config/cfg_global.bas"
 __LONG_SPLITOBJECTFILES=(int32*)mem_static_malloc(4);
-#line 37 "ide/config/cfg_global.bas"
+#line 38 "ide/config/cfg_global.bas"
 *__LONG_SPLITOBJECTFILES=0;
-#line 37 "ide/config/cfg_global.bas"
-}
-#line 38 "ide/config/cfg_global.bas"
-if(__LONG_WRITEFILESWHILETRANSLATING==NULL){
-#line 38 "ide/config/cfg_global.bas"
-__LONG_WRITEFILESWHILETRANSLATING=(int32*)mem_static_malloc(4);
-#line 38 "ide/config/cfg_global.bas"
-*__LONG_WRITEFILESWHILETRANSLATING=0;
 #line 38 "ide/config/cfg_global.bas"
 }
 #line 39 "ide/config/cfg_global.bas"
+if(__LONG_WRITECPPIMMEDIATELY==NULL){
+#line 39 "ide/config/cfg_global.bas"
+__LONG_WRITECPPIMMEDIATELY=(int32*)mem_static_malloc(4);
+#line 39 "ide/config/cfg_global.bas"
+*__LONG_WRITECPPIMMEDIATELY=0;
+#line 39 "ide/config/cfg_global.bas"
+}
+#line 40 "ide/config/cfg_global.bas"
 if(__LONG_INCLUDEDEBUGINFO==NULL){
-#line 39 "ide/config/cfg_global.bas"
+#line 40 "ide/config/cfg_global.bas"
 __LONG_INCLUDEDEBUGINFO=(int32*)mem_static_malloc(4);
-#line 39 "ide/config/cfg_global.bas"
+#line 40 "ide/config/cfg_global.bas"
 *__LONG_INCLUDEDEBUGINFO=0;
-#line 39 "ide/config/cfg_global.bas"
-}
 #line 40 "ide/config/cfg_global.bas"
+}
+#line 41 "ide/config/cfg_global.bas"
 if(__LONG_ABSOLUTEDEBUGPATHS==NULL){
-#line 40 "ide/config/cfg_global.bas"
+#line 41 "ide/config/cfg_global.bas"
 __LONG_ABSOLUTEDEBUGPATHS=(int32*)mem_static_malloc(4);
-#line 40 "ide/config/cfg_global.bas"
+#line 41 "ide/config/cfg_global.bas"
 *__LONG_ABSOLUTEDEBUGPATHS=0;
-#line 40 "ide/config/cfg_global.bas"
-}
 #line 41 "ide/config/cfg_global.bas"
+}
+#line 42 "ide/config/cfg_global.bas"
 if(__LONG_USESYSTEMMINGW==NULL){
-#line 41 "ide/config/cfg_global.bas"
+#line 42 "ide/config/cfg_global.bas"
 __LONG_USESYSTEMMINGW=(int32*)mem_static_malloc(4);
-#line 41 "ide/config/cfg_global.bas"
+#line 42 "ide/config/cfg_global.bas"
 *__LONG_USESYSTEMMINGW=0;
-#line 41 "ide/config/cfg_global.bas"
-}
 #line 42 "ide/config/cfg_global.bas"
+}
+#line 43 "ide/config/cfg_global.bas"
 if(__BYTE_USEGUIDIALOGS==NULL){
-#line 42 "ide/config/cfg_global.bas"
+#line 43 "ide/config/cfg_global.bas"
 __BYTE_USEGUIDIALOGS=(int8*)mem_static_malloc(1);
-#line 42 "ide/config/cfg_global.bas"
+#line 43 "ide/config/cfg_global.bas"
 *__BYTE_USEGUIDIALOGS=0;
-#line 42 "ide/config/cfg_global.bas"
-}
 #line 43 "ide/config/cfg_global.bas"
+}
+#line 44 "ide/config/cfg_global.bas"
 if(__BYTE_LOGGINGENABLED==NULL){
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 __BYTE_LOGGINGENABLED=(int8*)mem_static_malloc(1);
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 *__BYTE_LOGGINGENABLED=0;
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 }
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 if(__BYTE_LOGTOCONSOLE==NULL){
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 __BYTE_LOGTOCONSOLE=(int8*)mem_static_malloc(1);
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 *__BYTE_LOGTOCONSOLE=0;
-#line 43 "ide/config/cfg_global.bas"
+#line 44 "ide/config/cfg_global.bas"
 }
-#line 44 "ide/config/cfg_global.bas"
+#line 45 "ide/config/cfg_global.bas"
 if (!__STRING_LOGMINLEVEL)__STRING_LOGMINLEVEL=qbs_new(0,0);
-#line 44 "ide/config/cfg_global.bas"
+#line 45 "ide/config/cfg_global.bas"
 if (!__STRING_LOGSCOPES)__STRING_LOGSCOPES=qbs_new(0,0);
-#line 44 "ide/config/cfg_global.bas"
+#line 45 "ide/config/cfg_global.bas"
 if (!__STRING_LOGHANDLERS)__STRING_LOGHANDLERS=qbs_new(0,0);
-#line 44 "ide/config/cfg_global.bas"
+#line 45 "ide/config/cfg_global.bas"
 if (!__STRING_LOGFILENAME)__STRING_LOGFILENAME=qbs_new(0,0);
-#line 83 "ide/config/cfg_global.bas"
+#line 96 "ide/config/cfg_global.bas"
 int8 pass0_12;
-#line 84 "ide/config/cfg_global.bas"
+#line 97 "ide/config/cfg_global.bas"
 int8 pass0_13;
-#line 85 "ide/config/cfg_global.bas"
+#line 98 "ide/config/cfg_global.bas"
 int8 pass0_14;
-#line 86 "ide/config/cfg_global.bas"
+#line 99 "ide/config/cfg_global.bas"
 int8 pass0_15;
 #line 355 "qb64pe.bas"
 byte_element_struct *byte_element_0_16=NULL;
@@ -16516,217 +16526,217 @@ _FUNC_IDE2_BYTE_CHANGINGTCPPORT=(int8*)mem_static_malloc(1);
 *_FUNC_IDE2_BYTE_CHANGINGTCPPORT=0;
 #line 783 "ide/ide_methods.bas"
 }
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 if(_FUNC_IDE2_LONG_MOX==NULL){
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 _FUNC_IDE2_LONG_MOX=(int32*)mem_static_malloc(4);
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 *_FUNC_IDE2_LONG_MOX=0;
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 }
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 if(_FUNC_IDE2_LONG_MOY==NULL){
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 _FUNC_IDE2_LONG_MOY=(int32*)mem_static_malloc(4);
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 *_FUNC_IDE2_LONG_MOY=0;
-#line 1424 "ide/ide_methods.bas"
+#line 1437 "ide/ide_methods.bas"
 }
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 if(_FUNC_IDE2_LONG_HELP_SCROLLBAR==NULL){
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 _FUNC_IDE2_LONG_HELP_SCROLLBAR=(int32*)mem_static_malloc(4);
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 *_FUNC_IDE2_LONG_HELP_SCROLLBAR=0;
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 }
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 if(_FUNC_IDE2_LONG_HELP_SCROLLBAR_METHOD==NULL){
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 _FUNC_IDE2_LONG_HELP_SCROLLBAR_METHOD=(int32*)mem_static_malloc(4);
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 *_FUNC_IDE2_LONG_HELP_SCROLLBAR_METHOD=0;
-#line 2005 "ide/ide_methods.bas"
+#line 2018 "ide/ide_methods.bas"
 }
-#line 5685 "ide/ide_methods.bas"
+#line 5698 "ide/ide_methods.bas"
 if (!_FUNC_IDE2_STRING_MATHEVALEXPR)_FUNC_IDE2_STRING_MATHEVALEXPR=qbs_new(0,0);
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_BYTE_PAUSEMODE==NULL){
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_BYTE_PAUSEMODE=(int8*)mem_static_malloc(1);
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 *_SUB_DEBUGMODE_BYTE_PAUSEMODE=0;
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 }
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_BYTE_NOFOCUSMESSAGE==NULL){
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_BYTE_NOFOCUSMESSAGE=(int8*)mem_static_malloc(1);
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 *_SUB_DEBUGMODE_BYTE_NOFOCUSMESSAGE=0;
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 }
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_BYTE_ENTEREDINPUT==NULL){
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_BYTE_ENTEREDINPUT=(int8*)mem_static_malloc(1);
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 *_SUB_DEBUGMODE_BYTE_ENTEREDINPUT=0;
-#line 6969 "ide/ide_methods.bas"
+#line 6982 "ide/ide_methods.bas"
 }
-#line 6970 "ide/ide_methods.bas"
+#line 6983 "ide/ide_methods.bas"
 if (!_SUB_DEBUGMODE_STRING_BUFFER)_SUB_DEBUGMODE_STRING_BUFFER=qbs_new(0,0);
-#line 6971 "ide/ide_methods.bas"
+#line 6984 "ide/ide_methods.bas"
 if (!_SUB_DEBUGMODE_STRING_CURRENTSUB)_SUB_DEBUGMODE_STRING_CURRENTSUB=qbs_new(0,0);
-#line 6972 "ide/ide_methods.bas"
+#line 6985 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_OFFSET_DEBUGGEEHWND==NULL){
-#line 6972 "ide/ide_methods.bas"
+#line 6985 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_OFFSET_DEBUGGEEHWND=(ptrszint*)mem_static_malloc(8);
-#line 6972 "ide/ide_methods.bas"
+#line 6985 "ide/ide_methods.bas"
 *_SUB_DEBUGMODE_OFFSET_DEBUGGEEHWND=0;
-#line 6972 "ide/ide_methods.bas"
+#line 6985 "ide/ide_methods.bas"
 }
-#line 6973 "ide/ide_methods.bas"
+#line 6986 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_BYTE_PANELACTIVE==NULL){
-#line 6973 "ide/ide_methods.bas"
+#line 6986 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_BYTE_PANELACTIVE=(int8*)mem_static_malloc(1);
-#line 6973 "ide/ide_methods.bas"
+#line 6986 "ide/ide_methods.bas"
 *_SUB_DEBUGMODE_BYTE_PANELACTIVE=0;
-#line 6973 "ide/ide_methods.bas"
+#line 6986 "ide/ide_methods.bas"
 }
-#line 6994 "ide/ide_methods.bas"
+#line 7007 "ide/ide_methods.bas"
 if(_SUB_DEBUGMODE_UDT_VWATCHPANEL==NULL){
-#line 6994 "ide/ide_methods.bas"
+#line 7007 "ide/ide_methods.bas"
 _SUB_DEBUGMODE_UDT_VWATCHPANEL=(void*)mem_static_malloc(36);
-#line 6994 "ide/ide_methods.bas"
+#line 7007 "ide/ide_methods.bas"
 memset(_SUB_DEBUGMODE_UDT_VWATCHPANEL,0,36);
-#line 6994 "ide/ide_methods.bas"
+#line 7007 "ide/ide_methods.bas"
 }
-#line 8511 "ide/ide_methods.bas"
+#line 8524 "ide/ide_methods.bas"
 if (!_SUB_SHOWVWATCHPANEL_STRING_PREVIOUSVARIABLEWATCHLIST)_SUB_SHOWVWATCHPANEL_STRING_PREVIOUSVARIABLEWATCHLIST=qbs_new(0,0);
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 if(_SUB_SHOWVWATCHPANEL_LONG_LONGESTVARNAME==NULL){
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 _SUB_SHOWVWATCHPANEL_LONG_LONGESTVARNAME=(int32*)mem_static_malloc(4);
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 *_SUB_SHOWVWATCHPANEL_LONG_LONGESTVARNAME=0;
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 }
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 if(_SUB_SHOWVWATCHPANEL_LONG_TOTALVISIBLEVARIABLES==NULL){
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 _SUB_SHOWVWATCHPANEL_LONG_TOTALVISIBLEVARIABLES=(int32*)mem_static_malloc(4);
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 *_SUB_SHOWVWATCHPANEL_LONG_TOTALVISIBLEVARIABLES=0;
-#line 8512 "ide/ide_methods.bas"
+#line 8525 "ide/ide_methods.bas"
 }
-#line 10041 "ide/ide_methods.bas"
+#line 10054 "ide/ide_methods.bas"
 if (!_FUNC_IDEELEMENTWATCHBOX_STRING_RETURNLIST)_FUNC_IDEELEMENTWATCHBOX_STRING_RETURNLIST=qbs_new(0,0);
-#line 10562 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if(_FUNC_EXPANDARRAY_LONG_THISLEVEL==NULL){
-#line 10562 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 _FUNC_EXPANDARRAY_LONG_THISLEVEL=(int32*)mem_static_malloc(4);
-#line 10562 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 *_FUNC_EXPANDARRAY_LONG_THISLEVEL=0;
-#line 10562 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 }
-#line 10562 "ide/ide_methods.bas"
+#line 10575 "ide/ide_methods.bas"
 if (!_FUNC_EXPANDARRAY_STRING_RETURNVALUE)_FUNC_EXPANDARRAY_STRING_RETURNVALUE=qbs_new(0,0);
-#line 12508 "ide/ide_methods.bas"
+#line 12521 "ide/ide_methods.bas"
 if(_FUNC_IDEFILEDIALOG_LONG_ALLFILES==NULL){
-#line 12508 "ide/ide_methods.bas"
+#line 12521 "ide/ide_methods.bas"
 _FUNC_IDEFILEDIALOG_LONG_ALLFILES=(int32*)mem_static_malloc(4);
-#line 12508 "ide/ide_methods.bas"
+#line 12521 "ide/ide_methods.bas"
 *_FUNC_IDEFILEDIALOG_LONG_ALLFILES=0;
-#line 12508 "ide/ide_methods.bas"
+#line 12521 "ide/ide_methods.bas"
 }
-#line 13018 "ide/ide_methods.bas"
+#line 13031 "ide/ide_methods.bas"
 if (!_SUB_IDESHOWTEXT_STRING_PREVLISTOFCUSTOMWORDS)_SUB_IDESHOWTEXT_STRING_PREVLISTOFCUSTOMWORDS=qbs_new(0,0);
-#line 13018 "ide/ide_methods.bas"
+#line 13031 "ide/ide_methods.bas"
 if(_SUB_IDESHOWTEXT_BYTE_MANUALLIST==NULL){
-#line 13018 "ide/ide_methods.bas"
+#line 13031 "ide/ide_methods.bas"
 _SUB_IDESHOWTEXT_BYTE_MANUALLIST=(int8*)mem_static_malloc(1);
-#line 13018 "ide/ide_methods.bas"
+#line 13031 "ide/ide_methods.bas"
 *_SUB_IDESHOWTEXT_BYTE_MANUALLIST=0;
-#line 13018 "ide/ide_methods.bas"
+#line 13031 "ide/ide_methods.bas"
 }
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 if(_SUB_IDEOBJUPDATE_DOUBLE_LASTKEYBINPUT==NULL){
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 _SUB_IDEOBJUPDATE_DOUBLE_LASTKEYBINPUT=(double*)mem_static_malloc(8);
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 *_SUB_IDEOBJUPDATE_DOUBLE_LASTKEYBINPUT=0;
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 }
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 if(_SUB_IDEOBJUPDATE_DOUBLE_FIRSTCLICKTIME==NULL){
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 _SUB_IDEOBJUPDATE_DOUBLE_FIRSTCLICKTIME=(double*)mem_static_malloc(8);
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 *_SUB_IDEOBJUPDATE_DOUBLE_FIRSTCLICKTIME=0;
-#line 15119 "ide/ide_methods.bas"
+#line 15132 "ide/ide_methods.bas"
 }
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 if(_SUB_IDEOBJUPDATE_DOUBLE_FIRSTHITTIME==NULL){
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 _SUB_IDEOBJUPDATE_DOUBLE_FIRSTHITTIME=(double*)mem_static_malloc(8);
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 *_SUB_IDEOBJUPDATE_DOUBLE_FIRSTHITTIME=0;
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 }
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 if(_SUB_IDEOBJUPDATE_DOUBLE_LASTRUNTIME==NULL){
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 _SUB_IDEOBJUPDATE_DOUBLE_LASTRUNTIME=(double*)mem_static_malloc(8);
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 *_SUB_IDEOBJUPDATE_DOUBLE_LASTRUNTIME=0;
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 }
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 if(_SUB_IDEOBJUPDATE_INTEGER_KEYINIT==NULL){
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 _SUB_IDEOBJUPDATE_INTEGER_KEYINIT=(int16*)mem_static_malloc(2);
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 *_SUB_IDEOBJUPDATE_INTEGER_KEYINIT=0;
-#line 15418 "ide/ide_methods.bas"
+#line 15431 "ide/ide_methods.bas"
 }
-#line 18866 "ide/ide_methods.bas"
+#line 18879 "ide/ide_methods.bas"
 if (!_SUB_GETINPUT_STRING_ASCVALUE)_SUB_GETINPUT_STRING_ASCVALUE=qbs_new(0,0);
-#line 18965 "ide/ide_methods.bas"
+#line 18978 "ide/ide_methods.bas"
 if(_SUB_HELP_SHOWTEXT_LONG_SETUP==NULL){
-#line 18965 "ide/ide_methods.bas"
+#line 18978 "ide/ide_methods.bas"
 _SUB_HELP_SHOWTEXT_LONG_SETUP=(int32*)mem_static_malloc(4);
-#line 18965 "ide/ide_methods.bas"
+#line 18978 "ide/ide_methods.bas"
 *_SUB_HELP_SHOWTEXT_LONG_SETUP=0;
-#line 18965 "ide/ide_methods.bas"
+#line 18978 "ide/ide_methods.bas"
 }
-#line 20286 "ide/ide_methods.bas"
+#line 20299 "ide/ide_methods.bas"
 if(_FUNC_IDEASCIIBOX_LONG_ASCIIWARNINGSHOWN==NULL){
-#line 20286 "ide/ide_methods.bas"
+#line 20299 "ide/ide_methods.bas"
 _FUNC_IDEASCIIBOX_LONG_ASCIIWARNINGSHOWN=(int32*)mem_static_malloc(4);
-#line 20286 "ide/ide_methods.bas"
+#line 20299 "ide/ide_methods.bas"
 *_FUNC_IDEASCIIBOX_LONG_ASCIIWARNINGSHOWN=0;
-#line 20286 "ide/ide_methods.bas"
+#line 20299 "ide/ide_methods.bas"
 }
-#line 20834 "ide/ide_methods.bas"
+#line 20847 "ide/ide_methods.bas"
 if(_SUB_UPDATEIDEINFO_INTEGER_PREVPERCENTAGE==NULL){
-#line 20834 "ide/ide_methods.bas"
+#line 20847 "ide/ide_methods.bas"
 _SUB_UPDATEIDEINFO_INTEGER_PREVPERCENTAGE=(int16*)mem_static_malloc(2);
-#line 20834 "ide/ide_methods.bas"
+#line 20847 "ide/ide_methods.bas"
 *_SUB_UPDATEIDEINFO_INTEGER_PREVPERCENTAGE=0;
-#line 20834 "ide/ide_methods.bas"
+#line 20847 "ide/ide_methods.bas"
 }
-#line 21339 "ide/ide_methods.bas"
+#line 21352 "ide/ide_methods.bas"
 if (!_FUNC_GETBYTES_STRING_PREVIOUSVALUE)_FUNC_GETBYTES_STRING_PREVIOUSVALUE=qbs_new(0,0);
-#line 21339 "ide/ide_methods.bas"
+#line 21352 "ide/ide_methods.bas"
 if(_FUNC_GETBYTES_LONG_GETBYTESPOSITION==NULL){
-#line 21339 "ide/ide_methods.bas"
+#line 21352 "ide/ide_methods.bas"
 _FUNC_GETBYTES_LONG_GETBYTESPOSITION=(int32*)mem_static_malloc(4);
-#line 21339 "ide/ide_methods.bas"
+#line 21352 "ide/ide_methods.bas"
 *_FUNC_GETBYTES_LONG_GETBYTESPOSITION=0;
-#line 21339 "ide/ide_methods.bas"
+#line 21352 "ide/ide_methods.bas"
 }
-#line 21354 "ide/ide_methods.bas"
+#line 21367 "ide/ide_methods.bas"
 if (!__STRING_DEFAULT_STARTDIR)__STRING_DEFAULT_STARTDIR=qbs_new(0,0);
 #line 1161 "ide/wiki/wiki_methods.bas"
 if(_FUNC_WIKIDLPAGE_DOUBLE_LASTCALL==NULL){

@@ -51,7 +51,7 @@ SUB CopyFromOther
                 oqbd$ = StrReplace$(oqbd$, CRLF, NATIVE_LINEENDING) 'make line endings native
                 _WRITEFILE SearchedFile$, oqbd$
             END IF
-            'apply changes in v4.2.0
+            'apply v4.2.0 changes (modernized debugging/logging settings)
             nul& = ReadConfigSetting(generalSettingsSection$, "DebugInfo", temp$)
             IniDeleteKey ConfigFile$, generalSettingsSection$, "DebugInfo"
             IF TFStringToBool%(temp$) = -2 THEN temp$ = "False"
@@ -68,6 +68,13 @@ SUB CopyFromOther
                 WriteConfigSetting loggingSettingsSection$, "LogScopes", "qb64,libqb,libqb-image,libqb-audio"
                 WriteConfigSetting loggingSettingsSection$, "LogHandlers", "console"
             END IF
+            'apply v4.8.0 changes (remove dead entries)
+            IniDeleteKey ConfigFile$, generalSettingsSection$, "AutoCloseBrackets"
+            'apply v4.8.1 changes (renamed setting)
+            nul& = ReadConfigSetting(compilerSettingsSection$, "WriteFilesWhileTranslating", temp$)
+            IniDeleteKey ConfigFile$, compilerSettingsSection$, "WriteFilesWhileTranslating"
+            IF TFStringToBool%(temp$) = -2 THEN temp$ = "False"
+            WriteConfigSetting compilerSettingsSection$, "WriteCppImmediately", temp$
         ELSE
             IF _MESSAGEBOX("QB64-PE IDE", "No qb64pe executable found, so that seems not to be a QB64-PE installation, select another folder?", "yesno", "warning") = 1 GOTO cfoAgain
         END IF
@@ -338,7 +345,7 @@ SUB ReadInitialConfig
     LogMinLevel$ = ReadWriteStringSettingValue$(loggingSettingsSection$, "LogMinLevel", "None")
     LogScopes$ = ReadWriteStringSettingValue$(loggingSettingsSection$, "LogScopes", "qb64")
     LogHandlers$ = ReadWriteStringSettingValue$(loggingSettingsSection$, "LogHandlers", "console")
-    LogFileName$ = ReadWriteStringSettingValue$(loggingSettingsSection$, "LogFileName", _STARTDIR$ + "qb64pe-log.txt")
+    LogFileName$ = ReadWriteStringSettingValue$(loggingSettingsSection$, "LogFileName", "qb64pe-log.txt")
     'update global enable states
     LoggingEnabled = (LogMinLevel$ <> "None")
     LogToConsole = LoggingEnabled AND (INSTR("," + LogHandlers$ + ",", ",console,") > 0)
@@ -645,7 +652,7 @@ SUB ReadInitialConfig
 
     SplitObjectFiles = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "SplitObjectFiles", 0)
 
-    WriteFilesWhileTranslating = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "WriteFilesWhileTranslating", 0)
+    WriteCppImmediately = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "WriteCppImmediately", 0)
 
     IF os$ = "WIN" THEN
         UseSystemMinGW = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "UseSystemMinGW", _FALSE)

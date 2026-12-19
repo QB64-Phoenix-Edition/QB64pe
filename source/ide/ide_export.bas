@@ -56,6 +56,7 @@ SUB ExportCodeAs (docFormat$)
     nu% = 0 '=> literal number processing
     qu% = 0 '=> quote (literal string) processing
     '----------
+    gl$ = "@_glAccum@_glAlphaFunc@_glAreTexturesResident@_glArrayElement@_glBegin@_glBindTexture@_glBitmap@_glBlendFunc@_glCallList@_glCallLists@_glClear@_glClearAccum@_glClearColor@_glClearDepth@_glClearIndex@_glClearStencil@_glClipPlane@_glColor3b@_glColor3bv@_glColor3d@_glColor3dv@_glColor3f@_glColor3fv@_glColor3i@_glColor3iv@_glColor3s@_glColor3sv@_glColor3ub@_glColor3ubv@_glColor3ui@_glColor3uiv@_glColor3us@_glColor3usv@_glColor4b@_glColor4bv@_glColor4d@_glColor4dv@_glColor4f@_glColor4fv@_glColor4i@_glColor4iv@_glColor4s@_glColor4sv@_glColor4ub@_glColor4ubv@_glColor4ui@_glColor4uiv@_glColor4us@_glColor4usv@_glColorMask@_glColorMaterial@_glColorPointer@_glCopyPixels@_glCopyTexImage1D@_glCopyTexImage2D@_glCopyTexSubImage1D@_glCopyTexSubImage2D@_glCullFace@_glDeleteLists@_glDeleteTextures@_glDepthFunc@_glDepthMask@_glDepthRange@_glDisable@_glDisableClientState@_glDrawArrays@_glDrawBuffer@_glDrawElements@_glDrawPixels@_glEdgeFlag@_glEdgeFlagPointer@_glEdgeFlagv@_glEnable@_glEnableClientState@_glEnd@_glEndList@_glEvalCoord1d@_glEvalCoord1dv@_glEvalCoord1f@_glEvalCoord1fv@_glEvalCoord2d@_glEvalCoord2dv@_glEvalCoord2f@_glEvalCoord2fv@_glEvalMesh1@_glEvalMesh2@_glEvalPoint1@_glEvalPoint2@_glFeedbackBuffer@_glFinish@_glFlush@_glFogf@_glFogfv@_glFogi@_glFogiv@_glFrontFace@_glFrustum@_glGenLists@_glGenTextures@_glGetBooleanv@_glGetClipPlane@_glGetDoublev@_glGetError@_glGetFloatv@_glGetIntegerv@_glGetLightfv@_glGetLightiv@_glGetMapdv@_glGetMapfv@_glGetMapiv@_glGetMaterialfv@_glGetMaterialiv@_glGetPixelMapfv@_glGetPixelMapuiv@_glGetPixelMapusv@_glGetPointerv@_glGetPolygonStipple@_glGetString@_glGetTexEnvfv@_glGetTexEnviv@_glGetTexGendv@_glGetTexGenfv@_glGetTexGeniv@_glGetTexImage@_glGetTexLevelParameterfv@_glGetTexLevelParameteriv@_glGetTexParameterfv@_glGetTexParameteriv@_glHint@_glIndexd@_glIndexdv@_glIndexf@_glIndexfv@_glIndexi@_glIndexiv@_glIndexMask@_glIndexPointer@_glIndexs@_glIndexsv@_glIndexub@_glIndexubv@_glInitNames@_glInterleavedArrays@_glIsEnabled@_glIsList@_glIsTexture@_glLightf@_glLightfv@_glLighti@_glLightiv@_glLightModelf@_glLightModelfv@_glLightModeli@_glLightModeliv@_glLineStipple@_glLineWidth@_glListBase@_glLoadIdentity@_glLoadMatrixd@_glLoadMatrixf@_glLoadName@_glLogicOp@_glMap1d@_glMap1f@_glMap2d@_glMap2f@_glMapGrid1d@_glMapGrid1f@_glMapGrid2d@_glMapGrid2f@_glMaterialf@_glMaterialfv@_glMateriali@_glMaterialiv@_glMatrixMode@_glMultMatrixd@_glMultMatrixf@_glNewList@_glNormal3b@_glNormal3bv@_glNormal3d@_glNormal3dv@_glNormal3f@_glNormal3fv@_glNormal3i@_glNormal3iv@_glNormal3s@_glNormal3sv@_glNormalPointer@_glOrtho@_glPassThrough@_glPixelMapfv@_glPixelMapuiv@_glPixelMapusv@_glPixelStoref@_glPixelStorei@_glPixelTransferf@_glPixelTransferi@_glPixelZoom@_glPointSize@_glPolygonMode@_glPolygonOffset@_glPolygonStipple@_glPopAttrib@_glPopClientAttrib@_glPopMatrix@_glPopName@_glPrioritizeTextures@_glPushAttrib@_glPushClientAttrib@_glPushMatrix@_glPushName@_glRasterPos2d@_glRasterPos2dv@_glRasterPos2f@_glRasterPos2fv@_glRasterPos2i@_glRasterPos2iv@_glRasterPos2s@_glRasterPos2sv@_glRasterPos3d@_glRasterPos3dv@_glRasterPos3f@_glRasterPos3fv@_glRasterPos3i@_glRasterPos3iv@_glRasterPos3s@_glRasterPos3sv@_glRasterPos4d@_glRasterPos4dv@_glRasterPos4f@_glRasterPos4fv@_glRasterPos4i@_glRasterPos4iv@_glRasterPos4s@_glRasterPos4sv@_glReadBuffer@_glReadPixels@_glRectd@_glRectdv@_glRectf@_glRectfv@_glRecti@_glRectiv@_glRects@_glRectsv@_glRenderMode@_glRotated@_glRotatef@_glScaled@_glScalef@_glScissor@_glSelectBuffer@_glShadeModel@_glStencilFunc@_glStencilMask@_glStencilOp@_glTexCoord1d@_glTexCoord1dv@_glTexCoord1f@_glTexCoord1fv@_glTexCoord1i@_glTexCoord1iv@_glTexCoord1s@_glTexCoord1sv@_glTexCoord2d@_glTexCoord2dv@_glTexCoord2f@_glTexCoord2fv@_glTexCoord2i@_glTexCoord2iv@_glTexCoord2s@_glTexCoord2sv@_glTexCoord3d@_glTexCoord3dv@_glTexCoord3f@_glTexCoord3fv@_glTexCoord3i@_glTexCoord3iv@_glTexCoord3s@_glTexCoord3sv@_glTexCoord4d@_glTexCoord4dv@_glTexCoord4f@_glTexCoord4fv@_glTexCoord4i@_glTexCoord4iv@_glTexCoord4s@_glTexCoord4sv@_glTexCoordPointer@_glTexEnvf@_glTexEnvfv@_glTexEnvi@_glTexEnviv@_glTexGend@_glTexGendv@_glTexGenf@_glTexGenfv@_glTexGeni@_glTexGeniv@_glTexImage1D@_glTexImage2D@_glTexParameterf@_glTexParameterfv@_glTexParameteri@_glTexParameteriv@_glTexSubImage1D@_glTexSubImage2D@_glTranslated@_glTranslatef@_gluPerspective@_glVertex2d@_glVertex2dv@_glVertex2f@_glVertex2fv@_glVertex2i@_glVertex2iv@_glVertex2s@_glVertex2sv@_glVertex3d@_glVertex3dv@_glVertex3f@_glVertex3fv@_glVertex3i@_glVertex3iv@_glVertex3s@_glVertex3sv@_glVertex4d@_glVertex4dv@_glVertex4f@_glVertex4fv@_glVertex4i@_glVertex4iv@_glVertex4s@_glVertex4sv@_glVertexPointer@_glViewport@"
     op% = 0 '=> simply link to OPEN page
     ma$ = "@_ARCCOT@_ARCCSC@_ARCSEC@_COT@_COTH@_COSH@_CSC@_CSCH@_SEC@_SECH@_SINH@_TANH@" 'derived math functions
     fu% = 0 '=> Wiki page +(function) check required
@@ -75,6 +76,7 @@ SUB ExportCodeAs (docFormat$)
     in% = 0 '=> ignore next keyword
     sk% = 0 '=> skip copying current char
     '----------
+    ugl$ = UCASE$(gl$)
     GOSUB OpenCodeBlock
     WHILE sPos& <= sLen&
         perc$ = _TOSTR$(30 + INT(70 / sLen& * sPos&))
@@ -223,7 +225,7 @@ SUB ExportCodeAs (docFormat$)
                 nt% = -1
             CASE 123, 125 '{ }
                 GOSUB EscapeChar 'rtf
-            CASE 65 TO 90, 97 TO 122 'A-Z a-z
+            CASE 63, 65 TO 90, 97 TO 122 '? A-Z a-z
                 IF nt% AND NOT (co% OR qu%) THEN kw% = -1: kw$ = "": nt% = 0
                 IF nl% AND UCASE$(MID$(sTxt$, sPos&, 5)) = "REM $" THEN le% = -1
             CASE 95 '_
@@ -240,7 +242,7 @@ SUB ExportCodeAs (docFormat$)
                 nt% = 0
         END SELECT
         SELECT CASE curr% '       '=> keyword accumulation
-            CASE 33, 35 TO 38, 46, 48 TO 57, 65 TO 90, 95 TO 122, 126
+            CASE 33, 35 TO 38, 46, 48 TO 57, 63, 65 TO 90, 95 TO 122, 126
                 IF me% THEN me$ = me$ + CHR$(curr%): sk% = -1
                 IF kw% THEN kw$ = kw$ + CHR$(curr%): sk% = -1
         END SELECT
@@ -387,7 +389,7 @@ SUB ExportCodeAs (docFormat$)
     VerifyKeyword:
     IF me% THEN veri$ = me$: ELSE veri$ = kw$
     IF ASC(veri$, 1) <> 95 THEN flp% = 1: ELSE flp% = 2
-    IF (ASC(veri$, flp%) = 36 OR isalpha(ASC(veri$, flp%))) AND (INSTR(listOfKeywords$, "@" + UCASE$(veri$) + "@") > 0) THEN
+    IF (ASC(veri$, flp%) = 36 OR ASC(veri$, flp%) = 63 OR isalpha(ASC(veri$, flp%))) AND (INSTR(listOfKeywords$, "@" + UCASE$(veri$) + "@") > 0) THEN
         IF me% AND le% THEN
             IF INSTR("$DYNAMIC$INCLUDE$STATIC$FORMAT", UCASE$(veri$)) = 0 THEN me$ = ""
         ELSEIF me% AND NOT le% THEN
@@ -408,6 +410,11 @@ SUB ExportCodeAs (docFormat$)
     '----------
     FindWikiPage:
     IF me% THEN page$ = UCASE$(me$): ELSE page$ = UCASE$(kw$) 'Wiki pages are all caps
+    IF LEFT$(page$, 3) = "_GL" THEN
+        page$ = MID$(gl$, INSTR(ugl$, "@" + page$ + "@") + 1, LEN(page$)) 'except _GL pages
+        RETURN 'but in turn we can skip the remaining checks
+    END IF
+    IF page$ = "?" THEN page$ = "PRINT" 'special case
     IF op% THEN
         SELECT CASE page$
             CASE "OPEN", "AS": page$ = "OPEN": RETURN
@@ -429,6 +436,7 @@ SUB ExportCodeAs (docFormat$)
     ELSE
         ola$ = LTRIM$(StrReplace$(MID$(sTxt$, sPos&, 100), CHR$(9), " ")): sp% = LEN(ola$)
         sep% = INSTR(ola$, " "): IF sep% > 0 _ANDALSO sep% < sp% THEN sp% = sep%
+        sep% = INSTR(ola$, CHR$(34)): IF sep% > 0 _ANDALSO sep% < sp% THEN sp% = sep%
         sep% = INSTR(ola$, "("): IF sep% > 0 _ANDALSO sep% < sp% THEN sp% = sep%
         sep% = INSTR(ola$, ":"): IF sep% > 0 _ANDALSO sep% < sp% THEN sp% = sep%
         sep% = INSTR(ola$, CHR$(13)): IF sep% > 0 _ANDALSO sep% < sp% THEN sp% = sep%
@@ -505,6 +513,7 @@ SUB ExportCodeAs (docFormat$)
     GOSUB FindWikiPage
     IF me% AND le% AND co% THEN post% = 0: what$ = "co": GOSUB CloseText: co% = 0
     IF me% OR pc% THEN lnk$ = me$: ELSE lnk$ = kw$
+    IF lnk$ = "?" THEN lnk$ = SCase$("Print") 'special case
     pal% = LEN(page$): lkl% = LEN(lnk$)
     SELECT CASE LCASE$(docFormat$)
         CASE "html"
