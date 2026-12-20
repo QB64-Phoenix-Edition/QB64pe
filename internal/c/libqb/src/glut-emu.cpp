@@ -786,6 +786,7 @@ class GLUTEmu {
                     glfwSetWindowFocusCallback(window, [](GLFWwindow *win, int focused) {
                         auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
                         instance->isWindowFocused = (focused == GLFW_TRUE);
+                        instance->MultiKeyFocus(0, focused == GLFW_TRUE);
 
                         libqb_log_trace("Window %s", focused == GLFW_TRUE ? "focused" : "unfocused");
 
@@ -2002,14 +2003,8 @@ class GLUTEmu {
 
             glfwSetWindowCloseCallback(window, [](GLFWwindow *win) {
                 auto *instance = reinterpret_cast<GLUTEmu *>(glfwGetWindowUserPointer(win));
-                // multi-window: after _EXIT(0) the close box only sets a request
-                if (instance->MultiTakeCloseRequest(0)) {
-                    glfwSetWindowShouldClose(win, GLFW_FALSE);
-                    return;
-                }
-                // multi-window: while other windows are open, the close box only closes the main window
-                if (instance->MultiCloseMainIfOthersOpen())
-                    return;
+                // multi-window: the main window's close box works as in a program with one window (plain _EXIT = _EXIT(0)),
+                // even while other windows are open
                 if (instance->windowCloseFunction) {
                     instance->windowCloseFunction();
                 }
@@ -2504,16 +2499,6 @@ class GLUTEmu {
         libqb_log_trace("Exiting main loop");
     }
 
-    // a key event kept for a window that is not the _KEYSOURCE
-    struct MultiKey {
-        bool isChar;
-        GLUTEmu_KeyboardKey key;
-        int scancode;
-        GLUTEmu_ButtonAction action;
-        int mods;
-        char32_t codepoint;
-    };
-
     struct ExtraWindow {
         int32_t id = 0;            // screen id (1, 2, ...; window-gui.cpp maps it to the screen handle and the image it shows)
         GLFWwindow *win = nullptr; // GLFW window (main thread only)
@@ -2697,16 +2682,6 @@ class GLUTEmu {
         return MultiOpenCountLocked();
     }
 
-    // main thread: close box on the main window while other windows are open -> hide it
-    bool MultiCloseMainIfOthersOpen() {
-        {
-            libqb_mutex_guard guard(mwMutex);
-            if (mwWindows.empty() || mwMainClosed)
-                return false;
-        }
-        MultiShowMain(false);
-        return true;
-    }
 
     // main thread: hide (close) or show (reopen) the main window
     void MultiShowMain(bool show) {
@@ -2716,11 +2691,6 @@ class GLUTEmu {
             if (!mwMainClosed)
                 return;
             mwMainClosed = false;
-            {
-                libqb_mutex_guard guard(mwMutex); // a reopened main window starts without _EXIT(handle)
-                mwMainExitOptIn = false;
-                mwMainExitRequest = false;
-            }
             glfwShowWindow(window);
             isWindowHidden = false;
             {
@@ -2936,6 +2906,7 @@ class GLUTEmu {
                 libqb_mutex_guard guard(instance.mwMutex);
                 ew->focused = (focused == GLFW_TRUE);
             }
+            instance.MultiKeyFocus(ew->id, focused == GLFW_TRUE);
             if (focused == GLFW_TRUE && !instance.mwRestacking) {
                 instance.MultiRaiseInOrder(ew->id); // clicking a window makes it the top window (of its layer)
                 instance.MultiEnforceLayers(ew->id);
@@ -3161,16 +3132,10 @@ class GLUTEmu {
         return out;
     }
 
-    // main thread, close box of window id (0 = main): true when the window opted in with _EXIT(handle),
+    // main thread, close box of extra window id: true when the window opted in with _EXIT(handle),
     // in which case the click is recorded for _EXIT(handle) and nothing else happens
     bool MultiTakeCloseRequest(int32_t id) {
         libqb_mutex_guard guard(mwMutex);
-        if (id == 0) {
-            if (!mwMainExitOptIn)
-                return false;
-            mwMainExitRequest = true;
-            return true;
-        }
         auto *ew = MultiFindLocked(id);
         if (!ew || !ew->exitOptIn)
             return false;
@@ -3178,18 +3143,9 @@ class GLUTEmu {
         return true;
     }
 
-    // any thread: _EXIT(handle). Opts window id (0 = main) in, then returns 1 once per close-box click
-    // since the last call, 0 otherwise; -1 if the window is not open.
+    // any thread: _EXIT(handle) of extra window id. Opts it in, then returns 1 once per close-box click
+    // since the last call, 0 otherwise; -1 if the window is not open. (_EXIT(0) is plain _EXIT.)
     int32_t MultiWindowExit(int32_t id) {
-        if (id == 0) {
-            if (!MultiExists(0))
-                return -1;
-            libqb_mutex_guard guard(mwMutex);
-            mwMainExitOptIn = true;
-            bool r = mwMainExitRequest;
-            mwMainExitRequest = false;
-            return r ? 1 : 0;
-        }
         libqb_mutex_guard guard(mwMutex);
         auto *ew = MultiFindLocked(id);
         if (!ew)
@@ -3847,79 +3803,56 @@ class GLUTEmu {
             MessageQueue(new MessageMultiCallAsync(apply));
     }
 
-    // ---- _KEYSOURCE (main thread) ----
-    void MultiKeyDeliver(const MultiKey &k) {
-        if (k.isChar) {
-            if (keyboardCharacterFunction)
-                keyboardCharacterFunction(k.codepoint, k.mods);
-        } else if (keyboardButtonFunction) {
-            keyboardButtonFunction(k.key, k.scancode, k.action, k.mods);
-        }
-    }
-
-    // a key event from window id: to the program if that window is the key source, else kept for later
+    // ---- keyboard per screen, _KEYSOURCE (main thread) ----
+    // Every key event goes to the keyboard state of the window it came from (keyboard.cpp keeps one per screen);
+    // INKEY$, _KEYHIT, INPUT... read the key source's state, _KEYHIT(h&) / _KEYDOWN(k&, h&) read any screen's.
     void MultiKeyEvent(int32_t id, bool isChar, GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_ButtonAction action, int mods, char32_t codepoint) {
-        MultiKey k{isChar, key, scancode, action, mods, codepoint};
-        int32_t src = mwKeySource;
-        if (src < 0 || src == id) {
-            MultiKeyDeliver(k);
-            return;
+        keyboard_select_target(id);
+        if (isChar) {
+            if (keyboardCharacterFunction)
+                keyboardCharacterFunction(codepoint, mods);
+        } else if (keyboardButtonFunction) {
+            keyboardButtonFunction(key, scancode, action, mods);
         }
-        auto &q = mwKeyQueue[id];
-        if (q.size() >= 4096)
-            q.pop_front();
-        q.push_back(k);
-    }
-
-    // hands the keys kept for window id to the program (after any keys already waiting)
-    void MultiKeyRestore(int32_t id) {
-        auto s = mwKeySaved.find(id);
-        if (s != mwKeySaved.end()) {
-            keyboard_append_buffers(s->second);
-            mwKeySaved.erase(s);
-        }
-        auto q = mwKeyQueue.find(id);
-        if (q != mwKeyQueue.end()) {
-            auto events = std::move(q->second);
-            mwKeyQueue.erase(q);
-            for (auto &k : events)
-                MultiKeyDeliver(k);
-        }
+        keyboard_reset_target();
     }
 
     // src: -1 = follow the focus, 0 = main window, >0 = extra window id
     void MultiSetKeySource(int32_t src) {
-        int32_t old = mwKeySource;
-        if (src == old)
-            return;
-        keyboard_release_all_keys(); // keys held in the old key source no longer count as held
-        if (old >= 0 && src >= 0) { // (to _FOLLOWFOCUS: the old key source's unread keys stay first in line)
-            KeyboardBufferSnapshot snap;
-            keyboard_take_buffers(snap);
-            if (old == 0 || MultiFindWindow(old)) // the unread keys of a closed window are dropped
-                mwKeySaved[old] = std::move(snap);
-        }
         mwKeySource = src;
-        if (src >= 0) {
-            MultiKeyRestore(src);
-        } else { // follow the focus: every other window's waiting keys go to the program too
-            std::vector<int32_t> ids;
-            for (auto &s : mwKeySaved)
-                ids.push_back(s.first);
-            for (auto &q : mwKeyQueue)
-                if (std::find(ids.begin(), ids.end(), q.first) == ids.end())
-                    ids.push_back(q.first);
-            for (auto id : ids)
-                MultiKeyRestore(id);
+        keyboard_select_source(src < 0 ? mwFocusedId : src);
+    }
+
+    // a program window got or lost the focus
+    void MultiKeyFocus(int32_t id, bool focused) {
+        if (focused) {
+            mwFocusedId = id;
+            if (mwKeySource < 0)
+                keyboard_select_source(id); // _FOLLOWFOCUS: keys are read from the focused window
+        } else {
+            keyboard_release_screen(id); // its held keys are released (the release events go to the next window)
         }
     }
 
-    // a window was closed: its waiting keys are dropped; if it was the key source, the main window takes over
+    // a window was closed: its keys are dropped; if it was the key source, the main window takes over
     void MultiKeyWindowClosed(int32_t id) {
-        mwKeyQueue.erase(id);
-        mwKeySaved.erase(id);
         if (mwKeySource == id)
             MultiSetKeySource(0);
+        if (mwFocusedId == id) {
+            mwFocusedId = 0;
+            if (mwKeySource < 0)
+                keyboard_select_source(0);
+        }
+        keyboard_forget_screen(id);
+    }
+
+    // _WINDOWHASFOCUS(h&): window id (0 = main) has the focus
+    bool MultiHasFocus(int32_t id) {
+        if (id == 0)
+            return isWindowFocused;
+        libqb_mutex_guard guard(mwMutex);
+        auto *ew = MultiFindLocked(id);
+        return ew && ew->focused;
     }
 
     void MultiSetKeySourceNoWindow(int32_t src) {
@@ -4851,7 +4784,6 @@ class GLUTEmu {
     std::vector<ExtraWindow *> mwWindows;  // guarded by mwMutex
     std::vector<int32_t> mwOrder;          // Z order, top first; 0 = main window (guarded by mwMutex)
     std::atomic_bool mwMainClosed = false; // main window closed by its close box / _CLOSESCREEN
-    bool mwMainExitOptIn = false;          // _EXIT(0) was called (mwMutex)
     bool mwMainInIconGroup = false;        // main window minimized by _SCREENICON (no handle) (main thread)
     // program-wide icon (_ICON) for extra windows (main thread)
     std::vector<uint32_t> mwIconPixels[2];
@@ -4860,7 +4792,6 @@ class GLUTEmu {
     HICON mwIconNative[2] = {}; // resource icons (owned by WindowLoadResourceIconNative)
     bool mwIconNativeSet = false;
 #endif
-    bool mwMainExitRequest = false;        // main window close box clicked since then (mwMutex)
     std::atomic_bool mwAnyExtraFocused = false;
     std::atomic<int32_t> mwHover = -1;      // window under the mouse: -1 none, 0 main, >0 extra id
     std::atomic<int32_t> mwEventWindow = 0; // window that produced the mouse event being delivered (main thread)
@@ -4869,11 +4800,9 @@ class GLUTEmu {
     int32_t mwMainLayer = 128;             // layer of the main window
     int32_t mwMainOpacity = 255;           // opacity last set for the main window (read back from here: X11 only reports it with a compositor)
     std::atomic_bool mwRestacking = false; // set while the program restacks its windows (ignore focus side effects)
-    // _KEYSOURCE: -1 = follow the focus, 0 = main window, >0 = extra window id. Keys typed into a window that is not
-    // the key source wait in mwKeyQueue; the unread keys of a former key source wait in mwKeySaved (main thread).
+    // _KEYSOURCE: -1 = follow the focus, 0 = main window, >0 = extra window id
     std::atomic<int32_t> mwKeySource = 0;
-    std::map<int32_t, std::deque<MultiKey>> mwKeyQueue;
-    std::map<int32_t, KeyboardBufferSnapshot> mwKeySaved;
+    int32_t mwFocusedId = 0; // the program window that had the focus last (main thread)
 };
 
 std::tuple<int, int, int> GLUTEmu_ScreenGetMode() {
@@ -5364,6 +5293,13 @@ void GLUTEmu_MultiSetKeySource(int32_t source) {
 
 int32_t GLUTEmu_MultiGetKeySource() {
     return GLUTEmu::Instance().MultiGetKeySource();
+}
+
+bool GLUTEmu_MultiHasFocus(int32_t id) {
+    auto &e = GLUTEmu::Instance();
+    if (!e.WindowIsCreated())
+        return false;
+    return e.MultiHasFocus(id);
 }
 
 void GLUTEmu_MultiShowMain(bool show) {

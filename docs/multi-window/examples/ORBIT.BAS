@@ -109,10 +109,7 @@ DO
 LOOP UNTIL _KEYHIT = 27 OR _SCREENEXISTS(0) = 0 OR _EXIT
 
 '---- 4. clean up ------------------------------------------------------------------------------
-IF _SCREENEXISTS(0) THEN ' freeing the last open window is not allowed, so only free these
-    _FREEIMAGE win(1) '            while the main window is still open; SYSTEM releases the rest
-    _FREEIMAGE win(2)
-END IF
+' (images shown by a window can not be freed while it is open; SYSTEM closes the windows and releases everything)
 SYSTEM
 
 

@@ -69,7 +69,7 @@ statusText = "Select a picture."
 needDraw = -1
 
 DO
-    ' --- the user closed the tree window: quit (the picture window alone is not useful) ---
+    ' --- close box of the tree (main) window: quit ---
     IF _SCREENEXISTS(0) = 0 OR _EXIT THEN EXIT DO
     ' --- the user closed the picture window: forget it (free its image) ---
     IF viewScr THEN
@@ -168,10 +168,12 @@ DO
 LOOP
 
 ' ---- clean up: free everything we made ----
-' (if the tree window was closed, the picture window is the last one open and can't be freed
-'  while the program runs; SYSTEM releases it)
+' (an image can't be freed while a window shows it, so close the picture window first)
+IF viewScr THEN
+    IF _SCREENEXISTS(viewScr) AND _SCREENEXISTS(0) THEN _CLOSESCREEN viewScr
+END IF
 IF viewImg THEN
-    IF _SCREENEXISTS(0) THEN _FREEIMAGE viewImg
+    IF viewScr = 0 OR _SCREENEXISTS(viewScr) = 0 THEN _FREEIMAGE viewImg
 END IF
 SYSTEM
 

@@ -8,7 +8,7 @@
 '
 ' Keys (any window):  Esc = quit   S = snap on/off   O = outline on/off   Space = pause   R = re-arrange
 ' Mouse: drag any window by its title bar - with snap on the other two follow it.
-' Closing a window with its close box removes just that window; closing the last one quits.
+' The close box of an extra window removes just that window; the main window's close box quits.
 '=====================================================================================
 OPTION _EXPLICIT
 
@@ -84,7 +84,7 @@ DO
         CASE "O": outline = NOT outline
         CASE "R": baseX = 60: baseY = 60: Arrange win(), lastX(), lastY(), ignore(), baseX, baseY
     END SELECT
-    IF _EXIT THEN EXIT DO ' close box on the last remaining window
+    IF _EXIT THEN EXIT DO ' close box of the main window
 
     ' ---- snap: if one window was moved, the others follow ------------------------------
     mover = 0

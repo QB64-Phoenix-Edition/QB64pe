@@ -92,10 +92,21 @@ try:
     check('last window (opted in): only _EXIT(a), program keeps running, no plain _EXIT', ok and rec('X3')==[1,-1,0])
     close_window(300,200); time.sleep(0.6); ack(4)
     ok=waitstate(5,20)
-    check('reopened main window is not opted in: close box closes it, no _EXIT; closed main gives 0', ok and rec('X4')==[-1,0,-1,0,0,0])
+    check('main close box of a program that uses _EXIT: sets _EXIT, main stays open (_EXIT(0) = plain _EXIT)', ok and rec('X4')==[-1,-1,-1,0,1,0])
     close_window(120,90); time.sleep(0.6); ack(5)
     ok=waitstate(6,20)
     check('last window not opted in: close box sets plain _EXIT as before, window stays', ok and rec('X5')==[1,-1,0])
+    # a program without _EXIT: the main window's close box ends it, even while another window is open
+    prog.wait(timeout=10)
+    for f in ('state.txt','ack.txt'):
+        if os.path.exists(f): os.remove(f)
+    prog=subprocess.Popen(['./mw6b'],env=env,stdout=subprocess.DEVNULL,stderr=open('prog.err','w'))
+    ok=waitstate(1,20); time.sleep(0.6)
+    two=len([w for w in windows() if (w[3],w[4]) in ((300,200),(200,150))])==2
+    close_window(300,200)
+    try: prog.wait(timeout=5); ended=True
+    except Exception: ended=False
+    check('no _EXIT in the program: main close box ends it although another window is open', ok and two and ended)
 finally:
     try: prog.kill()
     except: pass

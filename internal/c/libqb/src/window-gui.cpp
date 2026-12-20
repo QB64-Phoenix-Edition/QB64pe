@@ -23,6 +23,7 @@ extern int32_t autodisplay;
 
 // GLFW_TODO: Cleanup the naming conventions in this file
 
+int32_t func__exit(int32_t handle, int32_t passed);
 void qbg_screen(int32_t mode, int32_t color_switch, int32_t active_page, int32_t visual_page, int32_t refresh, int32_t passed);
 
 extern int32_t force_display_update;
@@ -474,9 +475,17 @@ int32_t func_screenicon(int32_t handle, int32_t passed) {
     return QB_BOOL(GLUTEmu_MultiIsMinimized(id));
 }
 
-int32_t func__hasfocus() {
+// _WINDOWHASFOCUS: any program window has the focus; _WINDOWHASFOCUS(screenHandle&): that screen has it
+int32_t func__hasfocus(int32_t handle, int32_t passed) {
+    int32_t id = passed ? multiwin_id_from_handle(handle) : 0;
+    if (id < 0) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // not a screen handle
+        return QB_FALSE;
+    }
     OPTIONAL_GLUT(QB_FALSE);
-    return QB_BOOL(GLUTEmu_WindowIsFocused());
+    if (!passed)
+        return QB_BOOL(GLUTEmu_WindowIsFocused());
+    return QB_BOOL(GLUTEmu_MultiHasFocus(id));
 }
 
 // Multiple windows: which extra window the window commands (_TITLE, _SCREENMOVE, ...) act on.
@@ -793,8 +802,9 @@ void multiwin_build_frames() {
 }
 
 // _EXIT(screenHandle&) (plain _EXIT is func__exit() in libqb.cpp and is unchanged)
-// The first call for a screen opts it in: from then on its close box (or Alt+F4) no longer closes the
-// window or sets plain _EXIT, it only makes _EXIT(screenHandle&) return 1 (once per click).
+// _EXIT(0) is plain _EXIT: the main window's close box works as in a program with one window.
+// For an extra screen the first call opts it in: from then on its close box (or Alt+F4) no longer closes
+// the window or sets plain _EXIT, it only makes _EXIT(screenHandle&) return 1 (once per click).
 // A closed screen returns 0; a number that is not a screen handle is error 5.
 int32_t multiwin_exit(int32_t handle) {
     if (is_error_pending())
@@ -804,6 +814,8 @@ int32_t multiwin_exit(int32_t handle) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // not a screen handle
         return 0;
     }
+    if (id == 0)
+        return func__exit(0, 0);
     if (!libqb_is_glut_up())
         return 0;
     if (!GLUTEmu_MultiExists(id))
@@ -812,19 +824,24 @@ int32_t multiwin_exit(int32_t handle) {
     return r > 0 ? r : 0;
 }
 
-// Called by _FREEIMAGE before an image is freed. Closes its window; returns false (error raised) when it is the last window.
+// Called by _FREEIMAGE before an image is freed: an image that a screen shows can not be freed (error 5, as
+// for the main window's image). Close the screen or show another image with _SCREENSURFACE first.
 bool multiwin_release_image(int32_t index) {
-    int32_t id = multiwin_screen_of_image(index);
-    if (!id)
+    if (!multiwin_screen_of_image(index))
         return true;
-    if (GLUTEmu_MultiOpenCount() <= 1) {
+    error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+    return false;
+}
+
+// _KEYHIT(screenHandle&) / _KEYDOWN(code&, screenHandle&): the screen id whose keys are read (0 = main window),
+// -1 with error 5 for a closed screen or a number that is not a screen handle
+int32_t multiwin_key_screen(int32_t handle) {
+    int32_t id = multiwin_id_from_handle(handle);
+    if (id < 0 || (id > 0 && !multiwin_screen_open(id))) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
-        return false;
+        return -1;
     }
-    libqb_mutex_guard guard(multiwin_mutex());
-    GLUTEmu_MultiDestroy(id);
-    multiwin_screen_image[id] = 0;
-    return true;
+    return id;
 }
 
 // scr& = _NEWSCREEN(imageHandle&[, [_TOP|_BOTTOM][, [style&][, opacity%]]])

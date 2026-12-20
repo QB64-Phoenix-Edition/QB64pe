@@ -14,7 +14,11 @@
 #include "window.h"
 
 #include <cstdlib>
+#include <atomic>
 #include <cstring>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <vector>
 
 // GLFW_TODO: Get rid of this after refactoring platform-specific code out of this file.
@@ -661,27 +665,70 @@ static constexpr int32_t kBiosExtendedShiftStatusOffset = 0x418;
 static constexpr int32_t kBiosKeyboardStatusFlagsOffset = 0x496;
 static constexpr int kGlfwKeyLast = int(GLUTEmu_KeyboardKey::Last);
 
-static int32_t keyboard_keyup_mask_last = -1;
-static uint32_t keyboard_keyup_mask[256]; // NULL values indicate removed masks
-static int32_t keydown_glyph = 0;
-static RingBuffer<int64_t, 8192, true> keyhit_buffer;
-static RingBuffer<uint8_t, 4096, true> port60h_buffer;
-static uint8_t last_port60h_value = 0;
-static std::vector<uint32_t> keyheld_buffer;
-static uint32_t s_pressedKeyCodepoint[kGlfwKeyLast + 1] = {};
-static int s_pressedKeyKeyCode[kGlfwKeyLast + 1] = {};
-static uint32_t s_unknownCharCodepoint = 0;
-static bool s_pendingCharKeyIsAltGr = false;
-static bool s_forceNextKeydownAsAltGr = false;
-static GLUTEmu_KeyboardKey s_pendingCharKey = GLUTEmu_KeyboardKey::Unknown;
-static int s_pendingCharKeyModifiers = 0;
-// A deferred printable key is allowed to synthesize its physical-key fallback only after
-// the platform character callback has actually produced text for that key. This distinction
-// is important for dead keys and IME/composition input: those key presses intentionally do
-// not produce a character callback of their own, so translating their physical GLFW token
-// (for example GLFW_KEY_EQUAL) would leak an unrelated US-layout character into INKEY$/IDE.
-static bool s_pendingCharCallbackSeen = false;
-static bool s_ignoreNextCharCallback = false;
+// The keyboard state of one screen (multiple windows: every window has its own; programs with one window use only screen 0's).
+struct KeyboardState {
+    int32_t m_keyupMaskLast = -1;
+    uint32_t m_keyupMask[256] = {}; // NULL values indicate removed masks
+    int32_t m_keydownGlyph = 0;
+    RingBuffer<int64_t, 8192, true> m_keyhit;
+    RingBuffer<uint8_t, 4096, true> m_port60h;
+    uint8_t m_lastPort60h = 0;
+    std::vector<uint32_t> m_keyheld;
+    uint32_t m_pressedKeyCodepoint[kGlfwKeyLast + 1] = {};
+    int m_pressedKeyKeyCode[kGlfwKeyLast + 1] = {};
+    uint32_t m_unknownCharCodepoint = 0;
+    bool m_pendingCharKeyIsAltGr = false;
+    bool m_forceNextKeydownAsAltGr = false;
+    GLUTEmu_KeyboardKey m_pendingCharKey = GLUTEmu_KeyboardKey::Unknown;
+    int m_pendingCharKeyModifiers = 0;
+    // A deferred printable key is allowed to synthesize its physical-key fallback only after
+    // the platform character callback has actually produced text for that key. This distinction
+    // is important for dead keys and IME/composition input: those key presses intentionally do
+    // not produce a character callback of their own, so translating their physical GLFW token
+    // (for example GLFW_KEY_EQUAL) would leak an unrelated US-layout character into INKEY$/IDE.
+    bool m_pendingCharCallbackSeen = false;
+    bool m_ignoreNextCharCallback = false;
+    // INKEY$ (BIOS) buffer while this screen is not the key source; the key source's buffer is in cmem
+    uint8_t m_bios[64] = {};
+    int32_t m_biosHead = 30;
+    int32_t m_biosTail = 30;
+};
+
+// Multiple windows (_KEYSOURCE): key events are processed into the state of the screen they came from (kbt, main thread);
+// INKEY$, _KEYHIT, _KEYDOWN, INPUT and INP(&H60) read the state of the key source (kbr). Both are screen 0's by default.
+static KeyboardState kb_main;
+static std::map<int32_t, std::unique_ptr<KeyboardState>> kb_screens; // extra screens (glut-emu window id > 0)
+static KeyboardState *kbt = &kb_main;
+static std::atomic<KeyboardState *> kbr = &kb_main;
+static int32_t kbr_id = 0;
+static std::recursive_mutex kb_mutex; // guards kb_screens and the cmem BIOS buffer swap
+
+#define keyboard_keyup_mask_last (kbt->m_keyupMaskLast)
+#define keyboard_keyup_mask (kbt->m_keyupMask)
+#define keydown_glyph (kbt->m_keydownGlyph)
+#define keyhit_buffer (kbt->m_keyhit)
+#define port60h_buffer (kbt->m_port60h)
+#define last_port60h_value (kbt->m_lastPort60h)
+#define keyheld_buffer (kbt->m_keyheld)
+#define s_pressedKeyCodepoint (kbt->m_pressedKeyCodepoint)
+#define s_pressedKeyKeyCode (kbt->m_pressedKeyKeyCode)
+#define s_unknownCharCodepoint (kbt->m_unknownCharCodepoint)
+#define s_pendingCharKeyIsAltGr (kbt->m_pendingCharKeyIsAltGr)
+#define s_forceNextKeydownAsAltGr (kbt->m_forceNextKeydownAsAltGr)
+#define s_pendingCharKey (kbt->m_pendingCharKey)
+#define s_pendingCharKeyModifiers (kbt->m_pendingCharKeyModifiers)
+#define s_pendingCharCallbackSeen (kbt->m_pendingCharCallbackSeen)
+#define s_ignoreNextCharCallback (kbt->m_ignoreNextCharCallback)
+
+static KeyboardState *keyboard_state_of(int32_t id) {
+    if (id <= 0)
+        return &kb_main;
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+    auto &st = kb_screens[id];
+    if (!st)
+        st = std::make_unique<KeyboardState>();
+    return st.get();
+}
 
 static constexpr inline int TranslateDirectKey(GLUTEmu_KeyboardKey key) {
     for (const auto &entry : kDirectKeyMap) {
@@ -767,19 +814,19 @@ static constexpr inline int TranslatePrintableKey(GLUTEmu_KeyboardKey key, bool 
 }
 
 void keyboard_clear_keyhit_buffer() {
-    keyhit_buffer.Clear();
+    kbr.load()->m_keyhit.Clear();
 }
 
 bool keyboard_pop_port60h_event(uint8_t *out) {
-    return port60h_buffer.Pop(*out);
+    return kbr.load()->m_port60h.Pop(*out);
 }
 
 void keyboard_set_last_port60h_value(uint8_t v) {
-    last_port60h_value = v;
+    kbr.load()->m_lastPort60h = v;
 }
 
 uint8_t keyboard_get_last_port60h_value() {
-    return last_port60h_value;
+    return kbr.load()->m_lastPort60h;
 }
 
 // This makes sure _DEVICES sees every physical key press/release, even for keys GLFW cannot map to a US token (GLFW_KEY_UNKNOWN) or keys that produce a
@@ -830,58 +877,63 @@ static void Keyboard_ReportDeviceEvent(uint32_t code, bool down) {
     }
 }
 
-static int32_t keyheld(uint32_t x) {
-    for (size_t i = 0; i < keyheld_buffer.size(); i++) {
-        if (keyheld_buffer[i] == x)
+static int32_t keyheld_in(const KeyboardState *st, uint32_t x) {
+    for (size_t i = 0; i < st->m_keyheld.size(); i++) {
+        if (st->m_keyheld[i] == x)
             return 1;
     }
 
     // check multimapped NUMPAD keys
     if ((x >= 42) && (x <= 57)) {
         if ((x >= 48) && (x <= 57))
-            return keyheld(VK + QBVK_KP0 + (x - 48)); // 0-9
+            return keyheld_in(st, VK + QBVK_KP0 + (x - 48)); // 0-9
         if (x == 46)
-            return keyheld(VK + QBVK_KP_PERIOD);
+            return keyheld_in(st, VK + QBVK_KP_PERIOD);
         if (x == 47)
-            return keyheld(VK + QBVK_KP_DIVIDE);
+            return keyheld_in(st, VK + QBVK_KP_DIVIDE);
         if (x == 42)
-            return keyheld(VK + QBVK_KP_MULTIPLY);
+            return keyheld_in(st, VK + QBVK_KP_MULTIPLY);
         if (x == 45)
-            return keyheld(VK + QBVK_KP_MINUS);
+            return keyheld_in(st, VK + QBVK_KP_MINUS);
         if (x == 43)
-            return keyheld(VK + QBVK_KP_PLUS);
+            return keyheld_in(st, VK + QBVK_KP_PLUS);
     }
     if (x == 13)
-        return keyheld(VK + QBVK_KP_ENTER);
+        return keyheld_in(st, VK + QBVK_KP_ENTER);
     if (x & kAsciiMask) {
         const uint32_t x2 = (x >> 8) & 255;
         if ((x2 >= 71) && (x2 <= 83)) {
             if (x2 == 82)
-                return keyheld(QBK + QBVK_KP0 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP0 - QBVK_KP0);
             if (x2 == 79)
-                return keyheld(QBK + QBVK_KP1 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP1 - QBVK_KP0);
             if (x2 == 80)
-                return keyheld(QBK + QBVK_KP2 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP2 - QBVK_KP0);
             if (x2 == 81)
-                return keyheld(QBK + QBVK_KP3 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP3 - QBVK_KP0);
             if (x2 == 75)
-                return keyheld(QBK + QBVK_KP4 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP4 - QBVK_KP0);
             if (x2 == 76)
-                return keyheld(QBK + QBVK_KP5 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP5 - QBVK_KP0);
             if (x2 == 77)
-                return keyheld(QBK + QBVK_KP6 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP6 - QBVK_KP0);
             if (x2 == 71)
-                return keyheld(QBK + QBVK_KP7 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP7 - QBVK_KP0);
             if (x2 == 72)
-                return keyheld(QBK + QBVK_KP8 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP8 - QBVK_KP0);
             if (x2 == 73)
-                return keyheld(QBK + QBVK_KP9 - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP9 - QBVK_KP0);
             if (x2 == 83)
-                return keyheld(QBK + QBVK_KP_PERIOD - QBVK_KP0);
+                return keyheld_in(st, QBK + QBVK_KP_PERIOD - QBVK_KP0);
         }
     }
 
     return 0;
+}
+
+// the key is held in the screen whose key event is being processed
+static inline int32_t keyheld(uint32_t x) {
+    return keyheld_in(kbt, x);
 }
 
 static inline bool keyboard_is_altgr_combo() {
@@ -1120,6 +1172,17 @@ static inline void keyboard_push_keyhit_value(int32_t value, int64_t keyhitFlag)
 }
 
 static inline void keyboard_push_bios_keystroke(int32_t b1, int32_t b2) {
+    if (kbt != kbr.load()) { // multiple windows: a screen that is not the key source keeps its own INKEY$ buffer
+        int32_t nextTail = kbt->m_biosTail + 2;
+        if (nextTail == kBiosKeyboardBufferEndExclusive)
+            nextTail = kBiosKeyboardBufferStart;
+        if (kbt->m_biosHead != nextTail) {
+            kbt->m_bios[kbt->m_biosTail] = b1;
+            kbt->m_bios[kbt->m_biosTail + 1] = b2;
+            kbt->m_biosTail = nextTail;
+        }
+        return;
+    }
     int32_t head = cmem[kBiosKeyboardBufferHeadOffset];
     int32_t tail = cmem[kBiosKeyboardBufferTailOffset];
     int32_t nextTail = tail + 2;
@@ -1271,21 +1334,37 @@ static constexpr inline bool keyboard_is_onkey_extended_key(uint32_t key) {
     }
 }
 
-int32_t func__keyhit() {
+// _KEYHIT[(screenHandle&)]: without a handle the key source's keys, with a handle that screen's own keys
+int32_t func__keyhit(int32_t handle, int32_t passed) {
+    KeyboardState *st = kbr.load();
+    if (passed) {
+        int32_t id = multiwin_key_screen(handle);
+        if (id < 0)
+            return 0; // error raised
+        st = keyboard_state_of(id);
+    }
     int64_t x = 0;
-    if (keyhit_buffer.Pop(x)) {
+    if (st->m_keyhit.Pop(x)) {
         return static_cast<int32_t>(x);
     }
     return 0;
 }
 
-int32_t func__keydown(int32_t x) {
+// _KEYDOWN(code&[, screenHandle&]): without a handle held in the key source, with a handle held in that screen
+int32_t func__keydown(int32_t x, int32_t handle, int32_t passed) {
     if (x <= 0) {
         error(5);
         return 0;
     }
+    KeyboardState *st = kbr.load();
+    if (passed) {
+        int32_t id = multiwin_key_screen(handle);
+        if (id < 0)
+            return 0; // error raised
+        st = keyboard_state_of(id);
+    }
 
-    if (keyheld(x))
+    if (keyheld_in(st, x))
         return -1;
 
     return 0;
@@ -1296,6 +1375,7 @@ qbs *qbs_inkey() {
         return qbs_new(0, 1);
 
     auto tqbs = qbs_new(2, 1);
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex); // multiple windows: the key source may change
 
     if (cmem[0x41a] != cmem[0x41c]) {
         tqbs->chr[0] = cmem[0x400 + cmem[0x41a]];
@@ -1334,12 +1414,12 @@ void sub__keyclear(int32_t buf, int32_t passed) {
 
     if ((buf == 2 && passed) || !passed) {
         // _KEYHIT buffer
-        keyhit_buffer.Clear();
+        kbr.load()->m_keyhit.Clear();
     }
 
     if ((buf == 3 && passed) || !passed) {
         // INP(&H60) buffer
-        port60h_buffer.Clear();
+        kbr.load()->m_port60h.Clear();
     }
 
     // GLFW_TODO: We should really have a $CONSOLE:ONLY version of the functions in the TU
@@ -1671,7 +1751,10 @@ void keyboard_keydown(uint32_t x) {
         // establish if key is an extended key
         extended = keyboard_is_onkey_extended_key(x);
 
-        if (!block_onkey) {
+        // multiple windows: ON KEY only reacts to keys of the key source
+        const bool onkeyScreen = (kbt == kbr.load());
+
+        if (!block_onkey && onkeyScreen) {
             // priority #1: user defined keys
             if (scancode) {
                 for (i = 0; i <= 31; i++) {
@@ -1782,7 +1865,7 @@ void keyboard_keydown(uint32_t x) {
         } // block_onkey
 
         // priority #3: string insertion
-        for (i = 0; i <= 31; i++) {
+        for (i = 0; i <= 31 && onkeyScreen; i++) {
             if (onkey[i].text) {
                 if (onkey[i].text->len) {
                     if ((x2 == onkey[i].keycode) || x == onkey[i].keycode_alternate) {
@@ -2492,45 +2575,76 @@ void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_Bu
     }
 }
 
-// Multiple windows (_KEYSOURCE): moves the unread keys out of the keyboard buffers (they are empty afterwards)
-void keyboard_take_buffers(KeyboardBufferSnapshot &out) {
-    int64_t k;
-    while (keyhit_buffer.Pop(k))
-        out.keyhit.push_back(k);
-    int32_t head = cmem[kBiosKeyboardBufferHeadOffset];
-    int32_t tail = cmem[kBiosKeyboardBufferTailOffset];
-    while (head != tail) {
-        out.bios.push_back(cmem[kBiosKeyboardDataOffset + head]);
-        out.bios.push_back(cmem[kBiosKeyboardDataOffset + head + 1]);
-        head += 2;
-        if (head == kBiosKeyboardBufferEndExclusive)
-            head = kBiosKeyboardBufferStart;
-    }
-    cmem[kBiosKeyboardBufferHeadOffset] = tail;
-    uint8_t b;
-    while (port60h_buffer.Pop(b))
-        out.port60.push_back(b);
+// ---- Multiple windows: one keyboard state per screen (main thread unless noted) ----
+
+// key events from now on belong to screen id (0 = main window)
+void keyboard_select_target(int32_t id) {
+    kbt = keyboard_state_of(id);
 }
 
-// Multiple windows (_KEYSOURCE): puts keys taken with keyboard_take_buffers back, after any keys already waiting
-void keyboard_append_buffers(const KeyboardBufferSnapshot &in) {
-    for (auto k : in.keyhit)
-        keyhit_buffer.Push(k);
-    for (size_t i = 0; i + 1 < in.bios.size(); i += 2)
-        keyboard_push_bios_keystroke(in.bios[i], in.bios[i + 1]);
-    for (auto b : in.port60)
-        port60h_buffer.Push(b);
+// after a key event: back to the key source (code outside key events, like ON KEY string insertion, works on it)
+void keyboard_reset_target() {
+    kbt = kbr.load();
 }
 
-// Multiple windows (_KEYSOURCE): the keys held in the old key source are released, as after a focus loss
-void keyboard_release_all_keys() {
+// _KEYSOURCE: INKEY$, _KEYHIT, _KEYDOWN, INPUT and INP(&H60) read screen id from now on
+void keyboard_select_source(int32_t id) {
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+    KeyboardState *from = kbr.load();
+    KeyboardState *to = keyboard_state_of(id);
+    if (from == to)
+        return;
+    // the INKEY$ buffer of the key source lives in cmem: keep the old one, put the new one there
+    std::memcpy(from->m_bios, &cmem[kBiosKeyboardDataOffset], sizeof(from->m_bios));
+    from->m_biosHead = cmem[kBiosKeyboardBufferHeadOffset];
+    from->m_biosTail = cmem[kBiosKeyboardBufferTailOffset];
+    std::memcpy(&cmem[kBiosKeyboardDataOffset + kBiosKeyboardBufferStart], &to->m_bios[kBiosKeyboardBufferStart],
+                kBiosKeyboardBufferEndExclusive - kBiosKeyboardBufferStart);
+    cmem[kBiosKeyboardBufferHeadOffset] = to->m_biosHead;
+    cmem[kBiosKeyboardBufferTailOffset] = to->m_biosTail;
+    kbr = to;
+    kbr_id = id;
+    kbt = to;
+}
+
+// releases the keys held in screen id, as after a focus loss (the release events go to the window that gets the focus)
+void keyboard_release_screen(int32_t id) {
+    KeyboardState *old = kbt;
+    kbt = keyboard_state_of(id);
     GLUT_KEYBOARD_FOCUS_FUNC(false);
+    kbt = old;
+}
+
+// screen id was closed: its keys are dropped (the caller moves the key source away first)
+void keyboard_forget_screen(int32_t id) {
+    if (id <= 0)
+        return;
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+    auto it = kb_screens.find(id);
+    if (it == kb_screens.end() || it->second.get() == kbr.load())
+        return;
+    if (kbt == it->second.get())
+        kbt = kbr.load();
+    kb_screens.erase(it);
 }
 
 void GLUT_KEYBOARD_FOCUS_FUNC(bool focused) {
     if (focused) {
         keyboard_update_shift_state();
         return;
+    }
+
+    if (kbt == kbr.load() && !kb_screens.empty()) { // multiple windows: the program lost the focus, release every screen's keys
+        std::vector<int32_t> ids;
+        {
+            std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+            for (auto &st : kb_screens)
+                ids.push_back(st.first);
+        }
+        ids.push_back(0);
+        for (auto id : ids)
+            if (keyboard_state_of(id) != kbr.load())
+                keyboard_release_screen(id);
     }
 
     // Release all held keys so they don't stick after an Alt-Tab or focus loss.

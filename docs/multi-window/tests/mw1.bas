@@ -88,6 +88,11 @@ SCREEN _NEWIMAGE(320, 240, 32)
 CLS , _RGB32(255, 0, 0)
 _DELAY 0.3
 PRINT #1, "10 main reopened by SCREEN "; _SCREENEXISTS(mainH&); _SCREENEXISTS
+c& = _NEWIMAGE(50, 50, 32): hc& = _NEWSCREEN(c&)
+errHit = 0: _FREEIMAGE c&: e1& = errHit: s1& = _SCREENEXISTS(hc&)
+_CLOSESCREEN hc&
+errHit = 0: _FREEIMAGE c&: e2& = errHit
+PRINT #1, "10 free shown image err="; e1&; " still open "; s1&; " after close err="; e2&
 Sync 10
 ' harness sends WM_DELETE_WINDOW to b (160x120)
 t# = TIMER

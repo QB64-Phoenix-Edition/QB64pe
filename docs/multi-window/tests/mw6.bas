@@ -30,17 +30,18 @@ _CLOSESCREEN 0
 state 3
 PRINT #1, "X3"; _EXIT(a&); _SCREENEXISTS(a&); _EXIT
 
-' 4: reopened main window starts without _EXIT(handle); its close box closes it again
+' 4: main window reopened by SCREEN; the program uses _EXIT, so its close box only sets _EXIT (as with one window)
 SCREEN _NEWIMAGE(300, 200, 32) ' SCREEN reopens the main window
 r& = -1
 _DELAY 0.5
 state 4
 errnum = 0: c& = _EXIT(0)
 PRINT #1, "X4"; r& <> 0; _SCREENEXISTS(0); _SCREENEXISTS(a&); _EXIT; c&; errnum
-' 5: window C is never opted in; after closing A it is the last window, so its close box
-'    sets plain _EXIT exactly as before (and C stays open)
+' 5: window C is never opted in; with the main window closed and A closed it is the last window,
+'    so its close box sets plain _EXIT (and C stays open)
 c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32))
 _CLOSESCREEN a&
+_CLOSESCREEN 0
 _DELAY 0.5
 state 5
 PRINT #1, "X5"; _EXIT; _SCREENEXISTS(c&); _EXIT(c&)

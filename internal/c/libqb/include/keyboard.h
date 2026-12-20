@@ -3,7 +3,6 @@
 #include "glut-emu.h"
 #include "qbs.h"
 #include <cstdint>
-#include <vector>
 
 void GLUT_KEYBOARD_BUTTON_FUNC(GLUTEmu_KeyboardKey key, int scancode, GLUTEmu_ButtonAction action, int modifiers);
 void GLUT_KEYBOARD_CHARACTER_FUNC(char32_t codepoint, int modifiers);
@@ -17,15 +16,12 @@ bool keyboard_pop_port60h_event(uint8_t *out);
 void keyboard_set_last_port60h_value(uint8_t v);
 uint8_t keyboard_get_last_port60h_value();
 
-// Multiple windows (_KEYSOURCE): the unread keys of one screen while another screen is the key source
-struct KeyboardBufferSnapshot {
-    std::vector<int64_t> keyhit; // _KEYHIT
-    std::vector<uint8_t> bios;   // INKEY$ / INPUT (pairs of bytes)
-    std::vector<uint8_t> port60; // INP(&H60)
-};
-void keyboard_take_buffers(KeyboardBufferSnapshot &out);
-void keyboard_append_buffers(const KeyboardBufferSnapshot &in);
-void keyboard_release_all_keys();
+// Multiple windows: one keyboard state per screen (id 0 = main window, >0 = extra window id); main thread
+void keyboard_select_target(int32_t id);
+void keyboard_reset_target();
+void keyboard_select_source(int32_t id);
+void keyboard_release_screen(int32_t id);
+void keyboard_forget_screen(int32_t id);
 
 int32_t func__capslock();
 int32_t func__scrolllock();
@@ -33,8 +29,8 @@ int32_t func__numlock();
 void sub__capslock(int32_t options);
 void sub__scrolllock(int32_t options);
 void sub__numlock(int32_t options);
-int32_t func__keyhit();
-int32_t func__keydown(int32_t key);
+int32_t func__keyhit(int32_t handle = 0, int32_t passed = 0);
+int32_t func__keydown(int32_t key, int32_t handle = 0, int32_t passed = 0);
 qbs *qbs_inkey();
 void sub__keyclear(int32_t buf, int32_t passed);
 

@@ -692,18 +692,22 @@ SUB reginternal
     id.n = "_KeyDown"
     id.subfunc = 1
     id.callname = "func__keydown"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_KEYDOWN(code&)"
+    id.hr_syntax = "_KEYDOWN(code&[, screenHandle&])"
     regid
 
     clearid
     id.n = "_KeyHit"
     id.subfunc = 1
     id.callname = "func__keyhit"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_KEYHIT"
+    id.hr_syntax = "_KEYHIT[(screenHandle&)]"
     regid
 
     clearid
@@ -871,8 +875,11 @@ SUB reginternal
     id.n = "_WindowHasFocus"
     id.subfunc = 1
     id.callname = "func__hasfocus"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_WINDOWHASFOCUS"
+    id.hr_syntax = "_WINDOWHASFOCUS[(screenHandle&)]"
     regid
 
     clearid

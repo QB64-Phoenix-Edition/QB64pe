@@ -202,10 +202,23 @@ static bool multiwin_handle_form(int32_t handle) {
     return handle == 0 || (handle <= -16777217 && ((int64_t(-16777217) - handle) & 1) == 0);
 }
 
+// _KEYHIT(screenHandle&) / _KEYDOWN(code&, screenHandle&): only the main window (0) exists here
+int32_t multiwin_key_screen(int32_t handle) {
+    if (handle != 0) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return -1;
+    }
+    return 0;
+}
+
+int32_t func__exit(int32_t handle, int32_t passed);
+
 // _EXIT(screenHandle&): there are no windows (and no close boxes) in a console program
 int32_t multiwin_exit(int32_t handle) {
     if (!multiwin_handle_form(handle))
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+    else if (handle == 0)
+        return func__exit(0, 0); // _EXIT(0) is plain _EXIT
     return 0;
 }
 
@@ -240,7 +253,9 @@ int32_t func_screenicon(int32_t handle, int32_t passed) {
     return QB_FALSE;
 }
 
-int32_t func__hasfocus() {
+int32_t func__hasfocus(int32_t handle, int32_t passed) {
+    if (passed && !multiwin_handle_form(handle))
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
     return QB_FALSE;
 }
 
