@@ -333,11 +333,25 @@ static ma_result ma_radv2_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tell
 
     // Calculate the length
     auto file_size = ma_radv2_of_callback__tell(pRadv2);
-    if (file_size < 1 || file_size >= std::numeric_limits<ptrdiff_t>::max()) {
+    if (file_size < 17 || file_size >= std::numeric_limits<ptrdiff_t>::max()) {
         return MA_INVALID_FILE;
     }
 
     // Seek to the beginning of the file
+    if (ma_radv2_of_callback__seek(pRadv2, 0, SEEK_SET) != 0) {
+        return MA_BAD_SEEK;
+    }
+
+    // The resource manager probes custom formats before its built-in decoders.
+    // Reject non-RAD streams before allocating a buffer for the entire file.
+    uint8_t header[17];
+    size_t headerRead = 0;
+    if (onRead(pReadSeekTellUserData, header, sizeof(header), &headerRead) != MA_SUCCESS || headerRead != sizeof(header)) {
+        return MA_IO_ERROR;
+    }
+    if (std::memcmp(header, "RAD by REALiTY!!", 16) != 0 || (header[16] != 0x10 && header[16] != 0x21)) {
+        return MA_INVALID_FILE;
+    }
     if (ma_radv2_of_callback__seek(pRadv2, 0, SEEK_SET) != 0) {
         return MA_BAD_SEEK;
     }

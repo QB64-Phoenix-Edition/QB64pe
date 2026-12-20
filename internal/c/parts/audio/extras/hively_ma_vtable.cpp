@@ -334,7 +334,7 @@ static ma_result ma_hively_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tel
 
     // Calculate the length
     ma_int64 file_size = ma_hively_of_callback__tell(pmaHively);
-    if (file_size < 1) {
+    if (file_size < 4 || file_size > std::numeric_limits<int>::max()) {
         return MA_INVALID_FILE;
     }
 
@@ -343,11 +343,32 @@ static ma_result ma_hively_init(ma_read_proc onRead, ma_seek_proc onSeek, ma_tel
         return MA_BAD_SEEK;
     }
 
+    // Match the exact AHX/HVL magic and version accepted by hvl_ParseTune.
+    uint8_t header[4];
+    if (ma_hively_of_callback__read(pmaHively, header, sizeof(header)) != sizeof(header)) {
+        return MA_IO_ERROR;
+    }
+    if (!((std::memcmp(header, "THX", 3) == 0 && header[3] < 3) ||
+          (std::memcmp(header, "HVL", 3) == 0 && header[3] < 2))) {
+        return MA_INVALID_FILE;
+    }
+    if (ma_hively_of_callback__seek(pmaHively, 0, SEEK_SET) != 0) {
+        return MA_BAD_SEEK;
+    }
+
     // Allocate some memory for the tune
-    std::vector<uint8_t> tune(file_size);
+    std::vector<uint8_t> tune;
+    if (static_cast<ma_uint64>(file_size) > tune.max_size()) {
+        return MA_INVALID_FILE;
+    }
+    try {
+        tune.resize(static_cast<size_t>(file_size));
+    } catch (const std::bad_alloc &) {
+        return MA_OUT_OF_MEMORY;
+    }
 
     // Read the file
-    if (ma_hively_of_callback__read(pmaHively, &tune[0], (int)file_size) < 1) {
+    if (ma_hively_of_callback__read(pmaHively, &tune[0], static_cast<int>(file_size)) != file_size) {
         return MA_IO_ERROR;
     }
 

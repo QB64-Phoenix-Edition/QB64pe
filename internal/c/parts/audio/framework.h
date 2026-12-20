@@ -30,11 +30,16 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <new>
 #include <stack>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#ifndef QB64_WINDOWS
+#    include <sys/types.h>
+#endif
 
 #define SILENCE_SAMPLE_F32 0.0f
 #define SILENCE_SAMPLE_I16 0
@@ -156,6 +161,38 @@ template <typename SampleFrame> class DoubleBufferFrameBlock {
     }
 };
 
+// Audio file positions are signed 64-bit values, independent of long and size_t.
+// Windows uses LLP64; 32-bit Linux needs the explicit large-file stdio API.
+inline FILE *AudioFile_Open64(const char *fileName, const char *mode) {
+#if defined(QB64_LINUX) && defined(QB64_32)
+    return ::fopen64(fileName, mode);
+#else
+    return std::fopen(fileName, mode);
+#endif
+}
+
+inline int AudioFile_Seek64(FILE *file, int64_t offset, int origin) {
+#ifdef QB64_WINDOWS
+    return ::_fseeki64(file, offset, origin);
+#elif defined(QB64_LINUX) && defined(QB64_32)
+    return ::fseeko64(file, offset, origin);
+#else
+    static_assert(sizeof(off_t) >= sizeof(int64_t));
+    return ::fseeko(file, static_cast<off_t>(offset), origin);
+#endif
+}
+
+inline int64_t AudioFile_Tell64(FILE *file) {
+#ifdef QB64_WINDOWS
+    return ::_ftelli64(file);
+#elif defined(QB64_LINUX) && defined(QB64_32)
+    return ::ftello64(file);
+#else
+    static_assert(sizeof(off_t) >= sizeof(int64_t));
+    return ::ftello(file);
+#endif
+}
+
 /// @brief Loads a file into memory. If the file cannot be opened or read, an empty container is returned.
 /// @tparam Container The type of the container to load the file into.
 /// @param fileName The name of the file to load.
@@ -165,38 +202,37 @@ template <typename Container> Container AudioFile_Load(const char *fileName) {
         return {};
     }
 
-    auto file = std::fopen(fileName, "rb");
-    if (!file) {
+    auto closeFile = [](FILE *f) { std::fclose(f); };
+    std::unique_ptr<FILE, decltype(closeFile)> file(AudioFile_Open64(fileName, "rb"), closeFile);
+    if (!file || AudioFile_Seek64(file.get(), 0, SEEK_END)) {
         return {};
     }
 
-    if (std::fseek(file, 0, SEEK_END)) {
-        std::fclose(file);
-        return {};
-    }
-
-    auto size = std::ftell(file);
-    if (size < 0) {
-        std::fclose(file);
+    auto size = AudioFile_Tell64(file.get());
+    if (size < 0 || AudioFile_Seek64(file.get(), 0, SEEK_SET)) {
         return {};
     }
 
     auto objectSize = sizeof(typename Container::value_type);
-    auto objectCount = size / objectSize;
+    auto objectCount = static_cast<uint64_t>(size) / objectSize;
 
     Container buffer;
-    buffer.resize(objectCount);
-
-    std::rewind(file);
-
-    if (std::fread(buffer.data(), objectSize, objectCount, file) != objectCount || std::ferror(file)) {
-        std::fclose(file);
+    if (objectCount > buffer.max_size()) {
         return {};
     }
 
-    std::fclose(file);
+    auto count = static_cast<size_t>(objectCount);
+    try {
+        buffer.resize(count);
+    } catch (const std::bad_alloc &) {
+        return {};
+    }
 
-    return std::move(buffer);
+    if (std::fread(buffer.data(), objectSize, count, file.get()) != count || std::ferror(file.get())) {
+        return {};
+    }
+
+    return buffer;
 }
 
 /// @brief Saves a container's data to a file. If the file cannot be opened or written to, the function returns false.
