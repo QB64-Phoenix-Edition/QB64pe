@@ -2704,13 +2704,14 @@ class GLUTEmu {
         std::vector<GLFWwindow *> stack; // top first
         {
             libqb_mutex_guard guard(mwMutex);
-            // hidden windows are left out: on macOS raising (glfwFocusWindow = makeKeyAndOrderFront) would show them
+            // hidden and minimized windows are left out: on macOS raising (glfwFocusWindow = makeKeyAndOrderFront)
+            // would show a hidden window and restore a minimized one
             for (auto id : mwOrder) {
                 if (id == 0) {
-                    if (window != nullptr && !mwMainClosed && !isWindowHidden)
+                    if (window != nullptr && !mwMainClosed && !isWindowHidden && !isWindowMinimized)
                         stack.push_back(window);
                 } else if (auto *ew = MultiFindLocked(id)) {
-                    if (!ew->hidden)
+                    if (!ew->hidden && !ew->minimized)
                         stack.push_back(ew->win);
                 }
             }
@@ -3789,15 +3790,25 @@ class GLUTEmu {
                 ew->hidden = hide;
                 ew->needsRedraw = true;
                 gw = ew->win;
+                if (!hide) { // _SCREENSHOW: back on top of its layer, like a window that was just opened
+                    auto it = std::find(mwOrder.begin(), mwOrder.end(), id);
+                    if (it != mwOrder.end()) {
+                        mwOrder.erase(it);
+                        mwOrder.insert(mwOrder.begin(), id);
+                        MultiSortLocked();
+                    }
+                }
             }
         }
         // outside mwMutex: on macOS, showing a minimized window runs the focus / iconify callbacks
         // synchronously, and they lock mwMutex (extra windows are only destroyed on this thread)
         if (gw) {
-            if (hide)
+            if (hide) {
                 glfwHideWindow(gw);
-            else
+            } else {
                 glfwShowWindow(gw);
+                MultiRestack(false); // the OS stacking follows (layers kept), without taking the focus
+            }
         }
     }
 
