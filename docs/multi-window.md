@@ -235,6 +235,12 @@ picture in a `_NEWSCREEN` window that is 5/8 of the desktop height, its width fo
 When a picture needs a different size it makes a new view image, shows it with `_SCREENSURFACE` (same window, new
 size) and frees the old image.
 
+`multi-window/examples/CLOCK.BAS` - a borderless, see-through analog clock: an extra window opened with
+`"BORDERLESS TRANSPARENT ALWAYSONTOP"`, drawn with `_DONTBLEND` so the corners have alpha 0 and the face is half
+see-through. Drag it with the left mouse button, right-click or Esc quits, +/- changes `_SCREENOPACITY`, T toggles
+`_ALWAYSONTOP`. The main window is a small control panel that also says whether per-pixel transparency is active
+(it needs a compositing desktop).
+
 `_SCREENX` / `_SCREENY` of an extra window return its last known position without waiting for the window thread,
 and `_SCREENMOVE` of an extra window does not wait either, so a program keeps running while Windows is dragging a window.
 
