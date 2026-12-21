@@ -2704,12 +2704,14 @@ class GLUTEmu {
         std::vector<GLFWwindow *> stack; // top first
         {
             libqb_mutex_guard guard(mwMutex);
+            // hidden windows are left out: on macOS raising (glfwFocusWindow = makeKeyAndOrderFront) would show them
             for (auto id : mwOrder) {
                 if (id == 0) {
-                    if (window != nullptr && !mwMainClosed)
+                    if (window != nullptr && !mwMainClosed && !isWindowHidden)
                         stack.push_back(window);
                 } else if (auto *ew = MultiFindLocked(id)) {
-                    stack.push_back(ew->win);
+                    if (!ew->hidden)
+                        stack.push_back(ew->win);
                 }
             }
         }
@@ -3780,14 +3782,22 @@ class GLUTEmu {
     }
 
     void MultiSetHidden(int32_t id, bool hide) {
-        libqb_mutex_guard guard(mwMutex);
-        if (auto *ew = MultiFindLocked(id)) {
-            ew->hidden = hide;
+        GLFWwindow *gw = nullptr;
+        {
+            libqb_mutex_guard guard(mwMutex);
+            if (auto *ew = MultiFindLocked(id)) {
+                ew->hidden = hide;
+                ew->needsRedraw = true;
+                gw = ew->win;
+            }
+        }
+        // outside mwMutex: on macOS, showing a minimized window runs the focus / iconify callbacks
+        // synchronously, and they lock mwMutex (extra windows are only destroyed on this thread)
+        if (gw) {
             if (hide)
-                glfwHideWindow(ew->win);
+                glfwHideWindow(gw);
             else
-                glfwShowWindow(ew->win);
-            ew->needsRedraw = true;
+                glfwShowWindow(gw);
         }
     }
 
