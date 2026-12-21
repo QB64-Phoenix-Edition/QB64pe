@@ -1214,6 +1214,7 @@ int32_t func__newscreen(int32_t handle, qbs *options, int32_t opacity, int32_t p
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // text image, a page of the main window, or shown by another screen
         return -1;
     }
+    libqb_start_glut_thread(); // $SCREENHIDE: the window system is not started yet (the main window stays hidden)
     OPTIONAL_GLUT(-1);
 
     int32_t id = multiwin_next_screen_id;

@@ -47,7 +47,7 @@ means.
 
 | Keyword | What it does |
 |---|---|
-| `scr& = _NEWSCREEN(image& [, [options$] [, opacity%]])` | Opens a window showing `image&` (32-bit or 256-colour) and returns its **screen handle**, or **-1** if no window can be created (a `$CONSOLE:ONLY` program, or the desktop refused it). The call returns once the window exists. The window starts with the main window's title and icon, `_AUTODISPLAY` on, a fixed size, on top of the program's windows (and focused), at the place the desktop chooses. `options$`: see below. `opacity%` = 0 - 255, default 255: the whole window's opacity, as `_SCREENOPACITY`. Error 5 for a text-mode image, the main window's image or one of its pages, a screen handle, an image another screen shows, an unknown option word or an opacity outside 0 - 255; error 258 for an invalid image. |
+| `scr& = _NEWSCREEN(image& [, [options$] [, opacity%]])` | Opens a window showing `image&` (32-bit or 256-colour) and returns its **screen handle**, or **-1** if no window can be created (a `$CONSOLE:ONLY` program, or the desktop refused it). The call returns once the window exists. It also works in a program that started with `$SCREENHIDE` (the window system is started; the main window stays hidden). The window starts with the main window's title and icon, `_AUTODISPLAY` on, a fixed size, on top of the program's windows (and focused), at the place the desktop chooses. `options$`: see below. `opacity%` = 0 - 255, default 255: the whole window's opacity, as `_SCREENOPACITY`. Error 5 for a text-mode image, the main window's image or one of its pages, a screen handle, an image another screen shows, an unknown option word or an opacity outside 0 - 255; error 258 for an invalid image. |
 | `_FREESCREEN scr&` | Frees (closes) an extra window. Its image stays valid (and can now be freed with `_FREEIMAGE`). `_DEST` / `_SOURCE` bound to it go back to page 0. `_FREESCREEN 0` (the main window) = error 5: the main window lives as long as the program. |
 | `_SCREENSURFACE scr&, image&` / `img& = _SCREENSURFACE(scr&)` | Sets / reads the image a screen shows. The window takes the new image's size (unless the user is resizing it right now) and keeps its position and style; the old image is not changed or freed. `_DEST` / `_SOURCE` bound to the screen follow it to the new image. `_SCREENSURFACE 0, image&` is the same as `SCREEN image&`; `_SCREENSURFACE(0)` = `_DISPLAY`. Error 5 for a text-mode image, the main window's image or a page, or an image another screen shows. |
 | `_SCREENORDER scr&, _UP \| _DOWN \| _TOP \| _BOTTOM` | Moves a window one step up or down, or to the top or bottom, **within its layer**. |
@@ -237,9 +237,10 @@ size) and frees the old image.
 
 `multi-window/examples/CLOCK.BAS` - a borderless, see-through analog clock: an extra window opened with
 `"BORDERLESS TRANSPARENT ALWAYSONTOP"`, drawn with `_DONTBLEND` so the corners have alpha 0 and the face is half
-see-through. Drag it with the left mouse button, right-click or Esc quits, +/- changes `_SCREENOPACITY`, T toggles
-`_ALWAYSONTOP`. The main window is a small control panel that also says whether per-pixel transparency is active
-(it needs a compositing desktop).
+see-through. The main window is a small control panel that starts hidden (`$SCREENHIDE`): clicking the clock shows
+it next to the clock, clicking again (or its close box) hides it; it also says whether per-pixel transparency is
+active (it needs a compositing desktop). Drag the clock with the left mouse button, right-click or Esc quits, +/-
+changes `_SCREENOPACITY`, T toggles `_ALWAYSONTOP`.
 
 `_SCREENX` / `_SCREENY` of an extra window return its last known position without waiting for the window thread,
 and `_SCREENMOVE` of an extra window does not wait either, so a program keeps running while Windows is dragging a window.
