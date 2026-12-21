@@ -49,8 +49,16 @@ int32_t func_screenicon(int32_t handle = 0, int32_t passed = 0);
 int32_t func__hasfocus(int32_t handle = 0, int32_t passed = 0);
 int32_t func__screenx(int32_t handle = 0, int32_t passed = 0);
 int32_t func__screeny(int32_t handle = 0, int32_t passed = 0);
-void sub__screenmove(int32_t x, int32_t y, int32_t handle, int32_t passed = 0);
-void sub__windowsizelimit(int32_t minX, int32_t minY, int32_t maxX, int32_t maxY, int32_t handle, int32_t passed = 0);
+void sub__screenmove(int32_t x, int32_t y, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__screenmove(int32_t x, int32_t y, int32_t passed) {
+    sub__screenmove(x, y, 0, passed);
+}
+void sub__windowsizelimit(int32_t minX, int32_t minY, int32_t maxX, int32_t maxY, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__windowsizelimit(int32_t minX, int32_t minY, int32_t maxX, int32_t maxY, int32_t passed) {
+    sub__windowsizelimit(minX, minY, maxX, maxY, 0, passed);
+}
 void sub__screenshow(int32_t handle = 0, int32_t passed = 0);
 void sub__screenhide(int32_t handle = 0, int32_t passed = 0);
 int32_t func__screenhide(int32_t handle = 0, int32_t passed = 0);
@@ -61,9 +69,17 @@ void sub__filedrop(int32_t on_off, int32_t handle = 0, int32_t passed = 0);
 int32_t func__filedrop(int32_t handle = 0, int32_t passed = 0);
 void sub__finishdrop(int32_t handle = 0, int32_t passed = 0);
 int32_t func__totaldroppedfiles(int32_t handle = 0, int32_t passed = 0);
-qbs *func__droppedfile(int32_t fileIndex, int32_t handle = 0, int32_t passed = 0);
+qbs *func__droppedfile(int32_t fileIndex, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline qbs *func__droppedfile(int32_t fileIndex, int32_t passed) {
+    return func__droppedfile(fileIndex, 0, passed);
+}
 
-uintptr_t func__windowhandle(int32_t type = 0, int32_t handle = 0, int32_t passed = 0);
+uintptr_t func__windowhandle(int32_t type, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline uintptr_t func__windowhandle(int32_t type, int32_t passed) {
+    return func__windowhandle(type, 0, passed);
+}
 int32_t func_windowexists(int32_t handle = 0, int32_t passed = 0);
 
 // Multiple windows

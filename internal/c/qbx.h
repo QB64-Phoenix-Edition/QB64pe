@@ -383,7 +383,11 @@ extern uint32 r;
 extern uint8 *redim_preserve_cmem_buffer;
 
 // functions defined in qbx.cpp
-void sub__icon(int32 i, int32 i2, int32 handle, int32 passed = 0);
+void sub__icon(int32 i, int32 i2, int32 handle, int32 passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__icon(int32 i, int32 i2, int32 passed) {
+    sub__icon(i, i2, 0, passed);
+}
 void sub__display();
 void sub__autodisplay();
 int32 func__autodisplay();

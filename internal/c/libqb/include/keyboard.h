@@ -33,7 +33,11 @@ int32_t func__keydown(int32_t key, int32_t handle = 0, int32_t passed = 0);
 qbs *qbs_inkey();
 qbs *qbs_inkey_of(int32_t id);
 qbs *qbs_inkey_screen(int32_t handle, int32_t passed);
-void sub__keyclear(int32_t buf, int32_t handle, int32_t passed = 0);
+void sub__keyclear(int32_t buf, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__keyclear(int32_t buf, int32_t passed) {
+    sub__keyclear(buf, 0, passed);
+}
 
 #define QBK 200000
 #define VK 100000

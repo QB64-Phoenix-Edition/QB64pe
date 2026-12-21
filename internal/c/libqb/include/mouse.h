@@ -35,4 +35,8 @@ double func__mousex(int32_t handle = 0, int32_t passed = 0);
 double func__mousey(int32_t handle = 0, int32_t passed = 0);
 int32_t func__mouseinput(int32_t handle = 0, int32_t passed = 0);
 int32_t func__mousebutton(int32_t i, int32_t handle = 0, int32_t passed = 0);
-double func__mousewheel(int32_t axis = 0, int32_t handle = 0, int32_t passed = 0);
+double func__mousewheel(int32_t axis, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline double func__mousewheel(int32_t axis, int32_t passed) {
+    return func__mousewheel(axis, 0, passed);
+}
