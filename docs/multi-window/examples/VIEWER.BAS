@@ -58,7 +58,6 @@ IF visRows < 10 THEN visRows = 10
 treeImg = _NEWIMAGE(TREE_W, (visRows + TOP_ROWS + BOTTOM_ROWS) * ROW_H, 32)
 SCREEN treeImg
 DO: _LIMIT 60: LOOP UNTIL _SCREENEXISTS
-_KEYSOURCE _FOLLOWFOCUS ' keys work in either window
 _TITLE "Picture Viewer - files"
 _SCREENMOVE 20, 40
 
@@ -70,23 +69,23 @@ needDraw = -1
 
 DO
     ' --- close box of the tree (main) window: quit ---
-    IF _SCREENEXISTS(0) = 0 OR _EXIT THEN EXIT DO
-    ' --- the user closed the picture window: forget it (free its image) ---
+    IF _EXIT THEN EXIT DO
+    ' --- close box of the picture window: free it and its image ---
     IF viewScr THEN
-        IF _SCREENEXISTS(viewScr) = 0 THEN _FREEIMAGE viewImg: viewImg = 0: viewScr = 0: shownPath = ""
+        IF _EXIT(viewScr) THEN _FREESCREEN viewScr: _FREEIMAGE viewImg: viewImg = 0: viewScr = 0: shownPath = ""
     END IF
 
-    ' --- mouse (only events from the tree window) ---
+    ' --- mouse (_MOUSEINPUT without a handle: the tree window's own events) ---
     wheel = 0
     DO WHILE _MOUSEINPUT
-        IF _MOUSESCREEN = 0 THEN wheel = wheel + _MOUSEWHEEL
+        wheel = wheel + _MOUSEWHEEL
     LOOP
     IF wheel THEN
         topLine = topLine + wheel * 3
         ClampView
         needDraw = -1
     END IF
-    IF _MOUSEBUTTON(1) AND _MOUSESCREEN = 0 THEN
+    IF _MOUSEBUTTON(1) THEN
         IF mouseWasDown = 0 THEN
             mx = _MOUSEX: my = _MOUSEY
             row = my \ ROW_H - TOP_ROWS
@@ -107,9 +106,10 @@ DO
         mouseWasDown = 0
     END IF
 
-    ' --- keyboard ---
+    ' --- keyboard (either window) ---
     DO
         k = _KEYHIT
+        IF k = 0 AND viewScr <> 0 THEN k = _KEYHIT(viewScr)
         SELECT CASE k
             CASE 0: EXIT DO
             CASE 18432: cursor = cursor - 1: moved = -1 ' Up
@@ -168,13 +168,9 @@ DO
 LOOP
 
 ' ---- clean up: free everything we made ----
-' (an image can't be freed while a window shows it, so close the picture window first)
-IF viewScr THEN
-    IF _SCREENEXISTS(viewScr) AND _SCREENEXISTS(0) THEN _CLOSESCREEN viewScr
-END IF
-IF viewImg THEN
-    IF viewScr = 0 OR _SCREENEXISTS(viewScr) = 0 THEN _FREEIMAGE viewImg
-END IF
+' (an image can't be freed while a window shows it, so free the picture window first)
+IF viewScr THEN _FREESCREEN viewScr
+IF viewImg THEN _FREEIMAGE viewImg
 SYSTEM
 
 
@@ -361,13 +357,14 @@ SUB ShowPicture (file$)
             _SCREENSURFACE viewScr, viewImg ' same window (and position), new size
         ELSE
             viewScr = _NEWSCREEN(viewImg)
-            IF viewScr = 0 THEN
+            IF viewScr = -1 THEN
+                viewScr = 0
                 _FREEIMAGE viewImg: viewImg = 0
                 _FREEIMAGE src
                 statusText = "Could not open the picture window."
                 EXIT SUB
             END IF
-            _DEST viewScr: _SCREENMOVE 20 + TREE_W + 30, 40
+            _SCREENMOVE 20 + TREE_W + 30, 40, viewScr
         END IF
         IF oldImg THEN _FREEIMAGE oldImg ' no longer shown by any window
     END IF
@@ -377,7 +374,7 @@ SUB ShowPicture (file$)
     CLS , _RGB32(0, 0, 0)
     _PUTIMAGE (0, 0)-(vw - 1, vh - 1), src, viewImg
     d = _INSTRREV(file$, sep)
-    _TITLE MID$(file$, d + 1) + "  (" + _TRIM$(STR$(sw)) + " x " + _TRIM$(STR$(sh)) + ")"
+    _TITLE MID$(file$, d + 1) + "  (" + _TRIM$(STR$(sw)) + " x " + _TRIM$(STR$(sh)) + ")", viewScr
     _DEST _DISPLAY
     _FREEIMAGE src
 

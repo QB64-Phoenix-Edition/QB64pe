@@ -3,17 +3,17 @@ SCREEN _NEWIMAGE(400, 300, 32)
 DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS
 _SCREENMOVE _MIDDLE
 x& = _NEWSCREEN(_NEWIMAGE(200, 100, 32))
-_DEST x&: _SCREENMOVE _MIDDLE: _DEST 0 ' right after _NEWSCREEN: frame not reported yet
+_SCREENMOVE _MIDDLE, x& ' right after _NEWSCREEN: frame not reported yet
 _DELAY 1
 state 1
 _SCREENSURFACE x&, _NEWIMAGE(300, 200, 32)
-_DEST x&: _SCREENMOVE _MIDDLE: _DEST 0 ' right after _SCREENSURFACE: size not applied yet
+_SCREENMOVE _MIDDLE, x& ' right after _SCREENSURFACE: size not applied yet
 _DELAY 1
 state 2
 _SCREENSURFACE x&, _NEWIMAGE(260, 120, 32)
-_DEST x&: _SCREENMOVE _MIDDLE: _SCREENMOVE 50, 100: _DEST 0 ' explicit move wins
+_SCREENMOVE _MIDDLE, x&: _SCREENMOVE 50, 100, x& ' explicit move wins
 _DELAY 1
-_DEST x&: sx& = _SCREENX: sy& = _SCREENY: _DEST 0
+sx& = _SCREENX(x&): sy& = _SCREENY(x&)
 OPEN "pos.txt" FOR OUTPUT AS #1: PRINT #1, sx&; sy&: CLOSE #1
 state 3
 SYSTEM

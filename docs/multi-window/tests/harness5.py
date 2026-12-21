@@ -36,7 +36,7 @@ def waitstate(n,to=30):
         if prog.poll() is not None: return False
         time.sleep(0.05)
     return False
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 def move(x,y): T.XTestFakeMotionEvent(dpy,-1,x,y,0); X.XFlush(dpy)
 def windows():
     r=ctypes.c_ulong(); p=ctypes.c_ulong(); ch=ctypes.POINTER(ctypes.c_ulong)(); n=ctypes.c_uint()
@@ -68,15 +68,16 @@ try:
     ok=waitstate(1,20); check('mw5 reached resize step', ok)
     L=log(); D,H=rec('D')
     check('screen handles: main 0, extra -16777217', D==0 and H==-16777217)
-    check('_SCREENSURFACE: screen now shows a 320x100 image', rec('W')==[320,100])
-    check('_SOURCE screenHandle reads the new image; _SOURCE reports the image', rec('P')==[-1,-1,-1])
+    check('_SCREENSURFACE: screen now shows a 320x100 image, _DEST = window', rec('W')==[320,100,-1])
+    check('_SOURCE screenHandle reads the new image; _SOURCE reports the window; _DEST followed the window', rec('P')==[-1,-1,-1,-1])
     check('_SCREENSURFACE(h) = new image, old image unchanged', rec('S')==[-1,200,150])
     check('freeing the old image keeps the window', rec('M')==[-1])
     ew=[w for w in windows() if w[3]==320 and w[4]==100]
     check('_SCREENSURFACE resizes the window to match', len(ew)==1)
     check('own resize is not a _RESIZE event; size reported', rec('R')==[0,320,100])
     check('errors: text image, not a screen, main image, image of another screen, unused handle, _DISPLAY as screen',
-          [rec(t) for t in ('E1','E2','E3','E4','E5','E6')]==[[5]]*6)
+          [rec(t) for t in ('E1','E2','E3','E4','E5','E6')]==[[5],[258],[5],[5],[258],[258]])
+    check('_FREESCREEN of the _DEST window: _DEST back to page 0', rec('F')==[-1,-1])
     check('_RESIZE(0) = _RESIZE (main window)', rec('N')==[0,0])
     check('_SCREENSURFACE 0, img = SCREEN img', rec('Z')==[-1,-1])
     if ew:
@@ -104,8 +105,9 @@ try:
     Q=[[int(float(v)) for v in l[1:]] for l in log() if l and l[0]=='Q']
     print('events',Q)
     mainev=[q for q in Q if q[0]==D]; extra=[q for q in Q if q[0]==H]
-    check('_MOUSEEVENTSCREEN: main-window events = 0', any(q[1]==60 and q[2]==55 for q in mainev))
-    check('_MOUSEEVENTSCREEN: extra-window events = its handle, image coords', any(q[1]==30 and q[2]==35 for q in extra))
+    check('main window queue: its own events', any(q[1]==60 and q[2]==55 for q in mainev))
+    check('extra window queue (_MOUSEINPUT(h&)): image coords', any(q[1]==30 and q[2]==35 for q in extra))
+    check('main window queue has no extra-window positions', not any(q[1]==30 and q[2]==35 for q in mainev))
     check('every event is from one of the two windows', len(Q)>0 and all(q[0] in (D,H) for q in Q))
     check('no movement jump when crossing windows', all(abs(q[3])<=20 and abs(q[4])<=20 for q in Q))
     drag=[q for q in Q if q[0]==H and q[2]==100 and 110<=q[1]<=140]

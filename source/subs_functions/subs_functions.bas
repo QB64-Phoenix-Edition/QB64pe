@@ -136,10 +136,10 @@ SUB reginternal
     id.n = "_Resize"
     id.subfunc = 2
     id.callname = "sub__resize"
-    id.args = 2
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{On|Off}][,{_Stretch|_Smooth}]"
-    id.hr_syntax = "_RESIZE [{ON|OFF}][, {_STRETCH|_SMOOTH}]"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{On|Off}][,[{_Stretch|_Smooth}][,?]]"
+    id.hr_syntax = "_RESIZE [{ON|OFF}][, [{_STRETCH|_SMOOTH}][, screenHandle&]]"
     regid
 
     clearid
@@ -179,16 +179,22 @@ SUB reginternal
     id.n = "_ScaledWidth"
     id.subfunc = 1
     id.callname = "func__scaledwidth"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCALEDWIDTH"
+    id.hr_syntax = "_SCALEDWIDTH[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_ScaledHeight"
     id.subfunc = 1
     id.callname = "func__scaledheight"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCALEDHEIGHT"
+    id.hr_syntax = "_SCALEDHEIGHT[(screenHandle&)]"
     regid
 
     clearid
@@ -205,10 +211,10 @@ SUB reginternal
     id.n = "_DisplayOrder"
     id.subfunc = 2
     id.callname = "sub__displayorder"
-    id.args = 4
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}]]]]"
-    id.hr_syntax = "_DISPLAYORDER {_Software|_Hardware|_Hardware1|_GLRender} (any combination/order)"
+    id.args = 5
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}[,{_Software|_Hardware|_Hardware1|_GLRender}]]]][,?]"
+    id.hr_syntax = "_DISPLAYORDER {_Software|_Hardware|_Hardware1|_GLRender} (any combination/order)[, screenHandle&]"
     regid
 
     clearid
@@ -320,22 +326,31 @@ SUB reginternal
     id.n = "_ScreenShow"
     id.subfunc = 2
     id.callname = "sub__screenshow"
-    id.hr_syntax = "_SCREENSHOW"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_SCREENSHOW [screenHandle&]"
     regid
 
     clearid
     id.n = "_ScreenHide"
     id.subfunc = 2
     id.callname = "sub__screenhide"
-    id.hr_syntax = "_SCREENHIDE"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_SCREENHIDE [screenHandle&]"
     regid
 
     clearid
     id.n = "_ScreenHide"
     id.subfunc = 1
     id.callname = "func__screenhide"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENHIDE"
+    id.hr_syntax = "_SCREENHIDE[(screenHandle&)]"
     regid
 
     clearid
@@ -592,35 +607,42 @@ SUB reginternal
     id.n = "_ScreenX"
     id.subfunc = 1
     id.callname = "func__screenx"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENX"
+    id.hr_syntax = "_SCREENX[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_ScreenY"
     id.subfunc = 1
     id.callname = "func__screeny"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SCREENY"
+    id.hr_syntax = "_SCREENY[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_ScreenMove"
     id.subfunc = 2
     id.callname = "sub__screenmove"
-    id.args = 2
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{_Middle}][?,?]"
-    id.hr_syntax = "_SCREENMOVE x, y or _SCREENMOVE _Middle"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{_Middle}][?,?][,?]"
+    id.hr_syntax = "_SCREENMOVE x, y[, screenHandle&] or _SCREENMOVE _MIDDLE[, screenHandle&]"
     regid
 
     clearid
     id.n = "_MouseMove"
     id.subfunc = 2
     id.callname = "sub__mousemove"
-    id.args = 2
-    id.arg = MKL$(DOUBLETYPE - ISPOINTER) + MKL$(DOUBLETYPE - ISPOINTER)
-    id.hr_syntax = "_MOUSEMOVE x, y"
+    id.args = 3
+    id.arg = MKL$(DOUBLETYPE - ISPOINTER) + MKL$(DOUBLETYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?,?[,?]"
+    id.hr_syntax = "_MOUSEMOVE x, y[, screenHandle&]"
     regid
 
     clearid
@@ -664,8 +686,11 @@ SUB reginternal
     id.musthave = "$"
     id.subfunc = 1
     id.callname = "func__title"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = STRINGTYPE - ISPOINTER
-    id.hr_syntax = "_TITLE$"
+    id.hr_syntax = "_TITLE$[(screenHandle&)]"
     regid
 
     clearid
@@ -714,11 +739,11 @@ SUB reginternal
     id.n = "_WindowHandle"
     id.subfunc = 1
     id.callname = "func__windowhandle"
+    id.specialformat = "[?][,?]"
     id.ret = UOFFSETTYPE - ISPOINTER
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?]"
-    id.hr_syntax = "_WINDOWHANDLE[(handleType&)]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_WINDOWHANDLE[([handleType&][, screenHandle&])]"
     regid
 
     clearid
@@ -839,36 +864,42 @@ SUB reginternal
     id.n = "_FullScreen"
     id.subfunc = 2
     id.callname = "sub__fullscreen"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{_Off|_Stretch|_SquarePixels|Off}][,{_Smooth}]"
-    id.hr_syntax = "_FULLSCREEN [{_Off|_Stretch|_SquarePixels|Off}][,{_Smooth}]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{_Off|_Stretch|_SquarePixels|Off}][,[{_Smooth}][,?]]"
+    id.hr_syntax = "_FULLSCREEN [{_OFF|_STRETCH|_SQUAREPIXELS|OFF}][, [_SMOOTH][, screenHandle&]]"
     regid
 
     clearid
     id.n = "_AllowFullScreen"
     id.subfunc = 2
     id.callname = "sub__allowfullscreen"
-    id.args = 2
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{_Stretch|_SquarePixels|_Off|_All|Off}][,{_Smooth|_Off|_All|Off}]"
-    id.hr_syntax = "_ALLOWFULLSCREEN [{_Stretch|_SquarePixels|_Off|_All|Off}][,{_Smooth|_Off|_All|Off}]"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{_Stretch|_SquarePixels|_Off|_All|Off}][,[{_Smooth|_Off|_All|Off}][,?]]"
+    id.hr_syntax = "_ALLOWFULLSCREEN [{_STRETCH|_SQUAREPIXELS|_OFF|_ALL|OFF}][, [{_SMOOTH|_OFF|_ALL|OFF}][, screenHandle&]]"
     regid
 
     clearid
     id.n = "_FullScreen"
     id.subfunc = 1
     id.callname = "func__fullscreen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_FULLSCREEN"
+    id.hr_syntax = "_FULLSCREEN[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_Smooth"
     id.subfunc = 1
     id.callname = "func__fullscreensmooth"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_SMOOTH"
+    id.hr_syntax = "_SMOOTH[(screenHandle&)]"
     regid
 
     clearid
@@ -886,10 +917,10 @@ SUB reginternal
     id.n = "_WindowSizeLimit"
     id.subfunc = 2
     id.callname = "sub__windowsizelimit"
-    id.args = 4
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[(?,?)][-(?,?)]"
-    id.hr_syntax = "_WINDOWSIZELIMIT [(minWidth, minHeight)] [- (maxWidth, maxHeight)]"
+    id.args = 5
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[(?,?)][-(?,?)][,?]"
+    id.hr_syntax = "_WINDOWSIZELIMIT [(minWidth, minHeight)] [- (maxWidth, maxHeight)][, screenHandle&]"
     regid
 
     clearid
@@ -1071,15 +1102,21 @@ SUB reginternal
     clearid
     id.n = "_Display"
     id.subfunc = 2
-    id.callname = "sub__display"
-    id.hr_syntax = "_DISPLAY"
+    id.callname = "sub__display_screen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_DISPLAY [screenHandle&]"
     regid
 
     clearid
     id.n = "_AutoDisplay"
     id.subfunc = 2
-    id.callname = "sub__autodisplay"
-    id.hr_syntax = "_AUTODISPLAY"
+    id.callname = "sub__autodisplay_screen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_AUTODISPLAY [screenHandle&]"
     regid
 
     clearid
@@ -1114,19 +1151,20 @@ SUB reginternal
     id.n = "_Icon": id.Dependency = DEPENDENCY_ICON
     id.subfunc = 2
     id.callname = "sub__icon"
-    id.args = 2
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?[,?]]"
-    id.hr_syntax = "_ICON [mainImageHandle&[, smallImageHandle&]]"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?][,[?][,?]]"
+    id.hr_syntax = "_ICON [mainImageHandle&][, [smallImageHandle&][, screenHandle&]]"
     regid
 
     clearid
     id.n = "_Title"
     id.subfunc = 2
     id.callname = "sub__title"
-    id.args = 1
-    id.arg = MKL$(STRINGTYPE - ISPOINTER)
-    id.hr_syntax = "_TITLE text$"
+    id.args = 2
+    id.arg = MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,?]"
+    id.hr_syntax = "_TITLE text$[, screenHandle&]"
     regid
 
     clearid
@@ -1162,33 +1200,42 @@ SUB reginternal
     id.n = "_AcceptFileDrop"
     id.subfunc = 2
     id.callname = "sub__filedrop"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{On|Off}]"
-    id.hr_syntax = "_ACCEPTFILEDROP [{On|Off}]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{On|Off}][,?]"
+    id.hr_syntax = "_ACCEPTFILEDROP [{ON|OFF}][, screenHandle&]"
     regid
 
     clearid
     id.n = "_AcceptFileDrop"
     id.subfunc = 1
     id.callname = "func__filedrop"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_ACCEPTFILEDROP"
+    id.hr_syntax = "_ACCEPTFILEDROP[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_FinishDrop"
     id.subfunc = 2
     id.callname = "sub__finishdrop"
-    id.hr_syntax = "_FINISHDROP"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
+    id.hr_syntax = "_FINISHDROP [screenHandle&]"
     regid
 
     clearid
     id.n = "_TotalDroppedFiles"
     id.subfunc = 1
     id.callname = "func__totaldroppedfiles"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_TOTALDROPPEDFILES"
+    id.hr_syntax = "_TOTALDROPPEDFILES[(screenHandle&)]"
     regid
 
     clearid
@@ -1196,11 +1243,11 @@ SUB reginternal
     id.mayhave = "$"
     id.subfunc = 1
     id.callname = "func__droppedfile"
+    id.specialformat = "[?][,?]"
     id.ret = STRINGTYPE - ISPOINTER
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?]"
-    id.hr_syntax = "_DROPPEDFILE$[(index&)]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_DROPPEDFILE$[([index&][, screenHandle&])]"
     regid
 
     clearid
@@ -1311,9 +1358,12 @@ SUB reginternal
     clearid
     id.n = "_Display"
     id.subfunc = 1
-    id.callname = "func__display"
+    id.callname = "func__display_screen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_DISPLAY"
+    id.hr_syntax = "_DISPLAY[(screenHandle&)]"
     regid
 
     'IMAGE SETTINGS
@@ -1864,114 +1914,129 @@ SUB reginternal
     id.n = "_MouseShow"
     id.subfunc = 2
     id.callname = "sub__mouseshow"
-    id.args = 1
-    id.arg = MKL$(STRINGTYPE - ISPOINTER)
-    id.specialformat = "[?]"
-    id.hr_syntax = "_MOUSESHOW [cursorShape$]"
+    id.args = 2
+    id.arg = MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?][,?]"
+    id.hr_syntax = "_MOUSESHOW [cursorShape$][, screenHandle&]"
     regid
 
     clearid
     id.n = "_MouseCursor"
     id.subfunc = 2
     id.callname = "sub__mousecursor"
-    id.args = 3
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "?[,(?,?)]"
-    id.hr_syntax = "_MOUSECURSOR imageHandle& [, (hotspotX&, hotspotY&)]"
+    id.args = 4
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,(?,?)][,?]"
+    id.hr_syntax = "_MOUSECURSOR imageHandle&[, (hotspotX&, hotspotY&)][, screenHandle&]"
     regid
 
     clearid
     id.n = "_MouseHide"
     id.subfunc = 2
     id.callname = "sub__mousehide"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[{_Hide|_Disable}]"
-    id.hr_syntax = "_MOUSEHIDE [_DISABLE]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[{_Hide|_Disable}][,?]"
+    id.hr_syntax = "_MOUSEHIDE [_DISABLE][, screenHandle&]"
     regid
 
     clearid
     id.n = "_MouseDisabled"
     id.subfunc = 1
     id.callname = "func__mousedisabled"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEDISABLED"
+    id.args = 1
+    id.hr_syntax = "_MOUSEDISABLED[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseHidden"
     id.subfunc = 1
     id.callname = "func__mousehidden"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEHIDDEN"
+    id.args = 1
+    id.hr_syntax = "_MOUSEHIDDEN[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseInput"
     id.subfunc = 1
     id.callname = "func__mouseinput"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEINPUT"
+    id.args = 1
+    id.hr_syntax = "_MOUSEINPUT[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseX"
     id.subfunc = 1
     id.callname = "func__mousex"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = DOUBLETYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEX"
+    id.args = 1
+    id.hr_syntax = "_MOUSEX[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseY"
     id.subfunc = 1
     id.callname = "func__mousey"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = DOUBLETYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEY"
+    id.args = 1
+    id.hr_syntax = "_MOUSEY[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseMovementX"
     id.subfunc = 1
     id.callname = "func__mousemovementx"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = DOUBLETYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEMOVEMENTX"
+    id.args = 1
+    id.hr_syntax = "_MOUSEMOVEMENTX[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseMovementY"
     id.subfunc = 1
     id.callname = "func__mousemovementy"
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = DOUBLETYPE - ISPOINTER
-    id.args = 0
-    id.hr_syntax = "_MOUSEMOVEMENTY"
+    id.args = 1
+    id.hr_syntax = "_MOUSEMOVEMENTY[(screenHandle&)]"
     regid
 
     clearid
     id.n = "_MouseButton"
     id.subfunc = 1
     id.callname = "func__mousebutton"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_MOUSEBUTTON(buttonNumber)"
+    id.hr_syntax = "_MOUSEBUTTON(buttonNumber[, screenHandle&])"
     regid
 
     clearid
     id.n = "_MouseWheel"
     id.subfunc = 1
     id.callname = "func__mousewheel"
+    id.specialformat = "[?][,?]"
     id.ret = DOUBLETYPE - ISPOINTER
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?]"
-    id.hr_syntax = "_MOUSEWHEEL [axis]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.hr_syntax = "_MOUSEWHEEL[([axis][, screenHandle&])]"
     regid
 
     clearid
@@ -3429,7 +3494,7 @@ SUB reginternal
     clearid
     id.n = "Screen"
     id.subfunc = 2
-    id.callname = "qbg_screen_statement"
+    id.callname = "qbg_screen"
     id.args = 5
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     'id.specialformat = "[?][,[?][,[?][,?]]]" 'new!
@@ -3483,9 +3548,12 @@ SUB reginternal
     id.n = "InKey"
     id.musthave = "$"
     id.subfunc = 1
-    id.callname = "qbs_inkey"
+    id.callname = "qbs_inkey_screen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = STRINGTYPE - ISPOINTER
-    id.hr_syntax = "INKEY$"
+    id.hr_syntax = "INKEY$[(screenHandle&)]"
     regid
 
     clearid
@@ -3661,11 +3729,11 @@ SUB reginternal
     clearid
     id.n = "_KeyClear"
     id.subfunc = 2
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?]"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     id.callname = "sub__keyclear"
-    id.hr_syntax = "_KEYCLEAR buffer&"
+    id.specialformat = "[?][,?]"
+    id.hr_syntax = "_KEYCLEAR [buffer&][, screenHandle&]"
     regid
 
     clearid
@@ -3902,20 +3970,20 @@ SUB reginternal
     id.n = "_NewScreen"
     id.subfunc = 1
     id.callname = "func__newscreen"
-    id.args = 4
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "?[,[?][,[?][,?]]]"
+    id.args = 3
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?[,[?][,?]]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [{_TOP|_BOTTOM}][, [style&][, opacity%]]])"
+    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [options$][, opacity%]])"
     regid
 
     clearid
-    id.n = "_CloseScreen"
+    id.n = "_FreeScreen"
     id.subfunc = 2
-    id.callname = "sub__closescreen"
+    id.callname = "sub__freescreen"
     id.args = 1
     id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_CLOSESCREEN screenHandle&"
+    id.hr_syntax = "_FREESCREEN screenHandle&"
     regid
 
     clearid
@@ -4050,14 +4118,6 @@ SUB reginternal
     regid
 
     clearid
-    id.n = "_MouseEventScreen"
-    id.subfunc = 1
-    id.callname = "func__mouseeventscreen"
-    id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_MOUSEEVENTSCREEN"
-    regid
-
-    clearid
     id.n = "_ScreenSurface"
     id.subfunc = 2
     id.callname = "sub__screensurface"
@@ -4074,31 +4134,6 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER)
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_SCREENSURFACE(screenHandle&)"
-    regid
-
-    clearid
-    id.n = "_KeySource"
-    id.subfunc = 2
-    id.callname = "sub__keysource"
-    id.args = 1
-    id.arg = MKL$(LONGTYPE - ISPOINTER)
-    id.hr_syntax = "_KEYSOURCE screenHandle& or _KEYSOURCE _FOLLOWFOCUS"
-    regid
-
-    clearid
-    id.n = "_KeySource"
-    id.subfunc = 1
-    id.callname = "func__keysource"
-    id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_KEYSOURCE"
-    regid
-
-    clearid
-    id.n = "_FollowFocus"
-    id.subfunc = 1
-    id.callname = "func__followfocus"
-    id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_FOLLOWFOCUS"
     regid
 
     clearid
@@ -4267,10 +4302,12 @@ SUB reginternal
     clearid
     id.n = "_AutoDisplay"
     id.subfunc = 1
-    id.callname = "func__autodisplay"
-    id.args = 0
+    id.callname = "func__autodisplay_screen"
+    id.args = 1
+    id.arg = MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_AUTODISPLAY"
+    id.hr_syntax = "_AUTODISPLAY[(screenHandle&)]"
     regid
 
     clearid

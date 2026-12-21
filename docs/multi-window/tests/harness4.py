@@ -36,7 +36,7 @@ def waitstate(n,to=30):
         if prog.poll() is not None: return False
         time.sleep(0.05)
     return False
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 def shot(name):
     time.sleep(0.4)
     subprocess.run(['import','-display',D,'-window','root',name],check=False)
@@ -94,6 +94,14 @@ try:
     check('snap off: others stay', (w3[0][1],w3[0][2])==(-228,260) and (w3[1][1],w3[1][2])==(300,300))
     key('s'); time.sleep(1.0); w4=ours(); print('snap on again',[(x,y) for (_,x,y,_,_) in w4])
     check('snap on again re-arranges from window 1', [(x,y) for (_,x,y,_,_) in w4]==[(-228,260),(300,300),(828,340)])
+    # close box of window 3: the program frees it (_EXIT(handle) + _FREESCREEN), the others keep running
+    ev=XEvent(); ev.xclient.type=33; ev.xclient.window=w4[2][0]; ev.xclient.message_type=X.XInternAtom(dpy,b'WM_PROTOCOLS',0)
+    ev.xclient.format=32; ev.xclient.l[0]=X.XInternAtom(dpy,b'WM_DELETE_WINDOW',0)
+    X.XSendEvent(dpy,w4[2][0],0,0,ctypes.byref(ev)); X.XFlush(dpy); time.sleep(1.0)
+    w5=ours(); print('after close box of 3',[(x,y) for (_,x,y,_,_) in w5])
+    check('close box of window 3: freed by the program, windows 1 and 2 stay', [(x,y) for (_,x,y,_,_) in w5]==[(-228,260),(300,300)] and prog.poll() is None)
+    im3=shot('c3.png'); im4=shot('c4.png')
+    check('the remaining windows keep animating', px(im3,300+256,300+192)!=px(im4,300+256,300+192) or px(im3,300+200,300+150)!=px(im4,300+200,300+150))
     move(600,400); time.sleep(0.2)
     T.XTestFakeKeyEvent(dpy,X.XKeysymToKeycode(dpy,0xff1b),1,0); T.XTestFakeKeyEvent(dpy,X.XKeysymToKeycode(dpy,0xff1b),0,0); X.XFlush(dpy)
     prog.wait(timeout=20)

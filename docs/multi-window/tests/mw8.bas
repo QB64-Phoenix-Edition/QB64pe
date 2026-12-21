@@ -1,17 +1,21 @@
-' mw8: _SCREENICON [screenHandle&], program-wide _ICON and _MOUSEHIDE/_MOUSESHOW.
+' mw8: _SCREENICON [screenHandle&], _ICON and the mouse pointer per window.
 ' Driven by harness8.py under fakewm.c (minimize/restore need a window manager).
 DIM SHARED errnum AS LONG
 SCREEN _NEWIMAGE(300, 200, 32)
 _SCREENMOVE 20, 60
 OPEN "log.txt" FOR OUTPUT AS #1
 ON ERROR GOTO eh
-a& = _NEWSCREEN(_NEWIMAGE(200, 150, 32)): _DEST a&: _SCREENMOVE 360, 60: _DEST _DISPLAY
-b& = _NEWSCREEN(_NEWIMAGE(160, 120, 32)): _DEST b&: _SCREENMOVE 600, 60: _DEST _DISPLAY
-ic& = _NEWIMAGE(32, 32, 32): _DEST ic&: CLS , _RGB32(255, 0, 0): _DEST _DISPLAY
-_ICON ic&
-c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32)): _DEST c&: _SCREENMOVE 800, 60: _DEST _DISPLAY ' opened after _ICON
+a& = _NEWSCREEN(_NEWIMAGE(200, 150, 32)): _SCREENMOVE 360, 60, a&
+b& = _NEWSCREEN(_NEWIMAGE(160, 120, 32)): _SCREENMOVE 600, 60, b&
+ic& = _NEWIMAGE(48, 48, 32): _DEST ic&: CLS , _RGB32(255, 0, 0): _DEST _DISPLAY
+_ICON ic& ' the main window only
+c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32)): _SCREENMOVE 800, 60, c& ' opened after _ICON: starts with the main window's icon
+ic2& = _NEWIMAGE(64, 64, 32)
+_ICON ic2&, , b& ' just B
+mn& = _NEWSCREEN(_NEWIMAGE(70, 50, 32), "MINIMIZED")
 _DELAY 0.7
 PRINT #1, "H"; 0; a&; b&; c&
+PRINT #1, "N"; _SCREENICON(mn&)
 
 ' 1: _SCREENICON minimizes the whole program as a group
 _SCREENICON
@@ -38,30 +42,28 @@ _DELAY 0.7
 PRINT #1, "I5"; _SCREENICON(0); _SCREENICON(a&); _SCREENICON(b&); _SCREENICON(c&)
 
 errnum = 0: _SCREENICON 5: PRINT #1, "E1"; errnum
-_CLOSESCREEN c&
+_FREESCREEN c&
 errnum = 0: _SCREENICON c&: PRINT #1, "E2"; errnum
 errnum = 0: z& = _SCREENICON(c&): PRINT #1, "E3"; z&; errnum
 errnum = 0: z& = _SCREENICON(5): PRINT #1, "E4"; errnum
 
-' 5..8: the mouse pointer is program-wide
+' 5..9: the mouse pointer settings belong to each window
 _MOUSEHIDE
 _DELAY 0.3
-state 5 ' harness: restores A (user), pointer hidden over main, A, B
-_MOUSESHOW "CROSSHAIR"
-d& = _NEWSCREEN(_NEWIMAGE(100, 80, 32)): _DEST d&: _SCREENMOVE 360, 400: _DEST _DISPLAY
+state 5 ' harness: restores A (user), pointer hidden over main only
+_MOUSESHOW "CROSSHAIR", a&
+_MOUSEHIDE , b&
+d& = _NEWSCREEN(_NEWIMAGE(100, 80, 32)): _SCREENMOVE 360, 400, d&
 _DELAY 0.7
-state 6 ' harness: the same crosshair over main, A, D (opened after _MOUSESHOW)
-_MOUSEHIDE
-e& = _NEWSCREEN(_NEWIMAGE(90, 70, 32)): _DEST e&: _SCREENMOVE 600, 400: _DEST _DISPLAY
-_DELAY 0.7
-state 7 ' harness: hidden over A and E (opened while hidden); icons of D and E
+PRINT #1, "C6"; _MOUSEHIDDEN; _MOUSEHIDDEN(a&); _MOUSEHIDDEN(b&); _MOUSEHIDDEN(d&)
+state 6 ' harness: main hidden, A crosshair, B hidden, D the standard arrow
+cur& = _NEWIMAGE(16, 16, 32): _DEST cur&: CLS , _RGB32(255, 0, 0): _DEST _DISPLAY
+_MOUSECURSOR cur&, d&
+_DELAY 0.5
+state 7 ' harness: D has the 16x16 custom pointer, A keeps the crosshair, main hidden
 _MOUSESHOW
 _DELAY 0.3
-state 8 ' harness: visible again over main, A, E, with the shape kept (crosshair)
-cur& = _NEWIMAGE(16, 16, 32): _DEST cur&: CLS , _RGB32(255, 0, 0): _DEST _DISPLAY
-_MOUSECURSOR cur&
-_DELAY 0.5
-state 9 ' harness: the same 16x16 custom pointer over main, A, E
+state 8 ' harness: main visible again (standard arrow), B still hidden
 PRINT #1, "END"
 CLOSE #1
 state 10

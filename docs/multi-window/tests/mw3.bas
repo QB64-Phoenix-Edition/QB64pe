@@ -39,6 +39,9 @@ _SCREENSTYLE sc&, _BORDERLESS OR _SIZEABLE
 PRINT #1, "5 style c="; _SCREENSTYLE(sc&)
 _SCREENOPACITY sc&, 128
 PRINT #1, "5 opacity c="; _SCREENOPACITY(sc&)
+_RESIZE OFF, , sc&: r1& = _SCREENSTYLE(sc&)
+_RESIZE ON, , sc&
+PRINT #1, "5 resize off/on c="; r1&; _SCREENSTYLE(sc&)
 _SCREENSTYLE mainH&, _SCREENSTYLE(mainH&) OR _ALWAYSONTOP
 PRINT #1, "5 main style has ontop "; ((_SCREENSTYLE(mainH&) AND _ALWAYSONTOP) <> 0)
 _SCREENSTYLE mainH&, _SCREENSTYLE(mainH&) AND NOT _ALWAYSONTOP
@@ -46,25 +49,25 @@ _SCREENOPACITY mainH&, 200
 PRINT #1, "5 main opacity="; _SCREENOPACITY(mainH&)
 _SCREENOPACITY mainH&, 255
 d& = _NEWIMAGE(100, 80, 32): _DEST d&: CLS , _RGBA32(0, 0, 255, 128): _DEST 0
-sd& = _NEWSCREEN(d&, _BOTTOM, _TRANSPARENT OR _BORDERLESS, 200)
+sd& = _NEWSCREEN(d&, "BOTTOM, Transparent | BORDERLESS", 200)
 PRINT #1, "6 flags newscreen ok "; (sd& < 0); " style="; _SCREENSTYLE(sd&); " opacity="; _SCREENOPACITY(sd&); " top still main "; (_SCREENTOP = mainH&)
 e& = _NEWIMAGE(90, 70, 32)
-se& = _NEWSCREEN(e&, , _SIZEABLE)
-PRINT #1, "6 skipped arg ok "; (se& < 0); " style="; _SCREENSTYLE(se&)
-errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), _TOP, 64)
-PRINT #1, "6 bad flags err="; errHit
-_CLOSESCREEN se&
+se& = _NEWSCREEN(e&, "sizeable")
+PRINT #1, "6 sizeable ok "; (se& < 0); " style="; _SCREENSTYLE(se&); " opacity="; _SCREENOPACITY(se&)
+errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), "TOP")
+PRINT #1, "6 bad option err="; errHit
+_FREESCREEN se&
 _SETSCREENORDER sc&, 0
 _DELAY 0.4
 Sync 6
 ' harness resized c (borderless+sizeable) to 240x180 and moved the mouse to 120,90 inside it
 t# = TIMER
 DO
-    WHILE _MOUSEINPUT: WEND
-    IF _MOUSESCREEN = sc& AND _MOUSEX = 60 AND _MOUSEY = 45 THEN EXIT DO
+    WHILE _MOUSEINPUT(sc&): WEND
+    IF _MOUSESCREEN = sc& AND _MOUSEX(sc&) = 60 AND _MOUSEY(sc&) = 45 THEN EXIT DO
     _LIMIT 100
 LOOP UNTIL TIMER - t# > 3
-PRINT #1, "7 stretched mouse "; _MOUSEX; _MOUSEY; " screen=c "; (_MOUSESCREEN = sc&)
+PRINT #1, "7 stretched mouse "; _MOUSEX(sc&); _MOUSEY(sc&); " screen=c "; (_MOUSESCREEN = sc&)
 Sync 7
 CLOSE #1
 SYSTEM

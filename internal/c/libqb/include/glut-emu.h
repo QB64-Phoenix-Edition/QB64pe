@@ -330,11 +330,14 @@ struct GLUTEmu_MultiInfo {
     bool transparent;
 };
 
-bool GLUTEmu_MultiCreate(int32_t id, int32_t width, int32_t height, bool top, std::string_view title, int32_t flags = 0, int32_t opacity = 255);
+// _NEWSCREEN options$ that are not window styles
+#define MULTIWIN_CREATE_HIDDEN 1
+#define MULTIWIN_CREATE_NOFOCUS 2
+#define MULTIWIN_CREATE_MINIMIZED 4
+
+bool GLUTEmu_MultiCreate(int32_t id, int32_t width, int32_t height, bool top, std::string_view title, int32_t flags = 0, int32_t opacity = 255,
+                         int32_t createFlags = 0);
 void GLUTEmu_MultiDestroy(int32_t id);
-void GLUTEmu_MultiShowMain(bool show);
-void GLUTEmu_MultiSetKeySource(int32_t source); // -1 = follow the focus, 0 = main window, >0 = extra window id
-int32_t GLUTEmu_MultiGetKeySource();
 bool GLUTEmu_MultiHasFocus(int32_t id); // _WINDOWHASFOCUS(h&): window id (0 = main) has the focus
 void GLUTEmu_MultiSubmitFrame(int32_t id, const uint32_t *pixels, int32_t width, int32_t height);
 std::vector<GLUTEmu_MultiInfo> GLUTEmu_MultiList();
@@ -366,3 +369,16 @@ int32_t GLUTEmu_MultiWindowExit(int32_t id);
 bool GLUTEmu_MultiTakeResize(int32_t id);
 std::pair<int, int> GLUTEmu_MultiGetWindowSize(int32_t id);
 void GLUTEmu_MultiResizeImage(int32_t id, int32_t width, int32_t height);
+void GLUTEmu_MultiSetIcon(int32_t id, int32_t largeImageHandle, int32_t smallImageHandle);
+void GLUTEmu_MultiSetCursorMode(int32_t id, GLUTEnum_MouseCursorMode mode);
+GLUTEnum_MouseCursorMode GLUTEmu_MultiGetCursorMode(int32_t id);
+void GLUTEmu_MultiSetStandardCursor(int32_t id, GLUTEmu_MouseStandardCursor style);
+void GLUTEmu_MultiSetCustomCursor(int32_t id, int32_t imageHandle, int hotspotX, int hotspotY);
+void GLUTEmu_MultiSetFullscreen(int32_t id, int mode, bool smooth); // mode 0 = window, 1 = _STRETCH, 2 = _SQUAREPIXELS
+int GLUTEmu_MultiGetFullscreen(int32_t id, bool *smooth = nullptr);
+void GLUTEmu_MultiSetAllowFullscreen(int32_t id, int mode, int smooth);
+void GLUTEmu_MultiSetResizeMode(int32_t id, int on_off, int smooth); // on_off 1 on, 2 off, 0 unchanged; smooth -1 unchanged
+bool GLUTEmu_MultiGetSmooth(int32_t id);
+void GLUTEmu_MultiSetSizeLimits(int32_t id, int minW, int minH, int maxW, int maxH); // <= 0: no limit
+std::pair<int, int> GLUTEmu_MultiGetFramebufferSize(int32_t id);
+const void *GLUTEmu_MultiGetNativeHandle(int32_t id, int32_t type);

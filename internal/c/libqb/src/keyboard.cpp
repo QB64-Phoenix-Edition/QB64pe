@@ -700,7 +700,6 @@ static KeyboardState kb_main;
 static std::map<int32_t, std::unique_ptr<KeyboardState>> kb_screens; // extra screens (glut-emu window id > 0)
 static KeyboardState *kbt = &kb_main;
 static std::atomic<KeyboardState *> kbr = &kb_main;
-static int32_t kbr_id = 0;
 static std::recursive_mutex kb_mutex; // guards kb_screens and the cmem BIOS buffer swap
 
 #define keyboard_keyup_mask_last (kbt->m_keyupMaskLast)
@@ -1172,7 +1171,8 @@ static inline void keyboard_push_keyhit_value(int32_t value, int64_t keyhitFlag)
 }
 
 static inline void keyboard_push_bios_keystroke(int32_t b1, int32_t b2) {
-    if (kbt != kbr.load()) { // multiple windows: a screen that is not the key source keeps its own INKEY$ buffer
+    if (kbt != kbr.load()) { // multiple windows: an extra window keeps its own INKEY$ buffer (the main window's is in cmem)
+        std::lock_guard<std::recursive_mutex> lock(kb_mutex);
         int32_t nextTail = kbt->m_biosTail + 2;
         if (nextTail == kBiosKeyboardBufferEndExclusive)
             nextTail = kBiosKeyboardBufferStart;
@@ -1338,7 +1338,7 @@ static constexpr inline bool keyboard_is_onkey_extended_key(uint32_t key) {
 int32_t func__keyhit(int32_t handle, int32_t passed) {
     KeyboardState *st = kbr.load();
     if (passed) {
-        int32_t id = multiwin_key_screen(handle);
+        int32_t id = multiwin_check_screen(handle);
         if (id < 0)
             return 0; // error raised
         st = keyboard_state_of(id);
@@ -1358,7 +1358,7 @@ int32_t func__keydown(int32_t x, int32_t handle, int32_t passed) {
     }
     KeyboardState *st = kbr.load();
     if (passed) {
-        int32_t id = multiwin_key_screen(handle);
+        int32_t id = multiwin_check_screen(handle);
         if (id < 0)
             return 0; // error raised
         st = keyboard_state_of(id);
@@ -1370,12 +1370,13 @@ int32_t func__keydown(int32_t x, int32_t handle, int32_t passed) {
     return 0;
 }
 
+// INKEY$ of the main window (BIOS buffer in cmem)
 qbs *qbs_inkey() {
     if (is_error_pending())
         return qbs_new(0, 1);
 
     auto tqbs = qbs_new(2, 1);
-    std::lock_guard<std::recursive_mutex> lock(kb_mutex); // multiple windows: the key source may change
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
 
     if (cmem[0x41a] != cmem[0x41c]) {
         tqbs->chr[0] = cmem[0x400 + cmem[0x41a]];
@@ -1397,34 +1398,92 @@ qbs *qbs_inkey() {
     return tqbs;
 }
 
-void sub__keyclear(int32_t buf, int32_t passed) {
+// INKEY$ of window id (0 = main window); extra windows keep their buffer in their keyboard state
+qbs *qbs_inkey_of(int32_t id) {
+    if (id <= 0)
+        return qbs_inkey();
+    if (is_error_pending())
+        return qbs_new(0, 1);
+
+    auto tqbs = qbs_new(2, 1);
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+    KeyboardState *st = keyboard_state_of(id);
+
+    if (st->m_biosHead != st->m_biosTail) {
+        tqbs->chr[0] = st->m_bios[st->m_biosHead];
+        tqbs->chr[1] = st->m_bios[st->m_biosHead + 1];
+
+        if (tqbs->chr[0]) {
+            tqbs->len = 1;
+        } else if (tqbs->chr[1] == 0) {
+            tqbs->len = 1;
+        }
+
+        st->m_biosHead += 2;
+        if (st->m_biosHead == kBiosKeyboardBufferEndExclusive)
+            st->m_biosHead = kBiosKeyboardBufferStart;
+    } else {
+        tqbs->len = 0;
+    }
+
+    return tqbs;
+}
+
+// INKEY$[(screenHandle&)]
+qbs *qbs_inkey_screen(int32_t handle, int32_t passed) {
+    if (!passed)
+        return qbs_inkey();
+    int32_t id = multiwin_check_screen(handle);
+    if (id < 0)
+        return qbs_new(0, 1);
+    return qbs_inkey_of(id);
+}
+
+// _KEYCLEAR [buffer&][, screenHandle&]
+void sub__keyclear(int32_t buf, int32_t handle, int32_t passed) {
     if (is_error_pending())
         return;
 
-    if (passed && (buf > 3 || buf < 1))
+    const bool bufPassed = passed & 1;
+    if (bufPassed && (buf > 3 || buf < 1)) {
         error(QB_ERROR_ILLEGAL_FUNCTION_CALL);
+        return;
+    }
 
-    if ((buf == 1 && passed) || !passed) {
+    int32_t id = (passed & 2) ? multiwin_check_screen(handle) : 0;
+    if (id < 0)
+        return;
+
+    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
+    KeyboardState *st = keyboard_state_of(id);
+
+    if ((buf == 1 && bufPassed) || !bufPassed) {
         // INKEY$ buffer
-        cmem[0x41a] = 30;
-        cmem[0x41b] = 0; // head
-        cmem[0x41c] = 30;
-        cmem[0x41d] = 0; // tail
+        if (id == 0) {
+            cmem[0x41a] = 30;
+            cmem[0x41b] = 0; // head
+            cmem[0x41c] = 30;
+            cmem[0x41d] = 0; // tail
+        } else {
+            st->m_biosHead = kBiosKeyboardBufferStart;
+            st->m_biosTail = kBiosKeyboardBufferStart;
+        }
     }
 
-    if ((buf == 2 && passed) || !passed) {
+    if ((buf == 2 && bufPassed) || !bufPassed) {
         // _KEYHIT buffer
-        kbr.load()->m_keyhit.Clear();
+        st->m_keyhit.Clear();
     }
 
-    if ((buf == 3 && passed) || !passed) {
+    if ((buf == 3 && bufPassed) || !bufPassed) {
         // INP(&H60) buffer
-        kbr.load()->m_port60h.Clear();
+        st->m_port60h.Clear();
     }
 
     // GLFW_TODO: We should really have a $CONSOLE:ONLY version of the functions in the TU
 #ifdef QB64_WINDOWS
-    FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
+    if (id == 0)
+        FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 #endif
 }
 
@@ -1615,7 +1674,8 @@ void keyboard_keydown(uint32_t x) {
 #ifdef QB64_WINDOWS
     // note: Alt+F4 is supposed to close the window, but glut windows don't seem to be affected;
     // this addresses the issue:
-    if ((x == QBKC_F4) && keyboard_is_alt_held()) {
+    // (multiple windows: only the main window's keys; an extra window's Alt+F4 reaches its close box, _EXIT(handle))
+    if ((x == QBKC_F4) && keyboard_is_alt_held() && kbt == &kb_main) {
         if (exit_blocked) {
             exit_value |= 1;
             goto key_handled;
@@ -1638,8 +1698,8 @@ void keyboard_keydown(uint32_t x) {
         }
     }
 
-    // ALT+ENTER
-    if (keyboard_is_alt_held()) {
+    // ALT+ENTER (multiple windows: the main window's keys only; extra windows handle it themselves, see _ALLOWFULLSCREEN)
+    if (keyboard_is_alt_held() && kbt == &kb_main) {
         if (x == QBVK_RETURN) {
             if (fullscreen_allowedmode >= 0) { // fullscreen_allowedmode==-1 bypasses alt+enter allowing it to be user-trappable
                 libqb_log_trace("ALT+ENTER detected, attempting to change fullscreen mode");
@@ -2587,26 +2647,6 @@ void keyboard_reset_target() {
     kbt = kbr.load();
 }
 
-// _KEYSOURCE: INKEY$, _KEYHIT, _KEYDOWN, INPUT and INP(&H60) read screen id from now on
-void keyboard_select_source(int32_t id) {
-    std::lock_guard<std::recursive_mutex> lock(kb_mutex);
-    KeyboardState *from = kbr.load();
-    KeyboardState *to = keyboard_state_of(id);
-    if (from == to)
-        return;
-    // the INKEY$ buffer of the key source lives in cmem: keep the old one, put the new one there
-    std::memcpy(from->m_bios, &cmem[kBiosKeyboardDataOffset], sizeof(from->m_bios));
-    from->m_biosHead = cmem[kBiosKeyboardBufferHeadOffset];
-    from->m_biosTail = cmem[kBiosKeyboardBufferTailOffset];
-    std::memcpy(&cmem[kBiosKeyboardDataOffset + kBiosKeyboardBufferStart], &to->m_bios[kBiosKeyboardBufferStart],
-                kBiosKeyboardBufferEndExclusive - kBiosKeyboardBufferStart);
-    cmem[kBiosKeyboardBufferHeadOffset] = to->m_biosHead;
-    cmem[kBiosKeyboardBufferTailOffset] = to->m_biosTail;
-    kbr = to;
-    kbr_id = id;
-    kbt = to;
-}
-
 // releases the keys held in screen id, as after a focus loss (the release events go to the window that gets the focus)
 void keyboard_release_screen(int32_t id) {
     KeyboardState *old = kbt;
@@ -2621,7 +2661,7 @@ void keyboard_forget_screen(int32_t id) {
         return;
     std::lock_guard<std::recursive_mutex> lock(kb_mutex);
     auto it = kb_screens.find(id);
-    if (it == kb_screens.end() || it->second.get() == kbr.load())
+    if (it == kb_screens.end())
         return;
     if (kbt == it->second.get())
         kbt = kbr.load();

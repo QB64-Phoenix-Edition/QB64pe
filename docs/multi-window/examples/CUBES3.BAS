@@ -8,7 +8,8 @@
 '
 ' Keys (any window):  Esc = quit   S = snap on/off   O = outline on/off   Space = pause   R = re-arrange
 ' Mouse: drag any window by its title bar - with snap on the other two follow it.
-' The close box of an extra window removes just that window; the main window's close box quits.
+' The close box of an extra window frees just that window (_EXIT(handle) + _FREESCREEN); the main window's
+' close box quits.
 '=====================================================================================
 OPTION _EXPLICIT
 
@@ -54,12 +55,11 @@ FOR i = 0 TO 5: tex(i) = _NEWIMAGE(2, 2, 32): NEXT
 ' ---- windows -----------------------------------------------------------------------
 SCREEN _NEWIMAGE(W, H, 32)
 DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS ' wait until the main window is up
-_KEYSOURCE _FOLLOWFOCUS ' the keys work in every window
 win(1) = 0: surf(1) = _DISPLAY
 FOR i = 2 TO NWIN
     surf(i) = _NEWIMAGE(W, H, 32)
     win(i) = _NEWSCREEN(surf(i))
-    IF win(i) = 0 THEN PRINT "Could not open window"; i: END
+    IF win(i) = -1 THEN PRINT "Could not open window"; i: END
 NEXT
 frameImg = _NEWIMAGE(W, H, 32) ' the cube is rendered here once per frame
 
@@ -68,12 +68,18 @@ outline = 0
 baseX = 60: baseY = 60
 Arrange win(), lastX(), lastY(), ignore(), baseX, baseY
 SetTitles win(), snapOn
-_DISPLAY ' manual display from here on: one _DISPLAY per frame updates all windows
+_DISPLAY ' manual display from here on: one _DISPLAY per window and frame
+FOR i = 2 TO NWIN: _DISPLAY win(i): NEXT
 
 t0 = TIMER(.001): lastT = t0
 DO
-    ' ---- keys -----------------------------------------------------------------------
+    ' ---- keys: every window has its own keys (INKEY$ = main window, INKEY$(handle) = that window)
     k$ = UCASE$(INKEY$)
+    FOR i = 2 TO NWIN
+        IF _SCREENEXISTS(win(i)) THEN
+            IF k$ = "" THEN k$ = UCASE$(INKEY$(win(i)))
+        END IF
+    NEXT
     SELECT CASE k$
         CASE CHR$(27): EXIT DO
         CASE " ": paused = NOT paused
@@ -85,6 +91,11 @@ DO
         CASE "R": baseX = 60: baseY = 60: Arrange win(), lastX(), lastY(), ignore(), baseX, baseY
     END SELECT
     IF _EXIT THEN EXIT DO ' close box of the main window
+    FOR i = 2 TO NWIN ' close box of an extra window: it stays open until the program frees it
+        IF _SCREENEXISTS(win(i)) THEN
+            IF _EXIT(win(i)) THEN _FREESCREEN win(i): _FREEIMAGE surf(i)
+        END IF
+    NEXT
 
     ' ---- snap: if one window was moved, the others follow ------------------------------
     mover = 0
@@ -125,15 +136,17 @@ DO
         IF _SCREENEXISTS(win(i)) THEN
             anyOpen = -1
             _PUTIMAGE (0, 0), frameImg, surf(i)
-            _DEST win(i) ' a screen handle draws into the image that screen shows
+            _DEST win(i) ' _DEST bound to the window: draws into the image it shows
             COLOR _RGB32(255, 255, 255): _PRINTMODE _KEEPBACKGROUND
             _PRINTSTRING (4, 4), "Window" + STR$(i) + "  " + LTRIM$(STR$(fps)) + " fps"
             IF paused THEN _PRINTSTRING (4, H - 20), "paused"
             IF outline THEN _PRINTSTRING (W - 100, 4), "outline"
         END IF
     NEXT
-    _DEST win(1)
-    _DISPLAY ' pushes all three windows
+    _DEST 0
+    FOR i = 1 TO NWIN ' show the new frame in every open window
+        IF _SCREENEXISTS(win(i)) THEN _DISPLAY win(i)
+    NEXT
     IF NOT anyOpen THEN EXIT DO
 
     frames = frames + 1
@@ -210,13 +223,11 @@ END SUB
 ' Window helpers
 '-------------------------------------------------------------------------------------
 SUB GetPos (h AS LONG, x AS LONG, y AS LONG)
-    DIM d AS LONG
-    d = _DEST: _DEST h: x = _SCREENX: y = _SCREENY: _DEST d
+    x = _SCREENX(h): y = _SCREENY(h)
 END SUB
 
 SUB MoveWin (h AS LONG, x AS LONG, y AS LONG)
-    DIM d AS LONG
-    d = _DEST: _DEST h: _SCREENMOVE x, y: _DEST d
+    _SCREENMOVE x, y, h
 END SUB
 
 ' place every open window in the side-by-side, staggered layout
@@ -244,11 +255,9 @@ SUB Rebase (win() AS LONG, baseX AS LONG, baseY AS LONG)
 END SUB
 
 SUB SetTitles (win() AS LONG, snapOn AS LONG)
-    DIM i AS LONG, d AS LONG, s$
+    DIM i AS LONG, s$
     IF snapOn THEN s$ = " - snap ON (S)" ELSE s$ = " - snap OFF (S)"
-    d = _DEST
     FOR i = LBOUND(win) TO UBOUND(win)
-        IF _SCREENEXISTS(win(i)) THEN _DEST win(i): _TITLE "Cube window" + STR$(i) + s$
+        IF _SCREENEXISTS(win(i)) THEN _TITLE "Cube window" + STR$(i) + s$, win(i)
     NEXT
-    _DEST d
 END SUB

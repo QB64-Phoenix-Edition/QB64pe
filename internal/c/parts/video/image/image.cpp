@@ -774,6 +774,8 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
 
     if (new_error) // leave if there was an error
         return;
+    if (!multiwin_map_image(imageHandle)) // multiple windows: a screen handle stands for the image it shows
+        return;
 
     if (!qbsFileName->len) { // empty file names not allowed
         image_log_error("Empty file name");

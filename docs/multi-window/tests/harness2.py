@@ -36,7 +36,7 @@ def waitstate(n,to=30):
         if prog.poll() is not None: return False
         time.sleep(0.05)
     return False
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 def shot(name):
     time.sleep(0.4)
     subprocess.run(['import','-display',D,'-window','root',name],check=False)
@@ -77,8 +77,8 @@ finally:
     if prog.poll() is None: prog.kill()
     xv.kill()
 L=open('log.txt').read() if os.path.exists('log.txt') else ''
-for exp in ['1 single: click=-1  30  40  key=q mousescreen=main -1  top=main -1','2 title a=AAA x,y= 100  50','2 title main=MAIN','3 hidden -1',
-            '5 click in a=-1  50  50  mousescreen=a -1  top=a -1']:
+for exp in ['1 single: click=-1  30  40  key=q mousescreen=main -1  top=main -1','2 title a=AAA first=MAIN x,y= 100  50','2 title main=MAIN MAIN',
+            '2 hidden option -1  main  0','3 hidden -1  main  0','5 click in a=-1  50  50  mousescreen=a -1  top=a -1  main events= 0']:
     check('log: '+exp, exp in L.splitlines() or exp+' ' in L.splitlines())
 print(L if L else 'no log')
 print('prog.err:',open('prog.err').read()[-800:])

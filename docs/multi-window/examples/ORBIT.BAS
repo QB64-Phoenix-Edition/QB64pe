@@ -28,7 +28,9 @@ DIM SHARED picCount AS LONG
 DIM SHARED sep AS STRING
 
 DIM folder AS STRING, i AS LONG, k AS LONG
-DIM win(0 TO 2) AS LONG ' window handles: 0 = main window, 1 and 2 = borderless windows
+DIM win(0 TO 2) AS LONG ' the image each window shows
+DIM scr(0 TO 2) AS LONG ' screen handles: 0 = main window, 1 and 2 = borderless windows
+DIM key1 AS LONG, key2 AS LONG, key3 AS LONG
 DIM showing(0 TO 2) AS LONG ' which picture each window shows (index into pics())
 DIM nextPic AS LONG
 DIM cx AS LONG, cy AS LONG, radius AS LONG
@@ -55,11 +57,13 @@ _SCREENSHOW
 DO: _LIMIT 30: LOOP UNTIL _SCREENEXISTS
 _TITLE "Image Sample Orbitor"
 win(0) = _DISPLAY ' the main window's image
-_KEYSOURCE _FOLLOWFOCUS ' Esc works in any of the three windows
+scr(0) = 0
 
 win(1) = _NEWIMAGE(WIN_W, WIN_H, 32)
 win(2) = _NEWIMAGE(WIN_W, WIN_H, 32)
-IF _NEWSCREEN(win(1), _BOTTOM, _BORDERLESS, 150) = 0 OR _NEWSCREEN(win(2), _BOTTOM, _BORDERLESS, 200) = 0 THEN
+scr(1) = _NEWSCREEN(win(1), "BOTTOM BORDERLESS", 150)
+scr(2) = _NEWSCREEN(win(2), "BOTTOM BORDERLESS", 200)
+IF scr(1) = -1 OR scr(2) = -1 THEN
     _MESSAGEBOX "Image Sample Orbitor", "Could not open the orbiting windows.", "error"
     SYSTEM
 END IF
@@ -89,11 +93,9 @@ DO
     ' every window keeps 120 degrees from the others; the whole group turns once per ORBIT_SECONDS
     angle = (t - t0) / ORBIT_SECONDS * TWO_PI
     FOR k = 0 TO 2
-        _DEST win(k)
         _SCREENMOVE cx + CLNG(radius * COS(angle + k * TWO_PI / 3)) - WIN_W \ 2, _
-                    cy + CLNG(radius * SIN(angle + k * TWO_PI / 3)) - WIN_H \ 2
+                    cy + CLNG(radius * SIN(angle + k * TWO_PI / 3)) - WIN_H \ 2, scr(k)
     NEXT
-    _DEST _DISPLAY
 
     ' new pictures every CHANGE_SECONDS, but only when the folder has more than 5
     IF picCount > 5 AND t - lastChange >= CHANGE_SECONDS THEN
@@ -106,7 +108,8 @@ DO
     END IF
 
     _LIMIT 60
-LOOP UNTIL _KEYHIT = 27 OR _SCREENEXISTS(0) = 0 OR _EXIT
+    key1 = _KEYHIT: key2 = _KEYHIT(scr(1)): key3 = _KEYHIT(scr(2)) ' Esc works in any of the three windows
+LOOP UNTIL key1 = 27 OR key2 = 27 OR key3 = 27 OR _EXIT
 
 '---- 4. clean up ------------------------------------------------------------------------------
 ' (images shown by a window can not be freed while it is open; SYSTEM closes the windows and releases everything)

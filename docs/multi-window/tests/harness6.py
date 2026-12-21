@@ -36,7 +36,7 @@ def waitstate(n,to=30):
         if prog.poll() is not None: return False
         time.sleep(0.05)
     return False
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 def move(x,y): T.XTestFakeMotionEvent(dpy,-1,x,y,0); X.XFlush(dpy)
 def windows():
     r=ctypes.c_ulong(); p=ctypes.c_ulong(); ch=ctypes.POINTER(ctypes.c_ulong)(); n=ctypes.c_uint()
@@ -77,25 +77,18 @@ def rec(tag):
         if l and l[0]==tag: return [int(float(v)) for v in l[1:]]
     return None
 try:
-    check('mw6 opted A in (returns 0 first)', waitstate(1,20) and rec('X0')==[0])
+    check('mw6: no close request yet', waitstate(1,20) and rec('X0')==[0])
     close_window(200,150); close_window(160,120); time.sleep(0.6); ack(1)
     ok=waitstate(2,20)
-    check('A close box: _EXIT(a)=1 once, A stays open; B (not opted) closed; no plain _EXIT', rec('X1')==[1,0,-1,0,0])
-    check('closed screen returns 0 without error', rec('E1')==[0,0])
-    check('not a screen handle (positive number, image handle) = error 5', rec('E2')==[5] and rec('E3')==[0,5])
-    check('_EXIT(0) opts the main window in', rec('M')==[0])
+    check('A close box: _EXIT(a)=1 once, A and B stay open, no plain _EXIT', rec('X1')==[1,0,-1,-1,0])
+    check('B close box reported by _EXIT(b)', rec('E1')==[1,0])
+    check('not a screen handle (positive number, image handle) = error 258', rec('E2')==[258] and rec('E3')==[0,258])
     close_window(300,200); close_window(200,150); time.sleep(0.6); ack(2)
     ok=waitstate(3,20)
-    check('main close box after opt-in: _EXIT(0)=1, main stays open; A again 1; no plain _EXIT', rec('X2')==[1,-1,1,0])
-    close_window(200,150); time.sleep(0.6); ack(3)
-    ok=waitstate(4,20)
-    check('last window (opted in): only _EXIT(a), program keeps running, no plain _EXIT', ok and rec('X3')==[1,-1,0])
-    close_window(300,200); time.sleep(0.6); ack(4)
-    ok=waitstate(5,20)
-    check('main close box of a program that uses _EXIT: sets _EXIT, main stays open (_EXIT(0) = plain _EXIT)', ok and rec('X4')==[-1,-1,-1,0,1,0])
-    close_window(120,90); time.sleep(0.6); ack(5)
+    check('main close box of a program that uses _EXIT: _EXIT(0)=1, main stays open; A again 1; plain _EXIT read by _EXIT(0)', rec('X2')==[1,-1,1,0])
+    close_window(160,120); time.sleep(0.6); ack(3)
     ok=waitstate(6,20)
-    check('last window not opted in: close box sets plain _EXIT as before, window stays', ok and rec('X5')==[1,-1,0])
+    check('_FREESCREEN 0 = error 5; freed A returns 0; B reports its click', ok and rec('X3')==[1,0,0,5,-1])
     # a program without _EXIT: the main window's close box ends it, even while another window is open
     prog.wait(timeout=10)
     for f in ('state.txt','ack.txt'):
@@ -103,6 +96,9 @@ try:
     prog=subprocess.Popen(['./mw6b'],env=env,stdout=subprocess.DEVNULL,stderr=open('prog.err','w'))
     ok=waitstate(1,20); time.sleep(0.6)
     two=len([w for w in windows() if (w[3],w[4]) in ((300,200),(200,150))])==2
+    close_window(200,150); time.sleep(0.6)
+    check('no _EXIT in the program: an extra window close box keeps it open and running',
+          prog.poll() is None and len([w for w in windows() if (w[3],w[4])==(200,150)])==1)
     close_window(300,200)
     try: prog.wait(timeout=5); ended=True
     except Exception: ended=False

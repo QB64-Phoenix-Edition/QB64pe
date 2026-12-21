@@ -1,4 +1,4 @@
-# harness8.py: _SCREENICON [h&], program-wide _ICON and _MOUSEHIDE/_MOUSESHOW (mw8.bas) under fakewm.
+# harness8.py: _SCREENICON [h&], _ICON and the mouse pointer per window (mw8.bas) under fakewm.
 # Usage: python3 harness8.py [./mw8]
 import ctypes, subprocess, time, os, sys
 D=':90'; HERE=os.path.dirname(os.path.abspath(__file__)); PROG=sys.argv[1] if len(sys.argv)>1 else './mw8'
@@ -64,7 +64,7 @@ def prop(w,name,n=2):
     return [data[i] for i in range(ni.value)]
 def wins():  # client size -> (client window, frame window)
     return {geom(c):(c,f) for f in children(root) for c in children(f)}
-SIZES={'main':(300,200),'a':(200,150),'b':(160,120),'c':(120,90),'d':(100,80),'e':(90,70)}
+SIZES={'main':(300,200),'a':(200,150),'b':(160,120),'c':(120,90),'d':(100,80),'e':(90,70),'m':(70,50)}
 def win(k): return wins()[SIZES[k]][0]
 def iconic(k):
     v=prop(win(k),'WM_STATE'); return bool(v) and v[0]==3
@@ -89,12 +89,13 @@ def rec(tag):
     for l in log():
         if l and l[0]==tag: return [int(float(v)) for v in l[1:]]
     return None
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 res=[]
 def check(name,cond,info=''): res.append(cond); print(('PASS ' if cond else 'FAIL ')+name+(('  '+str(info)) if not cond else ''),flush=True)
 prog=subprocess.Popen([PROG],env=env,stdout=subprocess.DEVNULL,stderr=open('prog.err','w'))
 try:
     check('mw8 started', waitstate(1))
+    check('_NEWSCREEN(img, "MINIMIZED") opens minimized', rec('N')==[-1], rec('N'))
     st={k:iconic(k) for k in ('main','a','b','c')}
     check('_SCREENICON minimizes every window', all(st.values()), st)
     check('_SCREENICON / _SCREENICON(a) / _SCREENICON(0) = -1 while minimized', rec('I1')==[-1,-1,-1], rec('I1'))
@@ -104,7 +105,7 @@ try:
     check('user restores A from the taskbar: the whole group comes back', not any(st.values()), st)
     check('_SCREENICON functions after the group restore = 0', rec('I2')==[0,0,0,0], rec('I2'))
     iw={k:icon_width(k) for k in ('main','a','b','c')}
-    check('_ICON: every window has the 32 px icon (C opened after _ICON)', all(v==32 for v in iw.values()), iw)
+    check('_ICON per window: main 48, A none (opened before _ICON), B 64 (_ICON ..., b&), C 48 (copied when opened)', iw=={'main':48,'a':None,'b':64,'c':48}, iw)
     ack(2)
     check('mw8 step 3', waitstate(3))
     st={k:iconic(k) for k in ('main','a','b','c')}
@@ -124,32 +125,29 @@ try:
     ack(4)
     check('mw8 step 5', waitstate(5))
     check('_SCREENICON functions agree', rec('I5')==[0,-1,0,0], rec('I5'))
-    check('errors: _SCREENICON 5 / closed window = 5; _SCREENICON(closed) = 0; _SCREENICON(5) = 5', rec('E1')==[5] and rec('E2')==[5] and rec('E3')==[0,0] and rec('E4')==[5], (rec('E1'),rec('E2'),rec('E3'),rec('E4')))
+    check('errors: _SCREENICON 5 / freed window / _SCREENICON(freed) / _SCREENICON(5) = 258', rec('E1')==[258] and rec('E2')==[258] and rec('E3')==[0,258] and rec('E4')==[258], (rec('E1'),rec('E2'),rec('E3'),rec('E4')))
     X.XMapWindow(dpy,win('a')); X.XFlush(dpy); time.sleep(0.6)
     check('user restores A: only A', not iconic('a') and not iconic('main'))
     cur={k:cursor_over(k) for k in ('main','a','b')}
-    check('_MOUSEHIDE: pointer hidden over main, A and B', all(hidden(v) for v in cur.values()), {k:hidden(v) for k,v in cur.items()})
+    check('_MOUSEHIDE: pointer hidden over the main window only', hidden(cur['main']) and not hidden(cur['a']) and not hidden(cur['b']), {k:hidden(v) for k,v in cur.items()})
+    arrow=cur['a']
     ack(5)
     check('mw8 step 6', waitstate(6))
-    cur={k:cursor_over(k) for k in ('main','a','d')}
-    cross=cur['main']
-    check('_MOUSESHOW "CROSSHAIR": the same visible crosshair over main, A and D (opened later)', not hidden(cross) and cur['a']==cross and cur['d']==cross, {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
+    cur={k:cursor_over(k) for k in ('main','a','b','d')}
+    check('per window: main hidden, A crosshair, B hidden, D (new) the standard arrow',
+          hidden(cur['main']) and not hidden(cur['a']) and cur['a']!=arrow and hidden(cur['b']) and cur['d']==arrow, {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
+    check('_MOUSEHIDDEN[(h&)]', rec('C6')==[-1,0,-1,0], rec('C6'))
+    cross=cur['a']
     ack(6)
     check('mw8 step 7', waitstate(7))
-    cur={k:cursor_over(k) for k in ('a','e')}
-    check('_MOUSEHIDE: hidden over A and E (opened while hidden)', all(hidden(v) for v in cur.values()), {k:hidden(v) for k,v in cur.items()})
-    iw={k:icon_width(k) for k in ('d','e')}
-    check('_ICON inherited by D and E', all(v==32 for v in iw.values()), iw)
+    cur={k:cursor_over(k) for k in ('main','a','d')}
+    check('_MOUSECURSOR img&, d&: 16x16 over D only; A keeps the crosshair, main hidden',
+          (cur['d'][0],cur['d'][1])==(16,16) and not hidden(cur['d']) and cur['a']==cross and hidden(cur['main']), {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
     ack(7)
     check('mw8 step 8', waitstate(8))
-    cur={k:cursor_over(k) for k in ('main','a','e')}
-    check('_MOUSESHOW (no style): visible again over main, A and E, shape kept', all(v==cross for v in cur.values()), {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
+    cur={k:cursor_over(k) for k in ('main','b')}
+    check('_MOUSESHOW: main visible again with the standard arrow, B still hidden', cur['main']==arrow and hidden(cur['b']), {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
     ack(8)
-    check('mw8 step 9', waitstate(9))
-    cur={k:cursor_over(k) for k in ('main','a','e')}
-    m=cur['main']
-    check('_MOUSECURSOR: the same 16x16 custom pointer over main, A and E', (m[0],m[1])==(16,16) and not hidden(m) and all(v==m for v in cur.values()), {k:(v[0],v[1],hidden(v)) for k,v in cur.items()})
-    ack(9)
     check('mw8 finished', waitstate(10))
 finally:
     try: prog.kill()

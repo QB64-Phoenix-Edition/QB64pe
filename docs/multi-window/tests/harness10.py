@@ -36,7 +36,7 @@ def waitstate(n,to=30):
         if prog.poll() is not None: return False
         time.sleep(0.05)
     return False
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 def shot(name):
     time.sleep(0.4)
     subprocess.run(['import','-display',D,'-window','root',name],check=False)
@@ -71,9 +71,12 @@ try:
     assert waitstate(2); click(500,75); time.sleep(0.3); key('2'); time.sleep(0.3); ack(2)
     assert waitstate(3); kdown('z'); time.sleep(0.3); ack(3)
     assert waitstate(4); kup('z'); time.sleep(0.2); key('3'); time.sleep(0.3); ack(4)
-    assert waitstate(5); click(100,100); time.sleep(0.3); key('4'); time.sleep(0.2); click(500,75); time.sleep(0.3); key('5'); time.sleep(0.3); ack(5)
-    assert waitstate(6); click(100,100); time.sleep(0.3); ack(6)
-    assert waitstate(7); ack(7)
+    assert waitstate(5); ack(5); time.sleep(0.5); key('h'); key('i'); time.sleep(0.1)
+    kc=X.XKeysymToKeycode(dpy,0xff0d); T.XTestFakeKeyEvent(dpy,kc,1,0); T.XTestFakeKeyEvent(dpy,kc,0,0); X.XFlush(dpy)
+    assert waitstate(51); ack(51); time.sleep(0.6); key('s'); time.sleep(0.2)
+    assert waitstate(6); kdown('q'); time.sleep(0.3); ack(6)
+    assert waitstate(7); click(100,100); time.sleep(0.4); kup('q'); time.sleep(0.2); ack(7)
+    assert waitstate(8); ack(8)
     prog.wait(timeout=20)
 except Exception as e:
     print('HARNESS ERROR',repr(e))
@@ -82,16 +85,19 @@ finally:
     xv.kill()
 L=open('log.txt').read() if os.path.exists('log.txt') else ''
 print(L)
-for exp,name in [('K1 a=[2] main=[1]','each screen keeps its own keys; switching _KEYSOURCE does not lose any'),
-                 ('K2 main= 0  a=-1  by handle a,main=-1  0','_KEYDOWN follows the key source; _KEYDOWN(k, h) reads any screen'),
+for exp,name in [('K1 a=[2] main=[1]','each window keeps its own keys: INKEY$ (main) and INKEY$(a&)'),
+                 ('K2 main= 0  by handle a,main=-1  0','_KEYDOWN without a handle = main window; _KEYDOWN(k, h) reads that window'),
+                 ('C a had keys -1  after _KEYCLEAR ,a=[]','_KEYCLEAR , h& empties that window'),
+                 ('I line input from a=[hi] main inkey=[]','LINE INPUT reads the window _SOURCE is bound to'),
+                 ('Z sleep woke by a key in a -1  key=[s]','SLEEP wakes up on a key in an extra window'),
+                 ('K6 q in a while focused=-1  after the focus moved= 0','_KEYDOWN(k, h&) is true only while h& has the focus'),
                  ('W focus main,a,any=-1  0 -1','_WINDOWHASFOCUS(h)'),
-                 ('K5 closed source ->  0  focus of closed= 0','closing the key-source screen gives the keyboard back to the main window'),
-                 ('E1 5','_KEYSOURCE of a closed screen = error 5'),('E2 5','_KEYSOURCE of a number that is not a screen = error 5'),
-                 ('E3 5','_KEYHIT of a closed screen = error 5'),('E4 5','_KEYDOWN with a number that is not a screen = error 5'),
-                 ('E5 5','_WINDOWHASFOCUS with a number that is not a screen = error 5')]:
+                 ('K5 focus of freed err= 258','_WINDOWHASFOCUS of a freed screen = error 258'),
+                 ('E1 258','INKEY$ of a freed screen = error 258'),('E2 258','_KEYCLEAR of a freed screen = error 258'),
+                 ('E3 258','_KEYHIT of a freed screen = error 258'),('E4 258','_KEYDOWN with a number that is not a screen = error 258'),
+                 ('E5 258','_WINDOWHASFOCUS with a number that is not a screen = error 258')]:
     check(name+' ('+exp+')', exp in L.splitlines() or exp+' ' in L.splitlines())
 import re
 # (holding z down makes the X server repeat it: any number of z presses)
 check('_KEYHIT(h) reads that screen without changing the key source', re.search(r'^K3 a hits=\[( 122)+-122 51-51\] main hit= 0  main inkey=\[\]', L, re.M) is not None)
-check('_FOLLOWFOCUS reads the focused window; other windows keep their keys', re.search(r'^K4 follow a=\[z+35\] main=\[4\] src= 1', L, re.M) is not None)
 print('RESULT', sum(1 for _,c in res if c),'/',len(res))

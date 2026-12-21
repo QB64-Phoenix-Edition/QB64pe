@@ -19,7 +19,6 @@ uint8_t keyboard_get_last_port60h_value();
 // Multiple windows: one keyboard state per screen (id 0 = main window, >0 = extra window id); main thread
 void keyboard_select_target(int32_t id);
 void keyboard_reset_target();
-void keyboard_select_source(int32_t id);
 void keyboard_release_screen(int32_t id);
 void keyboard_forget_screen(int32_t id);
 
@@ -32,7 +31,9 @@ void sub__numlock(int32_t options);
 int32_t func__keyhit(int32_t handle = 0, int32_t passed = 0);
 int32_t func__keydown(int32_t key, int32_t handle = 0, int32_t passed = 0);
 qbs *qbs_inkey();
-void sub__keyclear(int32_t buf, int32_t passed);
+qbs *qbs_inkey_of(int32_t id);
+qbs *qbs_inkey_screen(int32_t handle, int32_t passed);
+void sub__keyclear(int32_t buf, int32_t handle, int32_t passed = 0);
 
 #define QBK 200000
 #define VK 100000

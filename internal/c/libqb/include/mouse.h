@@ -20,17 +20,19 @@ void Mouse_QueueScrollEvent(double x, double y, double xOffset, double yOffset);
 
 void mouse_get_int33_status(uint16_t *buttons, double *x, double *y);
 
-void sub__mousehide(int32_t disable = 0);
-void sub__mouseshow(qbs *qbsStyle, int32_t passed);
-void sub__mousecursor(int32_t imageHandle, int32_t hotspotX, int32_t hotspotY, int32_t passed);
-int32_t func__mousehidden();
-int32_t func__mousedisabled();
-double func__mousemovementx();
-double func__mousemovementy();
-void sub__mousemove(double x, double y);
-double func__mousex();
-double func__mousey();
-int32_t func__mouseinput();
-int32_t func__mouseeventscreen();
-int32_t func__mousebutton(int32_t i);
-double func__mousewheel(int32_t axis = 0, int32_t passed = 0);
+void mouse_screen_focus(int32_t id, bool focused);
+void mouse_forget_screen(int32_t id);
+
+void sub__mousehide(int32_t disable = 0, int32_t handle = 0, int32_t passed = 0);
+void sub__mouseshow(qbs *qbsStyle, int32_t handle, int32_t passed);
+void sub__mousecursor(int32_t imageHandle, int32_t hotspotX, int32_t hotspotY, int32_t handle, int32_t passed);
+int32_t func__mousehidden(int32_t handle = 0, int32_t passed = 0);
+int32_t func__mousedisabled(int32_t handle = 0, int32_t passed = 0);
+double func__mousemovementx(int32_t handle = 0, int32_t passed = 0);
+double func__mousemovementy(int32_t handle = 0, int32_t passed = 0);
+void sub__mousemove(double x, double y, int32_t handle = 0, int32_t passed = 0);
+double func__mousex(int32_t handle = 0, int32_t passed = 0);
+double func__mousey(int32_t handle = 0, int32_t passed = 0);
+int32_t func__mouseinput(int32_t handle = 0, int32_t passed = 0);
+int32_t func__mousebutton(int32_t i, int32_t handle = 0, int32_t passed = 0);
+double func__mousewheel(int32_t axis = 0, int32_t handle = 0, int32_t passed = 0);

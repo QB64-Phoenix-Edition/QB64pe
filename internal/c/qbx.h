@@ -90,7 +90,7 @@ extern void sub__assert(int32 expression, qbs *assert_message, int32 passed);
 extern qbs *func__embedded(qbs *handle);
 
 extern void sub__glrender(int32 method);
-extern void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4);
+extern void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4, int32 handle = 0, int32 passed = 0);
 
 extern mem_block func__memimage(int32, int32);
 
@@ -383,7 +383,7 @@ extern uint32 r;
 extern uint8 *redim_preserve_cmem_buffer;
 
 // functions defined in qbx.cpp
-void sub__icon(int32 i, int32 i2, int32 passed);
+void sub__icon(int32 i, int32 i2, int32 handle, int32 passed = 0);
 void sub__display();
 void sub__autodisplay();
 int32 func__autodisplay();

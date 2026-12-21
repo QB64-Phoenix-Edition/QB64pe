@@ -75,7 +75,7 @@ def rec(tag):
     for l in log():
         if l and l[0]==tag: return [int(float(v)) for v in l[1:]]
     return None
-def ack(n): open('ack.txt','w').write(str(n)+'\n')
+def ack(n): open('ack.tmp','w').write(str(n)+'\n'); os.replace('ack.tmp','ack.txt')
 
 X.XQueryPointer.argtypes=[ctypes.c_void_p,ctypes.c_ulong]+[ctypes.POINTER(ctypes.c_ulong)]*2+[ctypes.POINTER(ctypes.c_int)]*4+[ctypes.POINTER(ctypes.c_uint)]
 X.XSetInputFocus.argtypes=[ctypes.c_void_p,ctypes.c_ulong,ctypes.c_int,ctypes.c_ulong]
@@ -107,7 +107,7 @@ try:
     check('A stretched to 400x200', a is not None)
     focus(main); ack(1)
     check('mw9 step 2', waitstate(2))
-    check('_DEST a: _MOUSEMOVE 50,25 while main has the focus: pointer at A + (100,50)', pointer()==at(a,100,50), (pointer(),at(a,100,50)))
+    check('_MOUSEMOVE 50,25,a while main has the focus: pointer at A + (100,50)', pointer()==at(a,100,50), (pointer(),at(a,100,50)))
     p=rec('P1'); check('the move is reported in A image pixels (50,25), no movement', p and p[:3]==[A,50,25] and p[3]==0 and p[4]==0, p)
     focus(a); ack(2)
     check('mw9 step 3', waitstate(3))
@@ -128,8 +128,8 @@ try:
     check('another program has the focus: _MOUSEMOVE does nothing (as before)', pointer()==before, (pointer(),before))
     focus(main); ack(6)
     check('mw9 step 7', waitstate(7))
-    check('_DEST not shown in a window: _MOUSEMOVE uses the main window', pointer()==at(main,25,35), (pointer(),at(main,25,35)))
-    check('outside the image = error 5', rec('E1')==[5] and rec('E2')==[5], (rec('E1'),rec('E2')))
+    check('no handle: _MOUSEMOVE uses the main window even with _DEST bound to A', pointer()==at(main,25,35), (pointer(),at(main,25,35)))
+    check('outside the image = error 5, not a screen handle = error 258', rec('E1')==[5] and rec('E2')==[5] and rec('E3')==[258], (rec('E1'),rec('E2'),rec('E3')))
     ack(7)
     check('mw9 finished', waitstate(8))
 finally:

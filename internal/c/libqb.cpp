@@ -3008,6 +3008,8 @@ uint8 charset8x16[256][16][8];
 
 void sub__putimage(double f_dx1, double f_dy1, double f_dx2, double f_dy2, int32 src, int32 dst, double f_sx1, double f_sy1, double f_sx2, double f_sy2,
                    int32 passed) {
+    if (!multiwin_map_image(src) || !multiwin_map_image(dst)) // multiple windows: a screen handle stands for the image it shows
+        return;
 
     /*
         Format & passed bits: (needs updating)
@@ -6839,15 +6841,6 @@ void validatepage(int32_t n) {
     return;
 } // validate_page
 
-void qbg_screen(int32 mode, int32 color_switch, int32 active_page, int32 visual_page, int32 refresh, int32 passed); // forward def
-
-// the SCREEN statement: also reopens the main window if it was closed (multiple windows)
-void qbg_screen_statement(int32 mode, int32 color_switch, int32 active_page, int32 visual_page, int32 refresh, int32 passed) {
-    qbg_screen(mode, color_switch, active_page, visual_page, refresh, passed);
-    if (!is_error_pending())
-        multiwin_reopen_main();
-}
-
 void qbg_screen(int32 mode, int32 color_switch, int32 active_page, int32 visual_page, int32 refresh, int32 passed) {
     if (is_error_pending())
         return;
@@ -7456,6 +7449,8 @@ error:
 
 void sub_pcopy(int32 src, int32 dst) {
     if (is_error_pending())
+        return;
+    if (!multiwin_map_image(src) || !multiwin_map_image(dst))
         return;
     static img_struct *s, *d;
     // validate
@@ -11853,11 +11848,8 @@ int32 cursor_show_last;
 void qbs_input(int32 numvariables, uint8 newline) {
     if (is_error_pending())
         return;
-    if (!write_page->console && multiwin_keyboard_unavailable()) {
-        error(5); // multiple windows: the key source (main window) is closed, a key can never come
-        return;
-    }
     int32 i, i2, i3, i4, i5, i6, chr;
+    const int32 key_window = multiwin_source_window(); // multiple windows: keys come from the window _SOURCE is bound to
 
     static int32 autodisplay_backup;
     autodisplay_backup = autodisplay;
@@ -12751,7 +12743,7 @@ qbs_input_wait_for_key:
             }
         } else {
             Sleep(10);
-            qbs_set(key, qbs_inkey());
+            qbs_set(key, qbs_inkey_of(key_window));
         }
 
         qbs_cleanup(qbs_tmp_base, 0);
@@ -16304,11 +16296,6 @@ int32 sleep_break = 0;
 void sub_sleep(int32 seconds, int32 passed) {
     if (is_error_pending())
         return;
-    if ((!passed || seconds <= 0) && !read_page->console && multiwin_keyboard_unavailable()) {
-        error(5); // multiple windows: the key source (main window) is closed, a key can never come
-        return;
-    }
-
     sleep_break = 0;
     double prev, ms, now, elapsed; // cannot be static
     prev = GetTicks();
@@ -17312,13 +17299,10 @@ qbs *func_input(int32 n, int32 i, int32 passed) {
         }
         if (n == 0)
             return str;
-        if (!read_page->console && multiwin_keyboard_unavailable()) {
-            error(5); // multiple windows: the key source (main window) is closed, a key can never come
-            return str;
-        }
         x = 0;
+        const int32 key_window = multiwin_source_window(); // multiple windows: keys come from the window _SOURCE is bound to
     waitforinput:
-        str2 = qbs_inkey();
+        str2 = qbs_inkey_of(key_window);
         if (str2->len) {
             str->chr[x] = str2->chr[0];
             x++;
@@ -17497,7 +17481,7 @@ void call_int(int32 i) {
         }
 
         if (cpu.ax == 1) {
-            sub__mouseshow(NULL, 0);
+            sub__mouseshow(NULL, 0, 0);
             return;
         }
         if (cpu.ax == 2) {
@@ -17602,6 +17586,8 @@ int32_t func__newimage(int32_t x, int32_t y, int32_t bpp, int32_t passed) {
 int32_t func__copyimage(int32_t i, int32_t mode, int32_t passed) {
     static int32 i2, bytes;
     static img_struct *s, *d;
+    if (!multiwin_map_image(i))
+        return -1;
     if (is_error_pending())
         return 0;
     // if (passed){
@@ -17753,15 +17739,35 @@ void freeallimages() {
 
 // Selecting images:
 
+// Multiple windows: _DEST / _SOURCE screenHandle& bind to the window, not to the image it shows now: drawing follows the
+// window when _SCREENSURFACE gives it another image, _DEST / _SOURCE return the window's handle, and they go back to
+// page 0 when the window is freed. Any other _DEST / _SOURCE (or SCREEN) ends the binding.
+static int32_t dest_screen_id = 0, source_screen_id = 0; // screen ids (0 = not bound to a window)
+
+// a screen handle -> its screen id and the image index it shows; false with error 258 for a closed screen
+static bool multiwin_bind_target(int32_t handle, int32_t &id, int32_t &index) {
+    id = multiwin_check_screen(handle);
+    if (id <= 0)
+        return false; // error raised (screen-range handles are never 0)
+    index = multiwin_screen_image_index(id);
+    if (!index) {
+        error(258);
+        return false;
+    }
+    return true;
+}
+
 void sub__source(int32_t i) {
     if (is_error_pending())
         return;
-    if (i <= -16777217) { // multiple windows: a screen handle stands for the image it shows
-        i = multiwin_image_handle(i);
-        if (!i) {
-            error(258);
+    if (i <= -16777217) {
+        int32_t id, index;
+        if (!multiwin_bind_target(i, id, index))
             return;
-        }
+        read_page_index = index;
+        read_page = &img[index];
+        source_screen_id = id;
+        return;
     }
     if (i >= 0) { // validate i
         validatepage(i);
@@ -17779,17 +17785,20 @@ void sub__source(int32_t i) {
     }
     read_page_index = i;
     read_page = &img[i];
+    source_screen_id = 0;
 }
 
 void sub__dest(int32_t i) {
     if (is_error_pending())
         return;
-    if (i <= -16777217) { // multiple windows: a screen handle stands for the image it shows
-        i = multiwin_image_handle(i);
-        if (!i) {
-            error(258);
+    if (i <= -16777217) {
+        int32_t id, index;
+        if (!multiwin_bind_target(i, id, index))
             return;
-        }
+        write_page_index = index;
+        write_page = &img[index];
+        dest_screen_id = id;
+        return;
     }
     if (i >= 0) { // validate i
         validatepage(i);
@@ -17807,14 +17816,54 @@ void sub__dest(int32_t i) {
     }
     write_page_index = i;
     write_page = &img[i];
+    dest_screen_id = 0;
+}
+
+// the window _DEST / _SOURCE is bound to (0 = none); a binding that SCREEN etc. replaced is dropped
+static int32_t multiwin_bound(int32_t &id, int32_t pageIndex) {
+    if (id && multiwin_screen_image_index(id) != pageIndex)
+        id = 0;
+    return id;
 }
 
 int32_t func__source() {
+    if (multiwin_bound(source_screen_id, read_page_index))
+        return multiwin_screen_handle(source_screen_id);
     return -read_page_index;
 }
 
 int32_t func__dest() {
+    if (multiwin_bound(dest_screen_id, write_page_index))
+        return multiwin_screen_handle(dest_screen_id);
     return -write_page_index;
+}
+
+// INPUT, LINE INPUT, INPUT$: read keys from the window _SOURCE is bound to (0 = main window)
+int32_t multiwin_source_window() {
+    return multiwin_bound(source_screen_id, read_page_index);
+}
+
+// _SCREENSURFACE gave screen id another image (oldIndex -> its new one): bound _DEST / _SOURCE follow it
+void multiwin_surface_changed(int32_t id, int32_t oldIndex) {
+    int32_t index = multiwin_screen_image_index(id);
+    if (!index)
+        return;
+    if (dest_screen_id == id && write_page_index == oldIndex) {
+        write_page_index = index;
+        write_page = &img[index];
+    }
+    if (source_screen_id == id && read_page_index == oldIndex) {
+        read_page_index = index;
+        read_page = &img[index];
+    }
+}
+
+// _FREESCREEN of screen id (still open): bound _DEST / _SOURCE go back to page 0
+void multiwin_screen_freed(int32_t id) {
+    if (multiwin_bound(dest_screen_id, write_page_index) == id && id)
+        sub__dest(0);
+    if (multiwin_bound(source_screen_id, read_page_index) == id && id)
+        sub__source(0);
 }
 
 int32_t func__display() {
@@ -17888,6 +17937,8 @@ void sub__dontblend(int32 i, int32 passed) {
 }
 
 void sub__clearcolor(uint32 c, int32 i, int32 passed) {
+    if (!multiwin_map_image(i))
+        return;
     //--         _NONE->1       2       4
     // id.specialformat = "[{_NONE}][?][,?]"
     if (is_error_pending())
@@ -17986,6 +18037,8 @@ void sub__clearcolor(uint32 c, int32 i, int32 passed) {
 
 //_IMGALPHA "?[,[?[{TO}?]][,?]]"
 void sub__setalpha(int32 a, uint32 c, uint32 c2, int32 i, int32 passed) {
+    if (!multiwin_map_image(i))
+        return;
     //-->                             1        4        2
     static img_struct *im;
     static int32 z;
@@ -18184,6 +18237,8 @@ int32 func__height(int32 i, int32 passed) {
 int32 func__pixelsize(int32 i, int32 passed) {
     if (is_error_pending())
         return 0;
+    if (!multiwin_map_image(i))
+        return 0;
     if (passed) {
         if (i >= 0) { // validate i
             validatepage(i);
@@ -18212,6 +18267,8 @@ int32 func__pixelsize(int32 i, int32 passed) {
 
 int32 func__clearcolor(int32 i, int32 passed) {
     if (is_error_pending())
+        return 0;
+    if (!multiwin_map_image(i))
         return 0;
     if (passed) {
         if (i >= 0) { // validate i
@@ -18319,6 +18376,8 @@ uint32 func__backgroundcolor(int32 i, int32 passed) {
 uint32 func__palettecolor(int32 n, int32 i, int32 passed) {
     if (is_error_pending())
         return 0;
+    if (!multiwin_map_image(i))
+        return 0;
     if (passed) {
         if (i >= 0) { // validate i
             validatepage(i);
@@ -18351,6 +18410,8 @@ uint32 func__palettecolor(int32 n, int32 i, int32 passed) {
 void sub__palettecolor(int32 n, uint32 c, int32 i, int32 passed) {
     if (is_error_pending())
         return;
+    if (!multiwin_map_image(i))
+        return;
     if (passed) {
         if (i >= 0) { // validate i
             validatepage(i);
@@ -18382,6 +18443,8 @@ void sub__palettecolor(int32 n, uint32 c, int32 i, int32 passed) {
 
 void sub__copypalette(int32 i, int32 i2, int32 passed) {
     if (is_error_pending())
+        return;
+    if (!multiwin_map_image(i) || !multiwin_map_image(i2))
         return;
     if (passed & 1) {
         if (i >= 0) { // validate i
@@ -18434,6 +18497,8 @@ void sub__copypalette(int32 i, int32 i2, int32 passed) {
 
 void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     if (is_error_pending())
+        return;
+    if (!multiwin_map_image(i))
         return;
 
     int32 old_dest = func__dest();
@@ -18861,6 +18926,8 @@ got_font_index:
 }
 
 void sub__font(int32 f, int32 i, int32 passed) {
+    if (!multiwin_map_image(i))
+        return;
     //_FONT "?[,?]"
     int32 i2 = 0; // no need for a static variable here, when we just init it to zero before ever using it.
     static img_struct *im;
@@ -19008,6 +19075,8 @@ int32 func__fontheight(int32 f, int32 passed) {
 
 int32 func__font(int32 i, int32 passed) {
     if (is_error_pending())
+        return 0;
+    if (!multiwin_map_image(i))
         return 0;
     if (passed) {
         if (i >= 0) { // validate i
@@ -20415,7 +20484,7 @@ void sub_run_init() {
     rnd_seed = 327680;
     rnd_seed_first = 327680; // Note: must contain the same value as rnd_seed
     // clear keyboard buffers
-    sub__keyclear(NULL, 0);
+    sub__keyclear(0, 0, 0);
 }
 
 void sub_run(qbs *f) {
@@ -20463,10 +20532,14 @@ run_exit:
 }
 
 #ifdef DEPENDENCY_ICON
-void sub__icon(int32 handle_icon, int32 handle_window_icon, int32 passed) {
+void sub__icon(int32 handle_icon, int32 handle_window_icon, int32 handle, int32 passed) {
     if (is_error_pending()) {
         return;
     }
+    if (!multiwin_icon(handle_icon, handle_window_icon, handle, passed)) // multiple windows: _ICON ..., screenHandle&
+        return;
+    if (!multiwin_map_image(handle_icon) || !multiwin_map_image(handle_window_icon))
+        return;
 
 #    ifndef DEPENDENCY_CONSOLE_ONLY
     if ((passed & 1) && (passed & 2)) {
@@ -24162,6 +24235,8 @@ mem_block func__memimage(int32 i, int32 passed) {
 
     if (is_error_pending())
         goto error;
+    if (!multiwin_map_image(i))
+        goto error;
 
     static int image_handle;
 
@@ -24276,7 +24351,7 @@ int32 displayorder_hardware1 = 4;
 // sub__displayorder( 1 , 2 , 4 , 3 );
 // id.specialformat =
 // "[{_SCREEN|_HARDWARE|_HARDWARE1|_GLRENDER}[,{_SCREEN|_HARDWARE|_HARDWARE1|_GLRENDER}[,{_SCREEN|_HARDWARE|_HARDWARE1|_GLRENDER}[,{_SCREEN|_HARDWARE|_HARDWARE1|_GLRENDER}]]]]"
-void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4) {
+void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4, int32 handle, int32 passed) {
 
     // check no value has been used twice
     if (method1 != 0)
@@ -24299,6 +24374,8 @@ void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method
             error(5);
             return;
         }
+    if (!multiwin_displayorder(handle, passed & 1)) // multiple windows: extra windows show their software image only
+        return;
     displayorder_screen = 0;
     displayorder_hardware = 0;
     displayorder_hardware1 = 0;
@@ -24328,11 +24405,11 @@ void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method
 void sub__glrender(int32 method) {
     // gl_render_method=method;
     if (method == 1)
-        sub__displayorder(4, 1, 2, 3);
+        sub__displayorder(4, 1, 2, 3, 0, 0);
     if (method == 2)
-        sub__displayorder(1, 2, 4, 3);
+        sub__displayorder(1, 2, 4, 3, 0, 0);
     if (method == 3)
-        sub__displayorder(4, 0, 0, 0);
+        sub__displayorder(4, 0, 0, 0, 0, 0);
 }
 
 #ifndef QB64_GUI // begin stubs
@@ -26387,6 +26464,8 @@ main_loop:
     update_display_only:
         if (autodisplay)
             display(); // occurs every 32ms or 31.25 times per second
+        else
+            multiwin_build_frames(); // multiple windows: extra windows with _AUTODISPLAY on keep updating
         frame++;       //~32 fps
     } // update==1
 

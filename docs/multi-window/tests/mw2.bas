@@ -16,31 +16,32 @@ DO
 LOOP UNTIL (got AND k$ <> "") OR TIMER - t# > 4
 PRINT #1, "1 single: click="; got; mx; my; " key="; k$; " mousescreen=main "; (_MOUSESCREEN = mainH&); " top=main "; (_SCREENTOP = mainH&)
 a& = _NEWIMAGE(200, 150, 32)
-_DEST a&: CLS , _RGB32(0, 255, 0)
+_DEST a&: CLS , _RGB32(0, 255, 0): _DEST 0
 ha& = _NEWSCREEN(a&)
-_DEST a&
-_TITLE "AAA"
-_SCREENMOVE 100, 50
+t0$ = _TITLE$(ha&) ' a new window starts with the main window's title
+_TITLE "AAA", ha&
+_SCREENMOVE 100, 50, ha&
 _DELAY 0.5
-PRINT #1, "2 title a="; _TITLE$; " x,y="; _SCREENX; _SCREENY
-_DEST mainH&
-PRINT #1, "2 title main="; _TITLE$
+PRINT #1, "2 title a="; _TITLE$(ha&); " first="; t0$; " x,y="; _SCREENX(ha&); _SCREENY(ha&)
+PRINT #1, "2 title main="; _TITLE$; " "; _TITLE$(mainH&)
+hid& = _NEWSCREEN(_NEWIMAGE(30, 30, 32), "hidden|nofocus")
+PRINT #1, "2 hidden option "; _SCREENHIDE(hid&); " main "; _SCREENHIDE
 Sync 2
-_DEST a&: _SCREENHIDE: _DELAY 0.4
-PRINT #1, "3 hidden "; _SCREENHIDE
-_DEST mainH&
+_SCREENHIDE ha&: _DELAY 0.4
+PRINT #1, "3 hidden "; _SCREENHIDE(ha&); " main "; _SCREENHIDE
 Sync 3
-_DEST a&: _SCREENSHOW: _DELAY 0.4: _DEST mainH&
+_SCREENSHOW ha&: _DELAY 0.4
 Sync 4
 ' harness clicks inside a at 150,100 (screen) -> image coords 50,50
 t# = TIMER: got = 0
 DO
-    WHILE _MOUSEINPUT
-        IF _MOUSEBUTTON(1) THEN got = -1: mx = _MOUSEX: my = _MOUSEY: ms& = _MOUSESCREEN
+    WHILE _MOUSEINPUT(ha&)
+        IF _MOUSEBUTTON(1, ha&) THEN got = -1: mx = _MOUSEX(ha&): my = _MOUSEY(ha&): ms& = _MOUSESCREEN
     WEND
     _LIMIT 100
 LOOP UNTIL got OR TIMER - t# > 4
-PRINT #1, "5 click in a="; got; mx; my; " mousescreen=a "; (ms& = ha&); " top=a "; (_SCREENTOP = ha&)
+n& = 0: WHILE _MOUSEINPUT: n& = n& + 1: WEND
+PRINT #1, "5 click in a="; got; mx; my; " mousescreen=a "; (ms& = ha&); " top=a "; (_SCREENTOP = ha&); " main events="; n&
 CLOSE #1
 SYSTEM
 
