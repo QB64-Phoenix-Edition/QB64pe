@@ -2790,6 +2790,10 @@ class GLUTEmu {
             return false;
         }
 
+        // the window has been shown (and focused, if it takes the focus) by now: from here on showing it
+        // again (_SCREENSHOW h&, glfwShowWindow) must not take the focus; GLFW keeps FOCUS_ON_SHOW per window
+        glfwSetWindowAttrib(gw, GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
+
         auto *ew = new ExtraWindow();
         ew->id = id;
         ew->win = gw;
