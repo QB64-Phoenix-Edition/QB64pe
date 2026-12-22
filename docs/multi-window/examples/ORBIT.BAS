@@ -61,8 +61,8 @@ scr(0) = 0
 
 win(1) = _NEWIMAGE(WIN_W, WIN_H, 32)
 win(2) = _NEWIMAGE(WIN_W, WIN_H, 32)
-scr(1) = _NEWSCREEN(win(1), "BOTTOM BORDERLESS", 150)
-scr(2) = _NEWSCREEN(win(2), "BOTTOM BORDERLESS", 200)
+scr(1) = _NEWSCREEN(win(1), _ONBOTTOM OR _BORDERLESS, 150)
+scr(2) = _NEWSCREEN(win(2), _ONBOTTOM OR _BORDERLESS, 200)
 IF scr(1) = -1 OR scr(2) = -1 THEN
     _MESSAGEBOX "Image Sample Orbitor", "Could not open the orbiting windows.", "error"
     SYSTEM

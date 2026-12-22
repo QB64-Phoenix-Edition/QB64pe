@@ -89,7 +89,7 @@ finally:
 L=open('log.txt').read() if os.path.exists('log.txt') else ''
 for exp in ['1 array top=c -1','2 zeros main to top -1','2 default layer  128  128','2 layer a=10 top=a -1  layer  10','3 after click main: top=a -1  key=k',
             '4 a to layer 200 top=main -1','5 style c= 9','5 opacity c= 128','5 main style has ontop -1','5 main opacity= 200',
-            '5 resize off/on c= 1  9','6 sizeable ok -1  style= 8  opacity= 255','6 bad option err= 5','7 stretched mouse  60  45  screen=c -1']:
+            '5 resize off/on c= 1  9','6 sizeable ok -1  style= 8  opacity= 255','6 bad option err= 5','6 consts 32  64  128  256  style err= 5','7 stretched mouse  60  45  screen=c -1']:
     check('log: '+exp, exp in L.splitlines() or exp+' ' in L.splitlines())
 check('log: 6 flags newscreen', any(l.startswith('6 flags newscreen ok -1  style=') and l.rstrip().endswith('opacity= 200  top still main -1') for l in L.splitlines()))
 print(L if L else 'no log')

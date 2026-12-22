@@ -1129,71 +1129,31 @@ bool multiwin_release_image(int32_t index) {
     return false;
 }
 
-// _NEWSCREEN options$: words separated by spaces, commas or "|", any case
-static bool multiwin_parse_options(qbs *options, int32_t &style, int32_t &create, bool &top) {
-    static const struct {
-        const char *word;
-        int32_t style, create;
-        bool bottom;
-    } kWords[] = {
-        {"HIDDEN", 0, MULTIWIN_CREATE_HIDDEN, false},
-        {"TRANSPARENT", MULTIWIN_STYLE_TRANSPARENT, 0, false},
-        {"BORDERLESS", MULTIWIN_STYLE_BORDERLESS, 0, false},
-        {"ALWAYSONTOP", MULTIWIN_STYLE_ALWAYSONTOP, 0, false},
-        {"MOUSEPASS", MULTIWIN_STYLE_MOUSEPASS, 0, false},
-        {"SIZEABLE", MULTIWIN_STYLE_SIZEABLE, 0, false},
-        {"BOTTOM", 0, 0, true},
-        {"NOFOCUS", 0, MULTIWIN_CREATE_NOFOCUS, false},
-        {"MINIMIZED", 0, MULTIWIN_CREATE_MINIMIZED, false},
-    };
-    std::string text(reinterpret_cast<const char *>(options->chr), options->len);
-    size_t pos = 0;
-    while (pos < text.size()) {
-        auto isSep = [](char c) { return c == ' ' || c == ',' || c == '|' || c == '\t'; };
-        while (pos < text.size() && isSep(text[pos]))
-            pos++;
-        size_t end = pos;
-        while (end < text.size() && !isSep(text[end]))
-            end++;
-        if (end == pos)
-            break;
-        std::string word = text.substr(pos, end - pos);
-        for (auto &c : word)
-            c = (c >= 'a' && c <= 'z') ? char(c - 32) : c;
-        bool found = false;
-        for (auto &w : kWords) {
-            if (word == w.word) {
-                style |= w.style;
-                create |= w.create;
-                if (w.bottom)
-                    top = false;
-                found = true;
-                break;
-            }
-        }
-        if (!found)
-            return false;
-        pos = end;
-    }
-    return true;
-}
-
-// scr& = _NEWSCREEN(imageHandle&[, [options$][, opacity%]])
+// scr& = _NEWSCREEN(imageHandle&[, [options&][, opacity%]])
 // Shows an existing image (made with _NEWIMAGE, _LOADIMAGE, _COPYIMAGE...) in a window of its own and returns
 // the new screen's handle (see "screen handles" above), or -1 if no window can be created (a $CONSOLE:ONLY
 // program, or the desktop refused the window). The window starts with the main window's title and icon,
-// _AUTODISPLAY on and a fixed size, on top (BOTTOM: below the other windows) where the desktop places it.
-// options$: HIDDEN TRANSPARENT BORDERLESS ALWAYSONTOP MOUSEPASS SIZEABLE BOTTOM NOFOCUS MINIMIZED.
+// _AUTODISPLAY on and a fixed size, on top (_ONBOTTOM: below the other windows) where the desktop places it.
+// options& (combined with OR): the _SCREENSTYLE bits _BORDERLESS _ALWAYSONTOP _MOUSEPASS _SIZEABLE _TRANSPARENT,
+// and _HIDDEN _ONBOTTOM _NOFOCUS _MINIMIZED, which only apply when the window opens.
 // opacity% (0 - 255, default 255) is the whole window's opacity, as _SCREENOPACITY.
-int32_t func__newscreen(int32_t handle, qbs *options, int32_t opacity, int32_t passed) {
+int32_t func__newscreen(int32_t handle, int32_t options, int32_t opacity, int32_t passed) {
     if (is_error_pending())
         return -1;
-    int32_t style = 0, create = 0;
-    bool top = true;
-    if ((passed & 1) && !multiwin_parse_options(options, style, create, top)) {
-        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // unknown word
+    if (!(passed & 1))
+        options = 0;
+    if (options & ~MULTIWIN_NEW_ALL) {
+        error(QB_ERROR_ILLEGAL_FUNCTION_CALL); // unknown bit
         return -1;
     }
+    int32_t style = options & MULTIWIN_STYLE_ALL, create = 0;
+    bool top = !(options & MULTIWIN_NEW_ONBOTTOM);
+    if (options & MULTIWIN_NEW_HIDDEN)
+        create |= MULTIWIN_CREATE_HIDDEN;
+    if (options & MULTIWIN_NEW_NOFOCUS)
+        create |= MULTIWIN_CREATE_NOFOCUS;
+    if (options & MULTIWIN_NEW_MINIMIZED)
+        create |= MULTIWIN_CREATE_MINIMIZED;
     if (!(passed & 2))
         opacity = 255;
     if (opacity < 0 || opacity > 255) {
@@ -1426,6 +1386,22 @@ int32_t func__multiwin_sizeable() {
 
 int32_t func__multiwin_transparent() {
     return MULTIWIN_STYLE_TRANSPARENT;
+}
+
+int32_t func__multiwin_hidden() {
+    return MULTIWIN_NEW_HIDDEN;
+}
+
+int32_t func__multiwin_onbottom() {
+    return MULTIWIN_NEW_ONBOTTOM;
+}
+
+int32_t func__multiwin_nofocus() {
+    return MULTIWIN_NEW_NOFOCUS;
+}
+
+int32_t func__multiwin_minimized() {
+    return MULTIWIN_NEW_MINIMIZED;
 }
 
 int32_t func__screentop() {

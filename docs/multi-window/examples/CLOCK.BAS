@@ -1,6 +1,6 @@
 ' CLOCK.BAS - a borderless, see-through analog clock (multi-window transparency sample)
 '
-' The clock is an extra window opened with the "BORDERLESS TRANSPARENT ALWAYSONTOP" options: only the
+' The clock is an extra window opened with _BORDERLESS OR _TRANSPARENT OR _ALWAYSONTOP: only the
 ' pixels with alpha > 0 are drawn, so the desktop shows around and through the clock face.
 ' The main window is a small control panel (the main window itself can not be transparent). It starts
 ' hidden: click the clock to show it next to the clock, click again (or use its close box) to hide it.
@@ -24,7 +24,7 @@ DIM dragging AS LONG, grabX AS LONG, grabY AS LONG, k AS LONG, quit AS LONG
 DIM moved AS LONG, mx AS LONG, my AS LONG, pressX AS LONG, pressY AS LONG, released AS LONG
 
 opacity = 255: onTop = -1
-clk = _NEWSCREEN(face, "BORDERLESS TRANSPARENT ALWAYSONTOP")
+clk = _NEWSCREEN(face, _BORDERLESS OR _TRANSPARENT OR _ALWAYSONTOP)
 IF clk = -1 THEN PRINT "Could not open the clock window.": END
 _SCREENMOVE _DESKTOPWIDTH - SIZE - 40, 40, clk
 _TITLE "Clock", clk ' shown in the taskbar / window list

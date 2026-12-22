@@ -95,7 +95,7 @@ def check(name,cond,info=''): res.append(cond); print(('PASS ' if cond else 'FAI
 prog=subprocess.Popen([PROG],env=env,stdout=subprocess.DEVNULL,stderr=open('prog.err','w'))
 try:
     check('mw8 started', waitstate(1))
-    check('_NEWSCREEN(img, "MINIMIZED") opens minimized', rec('N')==[-1], rec('N'))
+    check('_NEWSCREEN(img, _MINIMIZED) opens minimized', rec('N')==[-1], rec('N'))
     st={k:iconic(k) for k in ('main','a','b','c')}
     check('_SCREENICON minimizes every window', all(st.values()), st)
     check('_SCREENICON / _SCREENICON(a) / _SCREENICON(0) = -1 while minimized', rec('I1')==[-1,-1,-1], rec('I1'))

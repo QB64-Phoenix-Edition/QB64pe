@@ -24,7 +24,7 @@ _SCREENMOVE 100, 50, ha&
 _DELAY 0.5
 PRINT #1, "2 title a="; _TITLE$(ha&); " first="; t0$; " x,y="; _SCREENX(ha&); _SCREENY(ha&)
 PRINT #1, "2 title main="; _TITLE$; " "; _TITLE$(mainH&)
-hid& = _NEWSCREEN(_NEWIMAGE(30, 30, 32), "hidden|nofocus")
+hid& = _NEWSCREEN(_NEWIMAGE(30, 30, 32), _HIDDEN OR _NOFOCUS)
 PRINT #1, "2 hidden option "; _SCREENHIDE(hid&); " main "; _SCREENHIDE
 Sync 2
 _SCREENHIDE ha&: _DELAY 0.4

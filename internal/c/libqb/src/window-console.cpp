@@ -456,7 +456,7 @@ bool multiwin_release_image(int32_t index) {
 }
 
 // no window can be created in a console program
-int32_t func__newscreen(int32_t handle, qbs *options, int32_t opacity, int32_t passed) {
+int32_t func__newscreen(int32_t handle, int32_t options, int32_t opacity, int32_t passed) {
     (void)handle;
     (void)options;
     (void)opacity;
@@ -519,6 +519,22 @@ int32_t func__multiwin_sizeable() {
 
 int32_t func__multiwin_transparent() {
     return 16;
+}
+
+int32_t func__multiwin_hidden() {
+    return MULTIWIN_NEW_HIDDEN;
+}
+
+int32_t func__multiwin_onbottom() {
+    return MULTIWIN_NEW_ONBOTTOM;
+}
+
+int32_t func__multiwin_nofocus() {
+    return MULTIWIN_NEW_NOFOCUS;
+}
+
+int32_t func__multiwin_minimized() {
+    return MULTIWIN_NEW_MINIMIZED;
 }
 
 void sub__freescreen(int32_t handle) {

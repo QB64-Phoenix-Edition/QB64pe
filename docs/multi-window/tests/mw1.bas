@@ -12,11 +12,11 @@ _DEST 0
 OPEN "log.txt" FOR OUTPUT AS #1
 mainH& = 0 ' the main window is screen 0
 ha& = _NEWSCREEN(a&)
-hb& = _NEWSCREEN(b&, "BOTTOM")
+hb& = _NEWSCREEN(b&, _ONBOTTOM)
 PRINT #1, "1 ha="; ha&; " hb="; hb&; " top=a "; (_SCREENTOP = ha&); " ex "; _SCREENEXISTS(ha&); _SCREENEXISTS(hb&); _SCREENEXISTS(mainH&); _SCREENEXISTS
 errHit = 0: x& = _NEWSCREEN(a&): e1& = errHit ' already shown by a screen
 errHit = 0: x& = _NEWSCREEN(_NEWIMAGE(80, 25, 0)): e2& = errHit ' text image
-errHit = 0: x& = _NEWSCREEN(_NEWIMAGE(20, 20, 32), "HIDDEN SIDEWAYS"): e3& = errHit ' unknown option word
+errHit = 0: x& = _NEWSCREEN(_NEWIMAGE(20, 20, 32), _HIDDEN OR 512): e3& = errHit ' unknown option bit
 errHit = 0: x& = _NEWSCREEN(_NEWIMAGE(20, 20, 32), , 300): e4& = errHit ' opacity out of range
 PRINT #1, "1 again="; e1&; " text="; e2&; " word="; e3&; " opacity="; e4&
 PRINT #1, "1 surface="; (_SCREENSURFACE(ha&) = a&); (_SCREENSURFACE(hb&) = b&); (_SCREENSURFACE(0) = _DISPLAY); " w,h="; _WIDTH(ha&); _HEIGHT(ha&); _WIDTH(hb&); _HEIGHT(hb&)

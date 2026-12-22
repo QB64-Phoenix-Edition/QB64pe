@@ -87,8 +87,15 @@ int32_t func_windowexists(int32_t handle = 0, int32_t passed = 0);
 #define MULTIWIN_DOWN 2
 #define MULTIWIN_TOP 3
 #define MULTIWIN_BOTTOM 4
+
+// _NEWSCREEN options& bits beyond the _SCREENSTYLE bits (1 - 16): only when the window opens
+#define MULTIWIN_NEW_HIDDEN 32
+#define MULTIWIN_NEW_ONBOTTOM 64
+#define MULTIWIN_NEW_NOFOCUS 128
+#define MULTIWIN_NEW_MINIMIZED 256
+#define MULTIWIN_NEW_ALL 511
 #define MULTIWIN_NOSCREEN 1 // _MOUSESCREEN when the pointer is outside every window
-int32_t func__newscreen(int32_t handle, qbs *options, int32_t opacity, int32_t passed);
+int32_t func__newscreen(int32_t handle, int32_t options, int32_t opacity, int32_t passed);
 void sub__screenorder_array(void *arrayRef);
 void sub__setscreenorder(int32_t handle, int32_t position);
 int32_t func__setscreenorder(int32_t handle);
@@ -101,6 +108,10 @@ int32_t func__multiwin_alwaysontop();
 int32_t func__multiwin_mousepass();
 int32_t func__multiwin_sizeable();
 int32_t func__multiwin_transparent();
+int32_t func__multiwin_hidden();
+int32_t func__multiwin_onbottom();
+int32_t func__multiwin_nofocus();
+int32_t func__multiwin_minimized();
 void sub__freescreen(int32_t handle);
 void sub__screenorder(int32_t handle, int32_t op);
 int32_t func__screentop();

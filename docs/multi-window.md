@@ -6,7 +6,7 @@ screen shows an ordinary QB64 image, so you draw into it with the normal graphic
 ```basic
 SCREEN _NEWIMAGE(640, 480, 32)              ' the main window, as always: screen 0
 toolsImg& = _NEWIMAGE(200, 300, 32)
-tools& = _NEWSCREEN(toolsImg&, "ALWAYSONTOP") ' a second window showing toolsImg&
+tools& = _NEWSCREEN(toolsImg&, _ALWAYSONTOP) ' a second window showing toolsImg&
 IF tools& = -1 THEN PRINT "could not open the window"
 _TITLE "Tools", tools&: _SCREENMOVE 700, 100, tools&
 _DEST tools&: CLS , _RGB32(40, 40, 40): PRINT "Tool window" ' _DEST bound to the window
@@ -47,7 +47,7 @@ means.
 
 | Keyword | What it does |
 |---|---|
-| `scr& = _NEWSCREEN(image& [, [options$] [, opacity%]])` | Opens a window showing `image&` (32-bit or 256-colour) and returns its **screen handle**, or **-1** if no window can be created (a `$CONSOLE:ONLY` program, or the desktop refused it). The call returns once the window exists. It also works in a program that started with `$SCREENHIDE` (the window system is started; the main window stays hidden). The window starts with the main window's title and icon, `_AUTODISPLAY` on, a fixed size, on top of the program's windows (and focused), at the place the desktop chooses. `options$`: see below. `opacity%` = 0 - 255, default 255: the whole window's opacity, as `_SCREENOPACITY`. Error 5 for a text-mode image, the main window's image or one of its pages, a screen handle, an image another screen shows, an unknown option word or an opacity outside 0 - 255; error 258 for an invalid image. |
+| `scr& = _NEWSCREEN(image& [, [options&] [, opacity%]])` | Opens a window showing `image&` (32-bit or 256-colour) and returns its **screen handle**, or **-1** if no window can be created (a `$CONSOLE:ONLY` program, or the desktop refused it). The call returns once the window exists. It also works in a program that started with `$SCREENHIDE` (the window system is started; the main window stays hidden). The window starts with the main window's title and icon, `_AUTODISPLAY` on, a fixed size, on top of the program's windows (and focused), at the place the desktop chooses. `options&`: constants combined with OR, see below. `opacity%` = 0 - 255, default 255: the whole window's opacity, as `_SCREENOPACITY`. Error 5 for a text-mode image, the main window's image or one of its pages, a screen handle, an image another screen shows, an unknown option bit or an opacity outside 0 - 255; error 258 for an invalid image. |
 | `_FREESCREEN scr&` | Frees (closes) an extra window. Its image stays valid (and can now be freed with `_FREEIMAGE`). `_DEST` / `_SOURCE` bound to it go back to page 0. `_FREESCREEN 0` (the main window) = error 5: the main window lives as long as the program. |
 | `_SCREENSURFACE scr&, image&` / `img& = _SCREENSURFACE(scr&)` | Sets / reads the image a screen shows. The window takes the new image's size (unless the user is resizing it right now) and keeps its position and style; the old image is not changed or freed. `_DEST` / `_SOURCE` bound to the screen follow it to the new image. `_SCREENSURFACE 0, image&` is the same as `SCREEN image&`; `_SCREENSURFACE(0)` = `_DISPLAY`. Error 5 for a text-mode image, the main window's image or a page, or an image another screen shows. |
 | `_SCREENORDER scr&, _UP \| _DOWN \| _TOP \| _BOTTOM` | Moves a window one step up or down, or to the top or bottom, **within its layer**. |
@@ -59,24 +59,28 @@ means.
 | `m& = _MOUSESCREEN` | Screen handle of the window the mouse is over **now** (0 = the main window), **1** when it is outside all of them (1 is never a screen handle). |
 | `e% = _SCREENEXISTS(scr&)` | -1 while that screen is open, else 0 (also for numbers that are not screen handles; never an error). `_SCREENEXISTS` without a handle is -1 while the main window exists. |
 | `_UP`, `_DOWN`, `_TOP`, `_BOTTOM` | The position values 1, 2, 3, 4 used by `_SCREENORDER`. |
-| `_BORDERLESS`, `_ALWAYSONTOP`, `_MOUSEPASS`, `_SIZEABLE`, `_TRANSPARENT` | Style flags for `_SCREENSTYLE` (below). |
+| `_BORDERLESS`, `_ALWAYSONTOP`, `_MOUSEPASS`, `_SIZEABLE`, `_TRANSPARENT` | Style flags for `_SCREENSTYLE` and `_NEWSCREEN` (below). |
+| `_HIDDEN`, `_ONBOTTOM`, `_NOFOCUS`, `_MINIMIZED` | `_NEWSCREEN` options that only apply when the window opens (below). |
 
-### `_NEWSCREEN` options$
+### `_NEWSCREEN` options&
 
-Words, in any case, separated by spaces, commas or `|` (`"BORDERLESS ALWAYSONTOP"`, `"borderless|mousepass"`).
-An unknown word is error 5.
+Constants combined with `OR` (`_BORDERLESS OR _ALWAYSONTOP`). Any other bit is error 5.
 
-| Word | Effect |
-|---|---|
-| `HIDDEN` | The window opens hidden (`_SCREENSHOW scr&` shows it). |
-| `TRANSPARENT` | Per-pixel transparency from the image's alpha channel (see `_TRANSPARENT` below). Not the same as `opacity%`, and not implied by it. |
-| `BORDERLESS` | No title bar or frame. |
-| `ALWAYSONTOP` | Stays above other programs' windows (the desktop may override). |
-| `MOUSEPASS` | Mouse clicks go through the window. |
-| `SIZEABLE` | The user can resize the window (the picture is stretched). |
-| `BOTTOM` | Opens below the program's other windows (in its layer) and does not take the focus. |
-| `NOFOCUS` | Opens on top but does not take the focus. |
-| `MINIMIZED` | Opens minimized. |
+| Constant | Value | Effect |
+|---|---|---|
+| `_BORDERLESS` | 1 | No title bar or frame. |
+| `_ALWAYSONTOP` | 2 | Stays above other programs' windows (the desktop may override). |
+| `_MOUSEPASS` | 4 | Mouse clicks go through the window. |
+| `_SIZEABLE` | 8 | The user can resize the window (the picture is stretched). |
+| `_TRANSPARENT` | 16 | Per-pixel transparency from the image's alpha channel (see `_TRANSPARENT` below). Not the same as `opacity%`, and not implied by it. |
+| `_HIDDEN` | 32 | The window opens hidden (`_SCREENSHOW scr&` shows it). |
+| `_ONBOTTOM` | 64 | Opens below the program's other windows (in its layer) and does not take the focus. |
+| `_NOFOCUS` | 128 | Opens on top but does not take the focus. |
+| `_MINIMIZED` | 256 | Opens minimized. |
+
+The values 1 - 16 are the `_SCREENSTYLE` flags, so `_SCREENSTYLE(scr&)` reads them back. `_HIDDEN`, `_ONBOTTOM`,
+`_NOFOCUS` and `_MINIMIZED` only apply when the window opens: `_SCREENSTYLE` does not report them, and passing them
+to `_SCREENSTYLE scr&, style&` is error 5.
 
 ### Style flags (`_SCREENSTYLE`, combine with OR)
 
@@ -86,13 +90,13 @@ An unknown word is error 5.
 | `_ALWAYSONTOP` | 2 | Stays above other programs' windows (the desktop may override). |
 | `_MOUSEPASS` | 4 | Mouse clicks go through the window to whatever is behind it. |
 | `_SIZEABLE` | 8 | The user can resize the window. The picture is stretched to the window; `_MOUSEX(scr&)`/`_MOUSEY(scr&)` stay in image pixels. To draw at the new size instead, answer `_RESIZE(scr&)` with a new image of the size `_RESIZEWIDTH(scr&)` x `_RESIZEHEIGHT(scr&)` and `_SCREENSURFACE` (example below). `_RESIZE ON/OFF, , scr&` sets and clears it too. |
-| `_TRANSPARENT` | 16 | Per-pixel transparency: 32-bit images use their alpha channel (`_RGBA32(0,0,0,0)` shows the desktop), 256-colour images make their `_CLEARCOLOR` see-through. Only when the window is created (`"TRANSPARENT"` in `options$`; `_SCREENSTYLE` reports it but can not add or remove it, so the main window can not be transparent). Needs a compositing desktop (Windows 10/11, most Linux desktops); where it is not available the window opens normally and `_SCREENSTYLE(scr&)` does not include `_TRANSPARENT`. |
+| `_TRANSPARENT` | 16 | Per-pixel transparency: 32-bit images use their alpha channel (`_RGBA32(0,0,0,0)` shows the desktop), 256-colour images make their `_CLEARCOLOR` see-through. Only when the window is created (`_TRANSPARENT` in `_NEWSCREEN`'s `options&`; `_SCREENSTYLE` reports it but can not add or remove it, so the main window can not be transparent). Needs a compositing desktop (Windows 10/11, most Linux desktops); where it is not available the window opens normally and `_SCREENSTYLE(scr&)` does not include `_TRANSPARENT`. |
 
 ```basic
 ' a borderless, always-on-top, 80% solid overlay that clicks pass through
 ov& = _NEWIMAGE(300, 100, 32)
 _DEST ov&: CLS , _RGBA32(0, 0, 0, 0): PRINT "Overlay": _DEST 0
-ovScr& = _NEWSCREEN(ov&, "BORDERLESS ALWAYSONTOP MOUSEPASS TRANSPARENT", 204)
+ovScr& = _NEWSCREEN(ov&, _BORDERLESS OR _ALWAYSONTOP OR _MOUSEPASS OR _TRANSPARENT, 204)
 _SETSCREENORDER ovScr&, 0       ' top layer of this program's windows
 
 DIM order(2) AS LONG            ' or set the whole stack at once (screen handles, 0 = main window)
@@ -103,7 +107,7 @@ _SCREENORDER order()
 ```basic
 ' a resizable window that redraws at its new size instead of stretching
 pic& = _NEWIMAGE(320, 240, 32)
-win& = _NEWSCREEN(pic&, "SIZEABLE")
+win& = _NEWSCREEN(pic&, _SIZEABLE)
 DO
     IF _RESIZE(win&) THEN ' a new image of the new size; the old one is no longer needed
         old& = pic&
@@ -236,7 +240,7 @@ When a picture needs a different size it makes a new view image, shows it with `
 size) and frees the old image.
 
 `multi-window/examples/CLOCK.BAS` - a borderless, see-through analog clock: an extra window opened with
-`"BORDERLESS TRANSPARENT ALWAYSONTOP"`, drawn with `_DONTBLEND` so the corners have alpha 0 and the face is half
+`_BORDERLESS OR _TRANSPARENT OR _ALWAYSONTOP`, drawn with `_DONTBLEND` so the corners have alpha 0 and the face is half
 see-through. The main window is a small control panel that starts hidden (`$SCREENHIDE`): clicking the clock shows
 it next to the clock, clicking again (or its close box) hides it; it also says whether per-pixel transparency is
 active (it needs a compositing desktop). Drag the clock with the left mouse button, right-click or Esc quits, +/-
@@ -266,7 +270,7 @@ manager. `con.bas` / `con2.bas` are console-only programs; their output is compa
 
 | Checked | Result on Linux (Xvfb) |
 |---|---|
-| windows open and show their images (32-bit and 256-colour); `_NEWSCREEN` errors (already shown, text image, unknown option word, opacity, `_DISPLAY`) | pass |
+| windows open and show their images (32-bit and 256-colour); `_NEWSCREEN` errors (already shown, text image, unknown option bit, opacity, `_DISPLAY`) | pass |
 | screen handles: -16777217, -16777219, ...; 0 = main window; image handles, even numbers and a handle kept in a SINGLE = error 258 | pass |
 | `_SCREENORDER _TOP / _BOTTOM`, `_SCREENORDER array()`, layers, click-to-raise, `_SCREENTOP` | pass |
 | `_DEST scr&` binds to the window (`_DEST` = window handle, follows `_SCREENSURFACE`, back to page 0 after `_FREESCREEN`); `_DEST 0` = page 0 | pass |
@@ -275,7 +279,7 @@ manager. `con.bas` / `con2.bas` are console-only programs; their output is compa
 | keyboard per window: `INKEY$(scr&)`, `_KEYHIT(scr&)`, `_KEYDOWN(code&, scr&)` (only while focused), `_KEYCLEAR , scr&`, `LINE INPUT` / `INPUT$` from `_SOURCE`'s window, `SLEEP` woken by an extra window, `_WINDOWHASFOCUS(scr&)`, errors | pass |
 | `_FREESCREEN`; `_FREESCREEN 0` = error 5; freed handles = error 258; `_FREEIMAGE` of a shown image = error 5, after `_FREESCREEN` it works | pass |
 | close boxes: an extra window stays open, `_EXIT(scr&)` = 1 once; the main window's close box sets `_EXIT` (program uses `_EXIT`) or ends the program (no `_EXIT`, `mw6b.bas`), also with an extra window open | pass |
-| `_TITLE`/`_TITLE$` (new window copies the main title), `_SCREENMOVE`, `_SCREENX/Y`, `_SCREENHIDE/SHOW` and `_SCREENHIDE(scr&)` per window; `HIDDEN`, `NOFOCUS`, `MINIMIZED`, `BOTTOM`, `SIZEABLE`, `BORDERLESS` options | pass |
+| `_TITLE`/`_TITLE$` (new window copies the main title), `_SCREENMOVE`, `_SCREENX/Y`, `_SCREENHIDE/SHOW` and `_SCREENHIDE(scr&)` per window; `_HIDDEN`, `_NOFOCUS`, `_MINIMIZED`, `_ONBOTTOM`, `_SIZEABLE`, `_BORDERLESS` options | pass |
 | `_SCREENSTYLE` / `_SCREENOPACITY` set and read back (extra and main window); `_RESIZE OFF/ON, , scr&` | pass |
 | `_SIZEABLE`: window resized to 2x stretches the picture, mouse in image pixels; user resize with `_RESIZE(scr&)` | pass |
 | `_SCREENMOVE _MIDDLE` under a window manager: main window; extra window right after `_NEWSCREEN` and after `_SCREENSURFACE`; an explicit move wins | pass |

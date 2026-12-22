@@ -9,7 +9,7 @@ OPEN "log.txt" FOR OUTPUT AS #1
 ON ERROR GOTO eh
 imgA& = _NEWIMAGE(300, 100, 32)
 _DEST imgA&: CLS , _RGB32(0, 0, 255): _DEST 0
-a& = _NEWSCREEN(imgA&, "nofocus")
+a& = _NEWSCREEN(imgA&, _NOFOCUS)
 _SCREENMOVE 400, 0, a&
 _DELAY 0.6
 PRINT #1, "F0 nofocus a="; _WINDOWHASFOCUS(a&); " auto="; _AUTODISPLAY(a&); _AUTODISPLAY; " display(a)=img "; (_DISPLAY(a&) = imgA&)
@@ -47,7 +47,7 @@ _MEMFREE m
 _FONT 8, a&
 PRINT #1, "I5 font="; _FONT(a&); " main font="; _FONT
 _FONT 16, a&
-b8& = _NEWIMAGE(40, 30, 256): b& = _NEWSCREEN(b8&, "nofocus")
+b8& = _NEWIMAGE(40, 30, 256): b& = _NEWSCREEN(b8&, _NOFOCUS)
 _SCREENMOVE 400, 300, b&
 _PALETTECOLOR 1, _RGB32(1, 2, 3), b&
 PRINT #1, "I6 palette="; (_PALETTECOLOR(1, b&) = _RGB32(1, 2, 3))

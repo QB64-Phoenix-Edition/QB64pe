@@ -49,13 +49,15 @@ _SCREENOPACITY mainH&, 200
 PRINT #1, "5 main opacity="; _SCREENOPACITY(mainH&)
 _SCREENOPACITY mainH&, 255
 d& = _NEWIMAGE(100, 80, 32): _DEST d&: CLS , _RGBA32(0, 0, 255, 128): _DEST 0
-sd& = _NEWSCREEN(d&, "BOTTOM, Transparent | BORDERLESS", 200)
+sd& = _NEWSCREEN(d&, _ONBOTTOM OR _TRANSPARENT OR _BORDERLESS, 200)
 PRINT #1, "6 flags newscreen ok "; (sd& < 0); " style="; _SCREENSTYLE(sd&); " opacity="; _SCREENOPACITY(sd&); " top still main "; (_SCREENTOP = mainH&)
 e& = _NEWIMAGE(90, 70, 32)
-se& = _NEWSCREEN(e&, "sizeable")
+se& = _NEWSCREEN(e&, _SIZEABLE)
 PRINT #1, "6 sizeable ok "; (se& < 0); " style="; _SCREENSTYLE(se&); " opacity="; _SCREENOPACITY(se&)
-errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), "TOP")
+errHit = 0: r& = _NEWSCREEN(_NEWIMAGE(10, 10, 32), -1)
 PRINT #1, "6 bad option err="; errHit
+errHit = 0: _SCREENSTYLE se&, _HIDDEN: e1& = errHit
+PRINT #1, "6 consts"; _HIDDEN; _ONBOTTOM; _NOFOCUS; _MINIMIZED; " style err="; e1&
 _FREESCREEN se&
 _SETSCREENORDER sc&, 0
 _DELAY 0.4

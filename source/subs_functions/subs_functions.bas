@@ -3971,10 +3971,10 @@ SUB reginternal
     id.subfunc = 1
     id.callname = "func__newscreen"
     id.args = 3
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "?[,[?][,?]]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [options$][, opacity%]])"
+    id.hr_syntax = "_NEWSCREEN(imageHandle&[, [options&][, opacity%]])"
     regid
 
     clearid
@@ -4099,6 +4099,38 @@ SUB reginternal
     id.callname = "func__multiwin_transparent"
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_TRANSPARENT"
+    regid
+
+    clearid
+    id.n = "_Hidden"
+    id.subfunc = 1
+    id.callname = "func__multiwin_hidden"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_HIDDEN"
+    regid
+
+    clearid
+    id.n = "_OnBottom"
+    id.subfunc = 1
+    id.callname = "func__multiwin_onbottom"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_ONBOTTOM"
+    regid
+
+    clearid
+    id.n = "_NoFocus"
+    id.subfunc = 1
+    id.callname = "func__multiwin_nofocus"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_NOFOCUS"
+    regid
+
+    clearid
+    id.n = "_Minimized"
+    id.subfunc = 1
+    id.callname = "func__multiwin_minimized"
+    id.ret = LONGTYPE - ISPOINTER
+    id.hr_syntax = "_MINIMIZED"
     regid
 
     clearid

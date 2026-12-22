@@ -12,7 +12,7 @@ _ICON ic& ' the main window only
 c& = _NEWSCREEN(_NEWIMAGE(120, 90, 32)): _SCREENMOVE 800, 60, c& ' opened after _ICON: starts with the main window's icon
 ic2& = _NEWIMAGE(64, 64, 32)
 _ICON ic2&, , b& ' just B
-mn& = _NEWSCREEN(_NEWIMAGE(70, 50, 32), "MINIMIZED")
+mn& = _NEWSCREEN(_NEWIMAGE(70, 50, 32), _MINIMIZED)
 _DELAY 0.7
 PRINT #1, "H"; 0; a&; b&; c&
 PRINT #1, "N"; _SCREENICON(mn&)

@@ -10,7 +10,7 @@ img& = _NEWIMAGE(200, 150, 32)
 _DEST img&
 CLS , _RGB32(10, 20, 30)
 _DEST 0
-h& = _NEWSCREEN(img&, "SIZEABLE")
+h& = _NEWSCREEN(img&, _SIZEABLE)
 _SCREENMOVE 400, 0, h&
 _DELAY 0.5
 PRINT #1, "D"; 0; h&
