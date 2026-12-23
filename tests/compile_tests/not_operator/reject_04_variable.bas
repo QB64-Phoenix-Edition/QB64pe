@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+x = 1
+y = x NOT 7
+SYSTEM

@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+x = _MAX(1, 15 NOT 7)
+SYSTEM
