@@ -216,7 +216,8 @@ Programs that never call `_NEWSCREEN` behave exactly as before.
   the user can resize them; the picture is stretched until the program answers with `_SCREENSURFACE`.
 * `_RESIZEWIDTH(scr&)` / `_RESIZEHEIGHT(scr&)` are in the desktop's window units. On macOS Retina screens these are
   points, not pixels, so the image matches the window's size in points.
-* Opacity and `TRANSPARENT` only show on a compositing desktop; elsewhere the values are stored and read back but the window looks solid.
+* Opacity and `_TRANSPARENT` only show on a compositing desktop; elsewhere the window looks solid. The opacity value is still stored and read back, but `_SCREENSTYLE(scr&)` does not include `_TRANSPARENT`.
+* `_TRANSPARENT` may open as a normal, solid window on Wayland desktops (seen on KDE Plasma Wayland), because QB64-PE runs there through XWayland. `_SCREENSTYLE(scr&)` then does not include `_TRANSPARENT`. It works in X11 sessions (tested on Cinnamon and Plasma X11).
 * macOS: keeping a lower layer under a higher one after a click is limited (macOS has no "raise without focus" here).
 * Window stacking (`_SCREENORDER`) uses the native "raise" call on Linux/X11 and Windows. On macOS it falls back to
   focusing the windows in order. Desktops may refuse to put a program's window in front of *other* programs
