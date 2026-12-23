@@ -1,0 +1,25 @@
+trap:
+errHit = ERR
+RESUME NEXT
+
+' Only a failed check prints a line. _ECHO always writes to the console, whatever _DEST is.
+SUB Check (label$, got AS _INTEGER64, want AS _INTEGER64)
+    checks = checks + 1
+    IF got <> want THEN failed = failed + 1: _ECHO label$ + ": got" + STR$(got) + ", expected" + STR$(want)
+END SUB
+
+SUB CheckText (label$, got$, want$)
+    checks = checks + 1
+    IF got$ <> want$ THEN failed = failed + 1: _ECHO label$ + ": got [" + got$ + "], expected [" + want$ + "]"
+END SUB
+
+' Checks the error of the statement(s) since the last CheckError
+SUB CheckError (label$, want AS LONG)
+    Check label$, errHit, want
+    errHit = 0
+END SUB
+
+SUB Done
+    _ECHO _TRIM$(STR$(checks)) + " checks," + STR$(failed) + " failed"
+    SYSTEM
+END SUB

@@ -262,6 +262,10 @@ and `_SCREENMOVE` of an extra window does not wait either, so a program keeps ru
 
 ## Tests (docs/multi-window/tests)
 
+The tests that run in CI are in `tests/compile_tests/multiwindow`: everything a program can check by itself (handles,
+options, styles, stacking, `_DEST`/`_SOURCE`, errors). The tests below also send real mouse, keyboard and window manager
+input; they are run by hand and need Linux with X11.
+
 `mw1.bas` ... `mw11.bas` are driven by `harness.py`, `harness2.py` ... `harness11.py`, which run the program on a
 virtual X display (Xvfb), take screenshots, and send real mouse clicks, key presses, file drops (`xdndsend.c`) and
 close-box messages. `harness7.py`, `harness8.py` and `harness9.py` run under `fakewm.c`, a tiny reparenting window
