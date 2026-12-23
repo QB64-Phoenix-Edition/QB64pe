@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+x = 15 NOT 7 + 2
+SYSTEM
