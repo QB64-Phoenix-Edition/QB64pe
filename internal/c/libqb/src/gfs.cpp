@@ -1,6 +1,7 @@
 
 #include "libqb-common.h"
 
+#include <cerrno>
 #include <fstream>
 #include <stdlib.h>
 #include <string.h>
@@ -97,10 +98,7 @@ void gfs_fileno_free(int32_t f) { // note: called by gfs_free (DO NOT CALL THIS 
     gfs_fileno[f] = -1;
 }
 
-int32_t gfs_free(int32_t i) {
-
-    if (!gfs_validhandle(i))
-        return -2; // invalid handle
+static void gfs_release_slot(int32_t i) {
     if (gfs_freed_size <= gfs_freed_n) {
         gfs_freed_size++;
         gfs_freed = (int32_t *)realloc(gfs_freed, gfs_freed_size * 4);
@@ -110,6 +108,12 @@ int32_t gfs_free(int32_t i) {
     if (gfs_file[i].fileno)
         gfs_fileno_free(gfs_file[i].fileno);
     gfs_freed[gfs_freed_n++] = i;
+}
+
+int32_t gfs_free(int32_t i) {
+    if (!gfs_validhandle(i))
+        return -2; // invalid handle
+    gfs_release_slot(i);
     return 0;
 }
 
@@ -661,61 +665,67 @@ int32_t gfs_open(qbs *filename, int32_t access, int32_t restrictions, int32_t ho
 #ifdef GFS_C
     // note: GFS_C ignores restrictions/locking
     f->file_handle = new std::fstream();
-    // attempt as if it exists:
-    if (how == 2) {
-        // with truncate
-        if (access == 1)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::binary | std::ios::trunc);
-        if (access == 2)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::out | std::ios::binary | std::ios::trunc);
-        if (access == 3)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
-    } else {
-        // without truncate
-        if (access == 1)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::binary);
-        if (access == 2)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::out | std::ios::binary | std::ios::app);
-        if (access == 3)
-            f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::out | std::ios::binary);
-    }
-    if (how) {
-        if (!f->file_handle->is_open()) { // couldn't open file, so attempt creation
-            f->file_handle_o = new std::ofstream();
-            f->file_handle_o->open(filepath_fix_directory(filenamez), std::ios::out);
-            if (f->file_handle_o->is_open()) { // created new file
-                f->file_handle_o->close();
-                // retry open
-                f->file_handle->clear();
-                if (how == 2) {
-                    // with truncate
-                    if (access == 1)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::binary | std::ios::trunc);
-                    if (access == 2)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::out | std::ios::binary | std::ios::trunc);
-                    if (access == 3)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
-                } else {
-                    // without truncate
-                    if (access == 1)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::binary);
-                    if (access == 2)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::out | std::ios::binary | std::ios::app);
-                    if (access == 3)
-                        f->file_handle->open(filepath_fix_directory(filenamez), std::ios::in | std::ios::out | std::ios::binary);
-                }
-            }
-            delete f->file_handle_o;
+    const char *path = filepath_fix_directory(filenamez);
+
+    auto try_open = [&](int32_t requested_access) {
+        std::ios::openmode mode = std::ios::binary;
+        if (requested_access & 1)
+            mode |= std::ios::in;
+        if (requested_access & 2)
+            mode |= std::ios::out;
+        if (how == 2)
+            mode |= std::ios::trunc;
+        else if (requested_access == 2)
+            mode |= std::ios::app;
+
+        f->file_handle->clear();
+        errno = 0;
+        f->file_handle->open(path, mode);
+        const int open_error = errno;
+        return f->file_handle->is_open() ? 0 : (open_error ? open_error : EIO);
+    };
+
+    int open_error = try_open(access);
+    if (open_error == ENOENT && how) {
+        // Create only after a missing-file error, never after an access denial.
+        // Append mode prevents truncation if the file appeared in the meantime.
+        std::ofstream create_file;
+        errno = 0;
+        create_file.open(path, std::ios::binary | std::ios::app);
+        const int create_error = errno;
+        if (create_file.is_open()) {
+            create_file.close();
+            open_error = try_open(access);
+        } else {
+            open_error = create_error ? create_error : EIO;
         }
-    } // how
-    if (!f->file_handle->is_open()) { // couldn't open file
-        delete f->file_handle;
-        gfs_free(i);
-        if (how)
-            return -11; // Bad file name
-        return -5;      // File not found
     }
-    // file opened successfully
+
+    // BINARY/RANDOM without an explicit ACCESS clause can use read-only access.
+    // Do not downgrade explicit READ WRITE requests, OUTPUT or APPEND.
+    if (how == 3 && (open_error == EACCES || open_error == EPERM || open_error == EROFS)) {
+        // Preserve the write/create failure if a read-only retry also fails.
+        if (try_open(1) == 0) {
+            open_error = 0;
+            f->read = 1;
+            f->write = 0;
+        }
+    }
+
+    if (open_error) {
+        delete f->file_handle;
+        // Reclaim the allocated GFS slot even though no stream was opened.
+        gfs_release_slot(i);
+        if (open_error == EACCES || open_error == EPERM || open_error == EROFS)
+            return -7; // Permission denied
+        if (open_error == ENOTDIR)
+            return -6; // Path not found
+        if (open_error == ENOENT)
+            return -5; // File not found
+        if (how)
+            return -11; // Bad file name (legacy fallback)
+        return -5;      // File not found (legacy fallback)
+    }
     f->open = 1;
     return i;
 #endif
