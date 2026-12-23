@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+x = 15 nOt 7
+SYSTEM
