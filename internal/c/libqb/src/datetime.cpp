@@ -21,6 +21,10 @@ int64_t GetTicks() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - g_TimeStart).count();
 }
 
+double func__uptime() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - g_TimeStart).count();
+}
+
 #ifndef QB64_WINDOWS
 void Sleep(uint32_t milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
