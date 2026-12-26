@@ -1561,8 +1561,8 @@ class GLUTEmu {
         const bool moved = SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE) != FALSE;
         libqb_log_trace("Windows center applied: workarea %ld,%ld %lldx%lld, frame %lldx%lld, target %d,%d, timeout=%d, moved=%d",
                         static_cast<long>(info.rcWork.left), static_cast<long>(info.rcWork.top), static_cast<long long>(workWidth),
-                        static_cast<long long>(workHeight), static_cast<long long>(width), static_cast<long long>(height), x, y,
-                        static_cast<int>(expired), static_cast<int>(moved));
+                        static_cast<long long>(workHeight), static_cast<long long>(width), static_cast<long long>(height), x, y, static_cast<int>(expired),
+                        static_cast<int>(moved));
     }
 #endif
 
@@ -1598,8 +1598,8 @@ class GLUTEmu {
         const int x = ax + (aw - (ww + left + right)) / 2 + left;
         const int y = ay + (ah - (wh + top + bottom)) / 2 + top;
         glfwSetWindowPos(window, x, y);
-        libqb_log_trace("macOS center applied: workarea %d,%d %dx%d, client %dx%d, frame LTRB %d,%d,%d,%d, target %d,%d, timeout=%d", ax, ay, aw,
-                        ah, ww, wh, left, top, right, bottom, x, y, static_cast<int>(expired));
+        libqb_log_trace("macOS center applied: workarea %d,%d %dx%d, client %dx%d, frame LTRB %d,%d,%d,%d, target %d,%d, timeout=%d", ax, ay, aw, ah, ww, wh,
+                        left, top, right, bottom, x, y, static_cast<int>(expired));
     }
 #endif
 
@@ -1649,9 +1649,9 @@ class GLUTEmu {
         unsigned long desktop = 0, values[4] = {};
         if (X11CenterReadCardinals(display, root, "_NET_CURRENT_DESKTOP", 0, 1, &desktop) &&
             desktop <= static_cast<unsigned long>(std::numeric_limits<int32_t>::max() / 4) &&
-            X11CenterReadCardinals(display, root, "_NET_WORKAREA", static_cast<long>(desktop * 4), 4, values) &&
-            values[2] > 0 && values[2] <= static_cast<unsigned long>(std::numeric_limits<int>::max()) &&
-            values[3] > 0 && values[3] <= static_cast<unsigned long>(std::numeric_limits<int>::max())) {
+            X11CenterReadCardinals(display, root, "_NET_WORKAREA", static_cast<long>(desktop * 4), 4, values) && values[2] > 0 &&
+            values[2] <= static_cast<unsigned long>(std::numeric_limits<int>::max()) && values[3] > 0 &&
+            values[3] <= static_cast<unsigned long>(std::numeric_limits<int>::max())) {
             const X11CenterRect work{static_cast<int32_t>(values[0]), static_cast<int32_t>(values[1]), static_cast<int>(values[2]),
                                      static_cast<int>(values[3])};
             const auto clipped = X11CenterIntersection(area, work);
@@ -1732,17 +1732,17 @@ class GLUTEmu {
                 selected = rootArea;
                 source = "root";
             } else {
-                libqb_log_trace("X11 center geometry: GLFW fallback %d,%d %dx%d (RandR matched %d/%d)", fallback.x, fallback.y, fallback.width,
-                                fallback.height, matched, count);
+                libqb_log_trace("X11 center geometry: GLFW fallback %d,%d %dx%d (RandR matched %d/%d)", fallback.x, fallback.y, fallback.width, fallback.height,
+                                matched, count);
                 return fallback;
             }
         }
         const auto area = X11CenterWorkArea(display, root, selected);
         float sx = 1.0f, sy = 1.0f;
         glfwGetWindowContentScale(window, &sx, &sy);
-        libqb_log_trace("X11 center geometry: %s %d,%d %dx%d, root %dx%d, GLFW %d,%d %dx%d, work %d,%d %dx%d, content scale %.3f,%.3f, matched %d/%d",
-                        source, selected.x, selected.y, selected.width, selected.height, rootArea.width, rootArea.height, fallback.x, fallback.y,
-                        fallback.width, fallback.height, area.x, area.y, area.width, area.height, sx, sy, matched, count);
+        libqb_log_trace("X11 center geometry: %s %d,%d %dx%d, root %dx%d, GLFW %d,%d %dx%d, work %d,%d %dx%d, content scale %.3f,%.3f, matched %d/%d", source,
+                        selected.x, selected.y, selected.width, selected.height, rootArea.width, rootArea.height, fallback.x, fallback.y, fallback.width,
+                        fallback.height, area.x, area.y, area.width, area.height, sx, sy, matched, count);
         return area;
     }
 
@@ -1794,8 +1794,8 @@ class GLUTEmu {
     void FlushX11Center() {
         if (!x11CenterPending)
             return;
-        if (!window || glfwGetPlatform() != GLFW_PLATFORM_X11 || glfwGetWindowMonitor(window) ||
-            glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE || glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
+        if (!window || glfwGetPlatform() != GLFW_PLATFORM_X11 || glfwGetWindowMonitor(window) || glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE ||
+            glfwGetWindowAttrib(window, GLFW_ICONIFIED) == GLFW_TRUE) {
             x11CenterPending = false;
             return;
         }
@@ -1841,9 +1841,8 @@ class GLUTEmu {
             return;
         const auto [x, y] = X11CenterClientPosition(area, ww, wh, frame);
         glfwSetWindowPos(window, x, y);
-        libqb_log_trace("X11 center applied: workarea %d,%d %dx%d, client %dx%d, target %d,%d, timeout=%d, frame LTRB %d,%d,%d,%d, known=%d",
-                        mx, my, mw, mh, ww, wh, x, y, static_cast<int>(expired), frame.left, frame.top, frame.right, frame.bottom,
-                        static_cast<int>(frameKnown));
+        libqb_log_trace("X11 center applied: workarea %d,%d %dx%d, client %dx%d, target %d,%d, timeout=%d, frame LTRB %d,%d,%d,%d, known=%d", mx, my, mw, mh,
+                        ww, wh, x, y, static_cast<int>(expired), frame.left, frame.top, frame.right, frame.bottom, static_cast<int>(frameKnown));
     }
 
     // A decoration drag is handled by the window manager, not by GLFW's
@@ -4064,14 +4063,6 @@ class GLUTEmu {
         glfwPostEmptyEvent();
     }
 
-    [[nodiscard]] double TimeGet() const {
-        return glfwGetTime();
-    }
-
-    void TimeSet(double time) const {
-        glfwSetTime(time);
-    }
-
     static GLUTEmu &Instance() {
         static GLUTEmu instance;
         return instance;
@@ -4919,10 +4910,11 @@ class GLUTEmu {
     int framebufferWidth = 0, framebufferHeight = 0;                           // current framebuffer size (in pixel coordinates)
     std::atomic<float> windowContentScaleX = 1.0f, windowContentScaleY = 1.0f; // current window content scale (for high-DPI displays)
     std::tuple<int, int, int> screenMode = {0, 0, 0};                          // BASIC desktop dimensions and selected monitor refresh rate
-    std::tuple<int, int, int> cachedWindowPosition = {0, 0, 0};                // GLFW screen coordinates, {0,0,0}: default, {1,x,y}: user, {-1,w,h}: centered (optional frame dimensions)
-    GLFWcursor *cursor = nullptr;                                              // current mouse cursor
-    GLUTEnum_MouseCursorMode cursorMode = GLUTEnum_MouseCursorMode::Normal;    // current mouse cursor mode (normal, hidden, disabled, captured)
-    int keyboardModifiers = 0;                                                 // current keyboard modifiers
+    std::tuple<int, int, int> cachedWindowPosition = {
+        0, 0, 0};                 // GLFW screen coordinates, {0,0,0}: default, {1,x,y}: user, {-1,w,h}: centered (optional frame dimensions)
+    GLFWcursor *cursor = nullptr; // current mouse cursor
+    GLUTEnum_MouseCursorMode cursorMode = GLUTEnum_MouseCursorMode::Normal; // current mouse cursor mode (normal, hidden, disabled, captured)
+    int keyboardModifiers = 0;                                              // current keyboard modifiers
 #if defined(QB64_MACOSX) || defined(QB64_LINUX)
     bool keyboardScrollLockState = false; // scroll Lock state for macOS and Linux
 #endif
@@ -5402,14 +5394,6 @@ void GLUTEmu_DropSetFilesFunction(GLUTEmu_CallbackDropFiles func) {
 
 void GLUTEmu_MainLoop() {
     GLUTEmu::Instance().MainLoop();
-}
-
-double GLUTEmu_TimeGet() {
-    return GLUTEmu::Instance().TimeGet();
-}
-
-void GLUTEmu_TimeSet(double time) {
-    GLUTEmu::Instance().TimeSet(time);
 }
 
 void GLUTEmu_ProgramExit(int exitCode) {

@@ -7,6 +7,7 @@
 void clock_init();
 int64_t GetTicks();
 
+double func__uptime();
 double func_timer(double accuracy, int32_t passed);
 void sub__delay(double seconds);
 void sub__limit(double fps);

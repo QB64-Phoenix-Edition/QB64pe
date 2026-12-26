@@ -3374,7 +3374,7 @@ SUB reginternal
     clearid
     id.n = "_Uptime"
     id.subfunc = 1
-    id.callname = "GLUTEmu_TimeGet"
+    id.callname = "func__uptime"
     id.ret = DOUBLETYPE - ISPOINTER
     id.hr_syntax = "_UPTIME"
     regid
