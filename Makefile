@@ -463,10 +463,25 @@ else
 	QBLIB_NAME := $(addsuffix 0,$(QBLIB_NAME))
 endif
 
+# This has to come before the font library, since both of them use each other
+ifneq ($(filter y,$(DEP_EMOJI)),)
+	DEP_FONT := y
+	EXE_LIBS += $(EMOJI_OBJS)
+
+	LICENSE_IN_USE += noto_emoji unicode
+else
+	EXE_LIBS += $(EMOJI_STUB_OBJS)
+endif
+
 ifneq ($(filter y,$(DEP_FONT)),)
 	EXE_LIBS += $(FREETYPE_EXE_LIBS)
 
 	LICENSE_IN_USE += freetype_ftl
+
+	# Decodes fonts with embedded PNG images. The image library already has this one
+	ifeq ($(filter y,$(DEP_SCREENIMAGE) $(DEP_IMAGE_CODEC)),)
+		LICENSE_IN_USE += stb_image
+	endif
 else
 	EXE_LIBS += $(FONT_STUB_OBJS)
 endif

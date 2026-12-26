@@ -22,6 +22,7 @@
 #include "compression.h"
 #include "console.h"
 #include "datetime.h"
+#include "emoji.h"
 #include "encoding.h"
 #include "environ.h"
 #include "error_handle.h"

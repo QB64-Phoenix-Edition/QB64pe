@@ -296,6 +296,24 @@ static inline constexpr uint32_t image_make_bgr_gray(uint8_t v, uint8_t a = 0xFF
     return uint32_t(v) | (uint32_t(v) << 8) | (uint32_t(v) << 16) | (uint32_t(a) << 24);
 }
 
+/// @brief Blends a color over another one. Both use straight alpha
+static inline constexpr uint32_t image_blend_bgra(uint32_t src, uint32_t dst) {
+    uint32_t srcAlpha = image_get_bgra_alpha(src), dstAlpha = image_get_bgra_alpha(dst);
+
+    if (srcAlpha == 255 || !dstAlpha)
+        return src;
+    if (!srcAlpha)
+        return dst;
+
+    auto dstWeight = dstAlpha * (255 - srcAlpha); // scaled by 255
+    auto srcWeight = srcAlpha * 255;
+    auto weight = srcWeight + dstWeight;
+    auto mix = [&](uint32_t s, uint32_t d) { return uint8_t((s * srcWeight + d * dstWeight + weight / 2) / weight); };
+
+    return image_make_bgra(mix(image_get_bgra_red(src), image_get_bgra_red(dst)), mix(image_get_bgra_green(src), image_get_bgra_green(dst)),
+                           mix(image_get_bgra_blue(src), image_get_bgra_blue(dst)), uint8_t((weight + 127) / 255));
+}
+
 static inline constexpr int image_scale_5bits_to_8bits(int v) {
     return (v << 3) | (v >> 2);
 }
