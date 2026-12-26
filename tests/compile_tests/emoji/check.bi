@@ -1,0 +1,2 @@
+$INCLUDEONCE
+DIM SHARED checksFailed AS LONG

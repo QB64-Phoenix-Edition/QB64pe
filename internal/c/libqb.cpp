@@ -20,6 +20,7 @@
 #include "compression.h"
 #include "console.h"
 #include "datetime.h"
+#include "emoji.h"
 #include "encoding.h"
 #include "error_handle.h"
 #include "event.h"
@@ -2637,6 +2638,8 @@ int32 freeimg(uint32 i) {
     if (img[i].lock_id) {
         free_mem_lock((mem_lock *)img[i].lock_offset); // untag
     }
+    if (img[i].text)
+        EmojiCellsForget(img[i].offset);
     memset(&img[i], 0, sizeof(img_struct));
     lastfimg++;
     fimg[lastfimg] = i;
@@ -3403,6 +3406,7 @@ resolve_coordinates:
 
         auto srcData = reinterpret_cast<uint16 *>(s->offset);
         const uint32 textTransparentColor = uint32(s->transparent_color);
+        std::vector<uint32_t> emojiCells, emojiPixels;
 
         if (d->text) {
             auto dstData = reinterpret_cast<uint16 *>(d->offset);
@@ -3424,8 +3428,10 @@ resolve_coordinates:
                         continue;
 
                     const uint16 cell = srcData[srcY * s->width + srcX];
-                    if (uint32(cell) != textTransparentColor)
+                    if (uint32(cell) != textTransparentColor) {
                         dstData[dstY * d->width + dstX] = cell;
+                        EmojiCellsCopy(d->offset, size_t(d->width) * d->height, size_t(dstY) * d->width + dstX, s->offset, size_t(srcY) * s->width + srcX, 1);
+                    }
                 }
             }
         } else {
@@ -3433,6 +3439,7 @@ resolve_coordinates:
             const int32 dstClipY1 = d->clipping_or_scaling ? d->view_y1 : 0;
             const int32 dstClipX2 = d->clipping_or_scaling ? d->view_x2 : (d->width - 1);
             const int32 dstClipY2 = d->clipping_or_scaling ? d->view_y2 : (d->height - 1);
+            EmojiCellsGet(s->offset, s->width, s->height, emojiCells);
 
             for (int32 cellY = 0; cellY < clippedCellsH; ++cellY) {
                 const int32 srcY = sy1 + cellY * srcCellStepY;
@@ -3447,6 +3454,26 @@ resolve_coordinates:
                     const uint8 attr = uint8(cell >> 8);
                     const uint8 fc = uint8(attr & 0x0F);
                     const uint8 bc = uint8(((attr >> 4) & 7) + ((attr >> 7) << 3));
+
+                    if (const uint32 emojiCell = emojiCells.empty() ? 0 : emojiCells[srcY * s->width + srcX]) {
+                        if (EmojiCellRender(emojiCell, fontWidth, fontHeight, s->pal[fc], emojiPixels)) {
+                            for (int32 py = 0; py < fontHeight; ++py) {
+                                const int32 dstY = dy1 + dstStepY * (cellY * fontHeight + py);
+                                for (int32 px = 0; px < fontWidth; ++px) {
+                                    const int32 dstX = dx1 + dstStepX * (cellX * fontWidth + px);
+                                    if ((dstX < dstClipX1) || (dstX > dstClipX2) || (dstY < dstClipY1) || (dstY > dstClipY2))
+                                        continue;
+
+                                    const uint32 pixel = image_blend_bgra(emojiPixels[py * fontWidth + px], s->pal[bc]);
+                                    if (d->bits_per_pixel == 32)
+                                        d->offset32[dstY * d->width + dstX] = pixel;
+                                    else
+                                        d->offset[dstY * d->width + dstX] = FontClosestColor(d, pixel);
+                                }
+                            }
+                        }
+                        continue;
+                    }
 
                     const uint8 *glyphBits;
                     uint8 *ttfGlyphData = nullptr;
@@ -7483,6 +7510,8 @@ void sub_pcopy(int32 src, int32 dst) {
             goto error; // cannot copy onto a palette image with less colors
     }
     memcpy(d->offset, s->offset, d->width * d->height * d->bytes_per_pixel);
+    if (d->text && s->text)
+        EmojiCellsCopy(d->offset, size_t(d->width) * d->height, 0, s->offset, 0, size_t(d->width) * d->height);
     return;
 error:
 
@@ -7630,6 +7659,8 @@ void qbsub_width(int32 option, int32 value1, int32 value2, int32 value3, int32 v
             // change resolution
             write_page->width = width;
             write_page->height = height;
+            if (write_page->text)
+                EmojiCellsForget(write_page->offset);
             if (write_page->flags & IMG_FREEMEM) {
                 free(write_page->offset); // free pixel data
                 write_page->offset = (uint8 *)calloc(width * height * write_page->bytes_per_pixel, 1);
@@ -10235,6 +10266,8 @@ void printchr(int32 character) {
     background_color = im->background_color;
 
     if (im->text) {
+        if (character == EMOJI_CELL_FIRST || character == EMOJI_CELL_SECOND)
+            EmojiCellsRemove(im->offset, (im->cursor_y - 1) * im->width + im->cursor_x - 1);
         im->offset[(((im->cursor_y - 1) * im->width + im->cursor_x - 1)) << 1] = character;
         im->offset[((((im->cursor_y - 1) * im->width + im->cursor_x - 1)) << 1) + 1] = screen0_color_attribute(color, background_color);
         return;
@@ -10258,6 +10291,12 @@ void printchr(int32 character) {
     // if (mode==3) img[i].print_mode=2;//only
 
     if (f >= 32) { // custom font
+
+        if (FontUsesColor(f, im)) {
+            auto codepoint = uint8_t(character);
+            FontDrawTextColorASCII(f, x, y, &codepoint, 1, false);
+            return;
+        }
 
         // 8-bit / alpha-disabled 32-bit / dont-blend(alpha may still be applied)
         if ((im->bytes_per_pixel == 1) || ((im->bytes_per_pixel == 4) && (im->alpha_disabled)) || (fontflags[f] & FONT_LOAD_DONTBLEND)) {
@@ -10442,6 +10481,54 @@ void printchr(int32 character) {
 
 } // printchr
 
+/// @brief Prints an emoji at the current cursor position
+/// @param id The emoji
+/// @param columns The number of character cells it takes up (this only matters for fixed width fonts)
+static void printemoji(uint32_t id, int32_t columns) {
+    auto im = write_page;
+
+    if (im->text) {
+        auto position = size_t(im->cursor_y - 1) * im->width + im->cursor_x - 1;
+        auto attribute = screen0_color_attribute(im->color, im->background_color);
+        EmojiCellsPut(im->offset, size_t(im->width) * im->height, position, id, columns);
+        for (int32_t i = 0; i < columns; i++) {
+            im->offset[(position + i) * 2] = i ? EMOJI_CELL_SECOND : EMOJI_CELL_FIRST;
+            im->offset[(position + i) * 2 + 1] = attribute;
+        }
+        return;
+    }
+
+    auto width = fontwidth[im->font], height = fontheight[im->font];
+    EmojiDraw(id, (im->cursor_x - 1) * (width ? width : 1), (im->cursor_y - 1) * height, width ? width * columns : EmojiPixelWidth(0, height), height, false);
+}
+
+/// @brief Returns the width of a string in pixels (or characters for text screens) for programs that use $EMOJI
+static int32_t emojitextwidth(const uint8_t *text, int32_t length, const img_struct *im) {
+    auto width = im->text ? 1 : fontwidth[im->font];
+    auto emojiWidth = im->text ? EmojiCellCount(fontwidth[im->font], fontheight[im->font]) : EmojiPixelWidth(width, fontheight[im->font]);
+    int32_t total = 0, start = 0, i = 0;
+    EmojiMatch emoji;
+
+    auto addText = [&]() {
+        if (i > start)
+            total += width ? width * (i - start) : FontPrintWidthASCII(font[im->font], text + start, i - start);
+    };
+
+    while (i < length) {
+        if (EmojiMatchUTF8(text + i, length - i, emoji)) {
+            addText();
+            total += emojiWidth;
+            i += int32_t(emoji.length);
+            start = i;
+        } else {
+            i++;
+        }
+    }
+    addText();
+
+    return total;
+}
+
 /// @brief Returns the width of a character in pixels.
 /// Note: Only called by qbs_print().
 /// Supports "UNICODE" _LOADFONT option
@@ -10490,6 +10577,8 @@ void newline() {
             // move lines up
             memmove(write_page->offset + (write_page->top_row - 1) * 2 * write_page->width, write_page->offset + write_page->top_row * 2 * write_page->width,
                     (write_page->bottom_row - write_page->top_row) * 2 * write_page->width);
+            EmojiCellsMove(write_page->offset, (write_page->top_row - 1) * write_page->width, write_page->top_row * write_page->width,
+                           (write_page->bottom_row - write_page->top_row) * write_page->width);
             // erase bottom line
             z2 = screen0_color_attribute(write_page->color, write_page->background_color);
             z2 <<= 8;
@@ -10528,7 +10617,7 @@ void makefit(qbs *text) {
         return;
     if (write_page->cursor_x != 1) { // if already at left-most, nothing more can be done
         if (write_page->text) {
-            if ((write_page->cursor_x + text->len - 1) > write_page->width)
+            if ((write_page->cursor_x + (EmojiIsEnabled() ? emojitextwidth(text->chr, text->len, write_page) : text->len) - 1) > write_page->width)
                 newline();
         } else {
             w = func__printwidth(text, NULL, NULL);
@@ -10681,10 +10770,24 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
     int32 i, i2, entered_new_line, x, x2, y, y2, z, z2, w;
     entered_new_line = 0;
     static uint32 character;
+    int32 columns; // how many character cells were printed
+    EmojiMatch emoji;
 
     if (write_page->console) {
-        if (str->len)
-            std::cout.write((char *)str->chr, str->len);
+        if (str->len) {
+#ifdef QB64_WINDOWS
+            // Consoles use an OEM code page by default, which would turn emoji into garbage
+            if (EmojiFindUTF8(str->chr, str->len)) {
+                auto codePage = GetConsoleOutputCP();
+                std::cout.flush();
+                SetConsoleOutputCP(CP_UTF8);
+                std::cout.write((char *)str->chr, str->len);
+                std::cout.flush();
+                SetConsoleOutputCP(codePage);
+            } else
+#endif
+                std::cout.write((char *)str->chr, str->len);
+        }
 
         if (finish_on_new_line)
             std::cout << std::endl;
@@ -10731,6 +10834,31 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
     for (i = 0; i < str->len; i++) {
 
         character = str->chr[i];
+        columns = 1;
+
+        if (EmojiMatchUTF8(str->chr + i, str->len - i, emoji)) {
+            x = fontwidth[write_page->font];
+            w = EmojiPixelWidth(x, fontheight[write_page->font]);
+            x2 = write_page->text ? write_page->width : (x ? write_page->width / x : write_page->width); // units per line
+            if (x) {
+                columns = EmojiCellCount(x, fontheight[write_page->font]);
+                if (columns > x2)
+                    columns = 1;
+            }
+
+            if (lprint) {
+                lprint_buffered = 1;
+                lpos += columns - 1;
+            }
+            entered_new_line = 0;
+
+            if (write_page->cursor_x > 1 && (write_page->cursor_x - 1 + (x ? columns : w)) > x2)
+                newline();
+
+            printemoji(emoji.id, columns);
+            i += int32(emoji.length) - 1;
+            goto character_printed;
+        }
 
         // The active font's UNICODE flag describes the font renderer, not the
         // representation of a normal QB string passed to PRINT. qbs_print()
@@ -10916,6 +11044,8 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
         // ###print the character
         printchr(character);
 
+    character_printed:
+
         // ###advance lpos, begin new line if necessary
         if (lprint) {
             lpos++;
@@ -10929,7 +11059,7 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
 
         // ###advance cursor
         if (fontwidth[write_page->font]) {
-            write_page->cursor_x++;
+            write_page->cursor_x += columns;
         } else {
             write_page->cursor_x += w;
         }
@@ -17632,6 +17762,8 @@ int32_t func__copyimage(int32_t i, int32_t mode, int32_t passed) {
         return -1;
     }
     memcpy(d->offset, s->offset, bytes);
+    if (s->text)
+        EmojiCellsCopy(d->offset, size_t(d->width) * d->height, 0, s->offset, 0, size_t(d->width) * d->height);
     d->flags |= IMG_FREEMEM;
     // duplicate palette
     if (d->pal) {
@@ -18381,6 +18513,44 @@ void sub__copypalette(int32 i, int32 i2, int32 passed) {
     memcpy(img[i2].pal, img[i].pal, 1024);
 }
 
+void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed);
+
+/// @brief _PRINTSTRING for strings that contain emoji (graphics modes only). This always uses the current write page
+static void printstring_emoji(float x, float y, const qbs *text) {
+    auto im = write_page;
+    auto old_x = im->x, old_y = im->y;
+    auto height = fontheight[im->font];
+    auto emojiWidth = EmojiPixelWidth(fontwidth[im->font], height);
+    int32_t start = 0, i = 0;
+    EmojiMatch emoji;
+
+    auto printText = [&]() {
+        if (i > start) {
+            qbs part = {};
+            part.chr = text->chr + start;
+            part.len = i - start;
+            sub__printstring(x, y, &part, 0, 0);
+            x += emojitextwidth(part.chr, part.len, im);
+        }
+    };
+
+    while (i < text->len) {
+        if (EmojiMatchUTF8(text->chr + i, text->len - i, emoji)) {
+            printText();
+            EmojiDraw(emoji.id, int32_t(x), int32_t(y), emojiWidth, height, true);
+            x += emojiWidth;
+            i += int32_t(emoji.length);
+            start = i;
+        } else {
+            i++;
+        }
+    }
+    printText();
+
+    im->x = old_x;
+    im->y = old_y;
+}
+
 void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     if (is_error_pending())
         return;
@@ -18446,6 +18616,11 @@ void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     if (!text->len)
         goto printstring_exit;
 
+    if (EmojiFindUTF8(text->chr, text->len)) {
+        printstring_emoji(x, y, text);
+        goto printstring_exit;
+    }
+
     static uint32 w, h, z, z2, z3, a, a2, a3, color, background_color, f;
     static uint32 *lp;
     static uint8 *cp;
@@ -18457,6 +18632,11 @@ void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     h = fontheight[f];
 
     if (f >= 32) { // custom font
+
+        if (FontUsesColor(f, im)) {
+            FontDrawTextColorASCII(f, x, y, text->chr, text->len, true);
+            goto printstring_exit;
+        }
 
         // 8-bit / alpha-disabled 32-bit / dont-blend(alpha may still be applied)
         if ((im->bytes_per_pixel == 1) || ((im->bytes_per_pixel == 4) && (im->alpha_disabled)) || (fontflags[f] & FONT_LOAD_DONTBLEND)) {
@@ -18679,6 +18859,9 @@ int32_t func__printwidth(qbs *text, int32_t screenhandle, int32_t passed) {
     if (text->len == 0)
         return 0; // No point calculating an empty string
 
+    if (EmojiIsEnabled())
+        return emojitextwidth(text->chr, text->len, &img[screenhandle]);
+
     if (img[screenhandle].text) { // Return LEN(text) in non-graphic modes
         // error(5);
         return text->len;
@@ -18696,7 +18879,7 @@ int32_t func__printwidth(qbs *text, int32_t screenhandle, int32_t passed) {
 /// @brief f = _LOADFONT(ttf_filename$, height[, "monospace,dontblend,unicode,memory"][, index])
 /// @param qbsFileName The font file path name or a font memory buffer when loading from memory
 /// @param size The font height in pixels
-/// @param qbsRequirements This can be monospace, dontblend, unicode, memory
+/// @param qbsRequirements This can be monospace, dontblend, unicode, memory, automono, color
 /// @param font_index The index of the font to load from a font collection
 /// @param passed Which optional arguments were passed
 /// @return Returns a valid handle on success or zero on failure
@@ -18747,6 +18930,11 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
         if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "AUTOMONO")) {
             options |= FONT_LOAD_AUTOMONO;
             image_log_trace("Automatic monospacing requested");
+        }
+
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "COLOR")) {
+            options |= FONT_LOAD_COLOR;
+            image_log_trace("Color glyphs requested");
         }
     }
 
@@ -26534,6 +26722,8 @@ void display() {
             f_height = fontheight[f];
 
             static int32 content_changed;
+            static std::vector<uint32_t> emoji_cells, emoji_cells_last, emoji_pixels;
+            static uint32 emoji_cell;
 
             check_last = screen_last_valid; // If set, modify the previous pixelbuffer's contents
             content_changed = 0;
@@ -26573,6 +26763,10 @@ void display() {
                     content_changed = 1;
                 }
             }
+
+            EmojiCellsGet(display_page->offset, display_page->width, display_page->height, emoji_cells);
+            if (emoji_cells != emoji_cells_last)
+                content_changed = 1;
 
             // Note: frame is a global variable incremented ~32 times per second [2013]
             if (frame & 8)
@@ -26675,7 +26869,10 @@ void display() {
                     col_last = *cp_last;
                     cp_last++;
 
-                    if (check_last) {
+                    z = y * display_page->width + x;
+                    emoji_cell = emoji_cells.empty() ? 0 : emoji_cells[z];
+
+                    if (check_last && emoji_cell == (size_t(z) < emoji_cells_last.size() ? emoji_cells_last[z] : 0)) {
                         if (chr == chr_last) {     // same character
                             if (col == col_last) { // same colours
                                 if (col & 128)
@@ -26758,6 +26955,21 @@ void display() {
                     lp = display_surface_offset + qbg_y_offset + y2 * x_monitor + x2;
                     z = x_monitor - fontwidth[display_page->font];
 
+                    // $EMOJI
+                    if (emoji_cell &&
+                        EmojiCellRender(emoji_cell, f_width, f_height, BGRA_to_RGBA ? image_swap_red_blue(i2) : i2, emoji_pixels)) {
+                        for (y3 = 0; y3 < f_height; y3++) {
+                            for (x3 = 0; x3 < f_width; x3++) {
+                                uint32 pixel = emoji_pixels[y3 * f_width + x3];
+                                if (BGRA_to_RGBA)
+                                    pixel = image_swap_red_blue(pixel);
+                                *lp++ = c3 && show_flashing && H3C0_blink_enable ? i3 : image_blend_bgra(pixel, i3);
+                            }
+                            lp += z;
+                        }
+                        goto cell_drawn;
+                    }
+
                     // inner loop
                     for (y3 = 0; y3 < f_height; y3++) {
                         for (x3 = 0; x3 < f_width; x3++) {
@@ -26776,6 +26988,8 @@ void display() {
                         lp += z;
                         cp2 += f_pitch;
                     } // y3,x3
+
+                cell_drawn:
 
                     // draw cursor
                     if (display_page->cursor_show && show_cursor && (cx == x) && (cy == y)) {
@@ -26934,6 +27148,7 @@ void display() {
             show_cursor_last = show_cursor;
             cx_last = cx;
             cy_last = cy;
+            emoji_cells_last.swap(emoji_cells);
             screen_last_valid = 1;
 
             if (BGRA_to_RGBA)

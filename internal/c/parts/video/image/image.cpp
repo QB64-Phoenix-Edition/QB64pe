@@ -19,6 +19,7 @@
 #include "libqb-common.h"
 
 #include "ascii.h"
+#include "emoji.h"
 #include "error_handle.h"
 #include "filepath.h"
 #include "graphics.h"
@@ -879,6 +880,9 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
         uint8_t fc, bc, *c = img[imageHandle].offset; // set to the first codepoint
         uint8_t const *builtinFont = nullptr;
 
+        std::vector<uint32_t> emojiCells, emojiPixels;
+        EmojiCellsGet(img[imageHandle].offset, img[imageHandle].width, img[imageHandle].height, emojiCells);
+
         // Render all text to the raw pixel array
         for (auto y = 0; y < height; y += fontHeight) {
             for (auto x = 0; x < width; x += fontWidth) {
@@ -898,6 +902,19 @@ void sub__saveimage(qbs *qbsFileName, int32_t imageHandle, qbs *qbsRequirements,
                 ++c; // move to the attribute
                 fc = *c & 0x0F;
                 bc = ((*c >> 4) & 7) + ((*c >> 7) << 3);
+
+                auto emojiCell = emojiCells.empty() ? 0 : emojiCells[(y / fontHeight) * img[imageHandle].width + x / fontWidth];
+                if (emojiCell && EmojiCellRender(emojiCell, fontWidth, fontHeight, img[imageHandle].pal[fc], emojiPixels)) {
+                    for (auto py = 0; py < fontHeight; py++) {
+                        for (auto px = 0; px < fontWidth; px++) {
+                            auto pixel = image_blend_bgra(emojiPixels[py * fontWidth + px], img[imageHandle].pal[bc]);
+                            pixels[width * (y + py) + x + px] = image_swap_red_blue(pixel);
+                        }
+                    }
+
+                    ++c; // move to the next codepoint
+                    continue;
+                }
 
                 // Inner codepoint rendering loop
                 for (auto dy = y, py = 0; py < fontHeight; dy++, py++) {

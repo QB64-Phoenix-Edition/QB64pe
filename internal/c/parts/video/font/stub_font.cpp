@@ -48,6 +48,41 @@ bool FontRenderTextASCII(int32_t fh, const uint8_t *codepoint, int32_t codepoint
     return 0;
 }
 
+bool FontCanDrawColor(const img_struct *im) {
+    (void)im;
+    return false;
+}
+
+uint32_t FontClosestColor(const img_struct *im, uint32_t color) {
+    (void)im;
+    (void)color;
+    return 0;
+}
+
+bool FontUsesColor(int32_t qb64_fh, const img_struct *im) {
+    (void)qb64_fh;
+    (void)im;
+    return false;
+}
+
+void FontDrawTextColorASCII(int32_t qb64_fh, int32_t x, int32_t y, const uint8_t *text, int32_t length, bool clip) {
+    (void)qb64_fh;
+    (void)x;
+    (void)y;
+    (void)text;
+    (void)length;
+    (void)clip;
+}
+
+void FontDrawBGRA(int32_t x, int32_t y, int32_t width, int32_t height, const uint32_t *pixels, bool clip) {
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
+    (void)pixels;
+    (void)clip;
+}
+
 int32_t FontPrintWidthUTF32(int32_t fh, const char32_t *codepoint, int32_t codepoints) {
     (void)fh;
     (void)codepoint;

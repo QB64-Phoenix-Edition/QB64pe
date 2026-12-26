@@ -67,6 +67,16 @@ These libraries are pulled in if `_LOADFONT()` functionality is used.
 | Library | License | License file | Location |
 | :------ | :-----: | :----------- | :------- |
 | FreeTYPE | FLT | license_freetype_ftl.txt | internal/c/parts/video/font/freetype/ |
+| stb_image | MIT/Public Domain | license_stb_image.txt | internal/c/parts/video/image/stb/ |
+
+## Emoji Support
+
+These are pulled in if the `$EMOJI` metacommand is used, together with the libraries listed under Font Support.
+
+| Library | License | License file | Location |
+| :------ | :-----: | :----------- | :------- |
+| Noto Color Emoji, Noto Emoji | SIL Open Font License 1.1 | license_noto_emoji.txt | internal/support/emoji/ |
+| Unicode emoji data and names | Unicode License v3 | license_unicode.txt | internal/support/emoji/, internal/c/parts/video/font/emoji/ |
 
 ## Compression Support
 
