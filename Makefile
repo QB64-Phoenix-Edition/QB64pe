@@ -321,6 +321,22 @@ QB_BUILD_FLAGS := $(wildcard $(PATH_INTERNAL_TEMP)/buildflags.txt)
 
 $(QB_QBX_OBJ): $(QB_BUILD_FLAGS)
 
+# GNU make on Windows can see only whole-second mtimes. The compiler removes
+# this per-instance validity marker before changing any generated input.
+# A missing marker (including a cache from an older compiler) forces a rebuild.
+# Monolithic and split caches are distinct, since they share qbx.o.
+QB_QBX_VALID := $(PATH_INTERNAL_TEMP)/qbx_valid.txt
+QB_SPLIT_VALID := $(PATH_INTERNAL_TEMP)/split_valid.txt
+ifndef SPLIT_TUS
+ifeq ($(wildcard $(QB_QBX_VALID)),)
+$(QB_QBX_OBJ): FORCE
+endif
+# Bootstrap copies generated code itself, outside the compiler's write hook.
+ifdef BUILD_QB64
+$(QB_QBX_OBJ): FORCE
+endif
+endif
+
 EXE_OBJS += $(QB_QBX_OBJ)
 
 CLEAN_LIST += $(QB_QBX_OBJ)
@@ -339,6 +355,46 @@ QB_SPLIT_PCH := $(PATH_INTERNAL_TEMP)/qbx_gen.h.gch
 -include $(QB_SPLIT_MK)
 
 QB_SPLIT_OBJS := $(patsubst %.cpp,%.o,$(QB_SPLIT_SRCS))
+
+# QB64-PE supplies an explicit list of changed generated inputs, taken from
+# its byte comparisons, only when the previous split build was valid.
+# The owner map in split.mk maps private inputs directly to their objects.
+# Unknown/shared inputs (including buildflags.txt) invalidate the PCH and ALL
+# its consumers explicitly: the PCH's own mtime may also collide.
+QB_SPLIT_DIRTY_MK := $(PATH_INTERNAL_TEMP)/split_dirty.mk
+ifneq ($(and $(filter y,$(SPLIT_CACHE_CHECKED)),$(wildcard $(QB_SPLIT_DIRTY_MK))),)
+include $(QB_SPLIT_DIRTY_MK)
+QB_SPLIT_UNMAPPED := $(foreach f,$(QB_SPLIT_DIRTY_FILES),$(if $(QB_SPLIT_OWNER_$(f)),,$(f)))
+ifeq ($(strip $(QB_SPLIT_UNMAPPED)),)
+QB_SPLIT_DIRTY_OBJS := $(sort $(foreach f,$(QB_SPLIT_DIRTY_FILES),$(QB_SPLIT_OWNER_$(f))))
+ifneq ($(strip $(QB_SPLIT_DIRTY_OBJS)),)
+$(QB_SPLIT_DIRTY_OBJS): FORCE
+endif
+else
+QB_SPLIT_FORCE_ALL := y
+endif
+else
+# Fresh, interrupted, generator-only or manually invoked build: fail closed.
+QB_SPLIT_FORCE_ALL := y
+endif
+ifeq ($(QB_SPLIT_FORCE_ALL),y)
+$(QB_QBX_OBJ) $(QB_SPLIT_PCH) $(QB_SPLIT_OBJS): FORCE
+endif
+
+# One order-only start rule for all split artifacts, safe with parallel make.
+# It also protects recompile scripts/manual make invocations. With no valid
+# receipt after a failed build, the next compilation rebuilds all split units.
+.PHONY: qb_split_cache_start
+qb_split_cache_start:
+ifeq ($(OS),win)
+	@if exist "$(call FIXPATH,$(QB_SPLIT_VALID))" $(RM) "$(call FIXPATH,$(QB_SPLIT_VALID))"
+	@if exist "$(call FIXPATH,$(QB_SPLIT_VALID))" exit /b 1
+	@if exist "$(call FIXPATH,$(QB_QBX_VALID))" $(RM) "$(call FIXPATH,$(QB_QBX_VALID))"
+	@if exist "$(call FIXPATH,$(QB_QBX_VALID))" exit /b 1
+else
+	@$(RM) $(QB_SPLIT_VALID) $(QB_QBX_VALID)
+endif
+$(QB_QBX_OBJ) $(QB_SPLIT_PCH) $(QB_SPLIT_OBJS): | qb_split_cache_start
 
 # What the precompiled header was built from, recorded by the C++ compiler as it
 # reads the includes. This is how a change to one of libqb's own headers reaches
@@ -564,6 +620,16 @@ EXE_OBJS := $(QBLIB) $(EXE_OBJS)
 
 # qbx produces thousands of warnings due to passing NULL for every unused parameter
 $(QB_QBX_OBJ): $(QB_QBX_SRC)
+# Invalidate before any rebuild too (e.g. a changed C++ header, or switching
+# to split compilation). A failed object build must not leave a valid marker.
+ifeq ($(OS),win)
+	@if exist "$(call FIXPATH,$(QB_QBX_VALID))" $(RM) "$(call FIXPATH,$(QB_QBX_VALID))"
+	@if exist "$(call FIXPATH,$(QB_QBX_VALID))" exit /b 1
+	@if exist "$(call FIXPATH,$(QB_SPLIT_VALID))" $(RM) "$(call FIXPATH,$(QB_SPLIT_VALID))"
+	@if exist "$(call FIXPATH,$(QB_SPLIT_VALID))" exit /b 1
+else
+	@$(RM) $(QB_QBX_VALID) $(QB_SPLIT_VALID)
+endif
 	$(CXX) $(CXXFLAGS) $(QB_GEN_INCLUDE) -MMD -MP -MT $@ -MF $(QB_QBX_DEP) $< -c -o $@
 
 $(PATH_INTERNAL_TEMP)/embedded.o: $(PATH_INTERNAL_TEMP)/embedded.cpp
@@ -613,6 +679,13 @@ ifneq ($(STRIP_SYMBOLS),n)
 	$(OBJCOPY) --only-keep-debug $(call ADDQUOTES,$(call ESCAPENAME,$(EXE))) $(call ADDQUOTES,$(PATH_INTERNAL_TEMP)/$(notdir $(call ESCAPENAME,$(EXE))).sym)
 	$(OBJCOPY) --strip-unneeded $(call ADDQUOTES,$(call ESCAPENAME,$(EXE)))
 endif
+endif
+# Publish validity only when the complete executable recipe has succeeded.
+# Do not validate a split qbx.o as a monolithic object.
+ifdef SPLIT_TUS
+	@echo valid > $(call FIXPATH,$(QB_SPLIT_VALID))
+else
+	@echo valid > $(call FIXPATH,$(QB_QBX_VALID))
 endif
 
 .PHONY: license
