@@ -1,0 +1,57 @@
+$INCLUDEONCE
+
+' Prints a result. The tests only print the actual values if something is wrong, since these can depend on the platform
+SUB Check (what AS STRING, ok AS LONG)
+    IF ok THEN EXIT SUB
+    checksFailed = checksFailed + 1
+    PrintLine "FAILED: " + what
+END SUB
+
+SUB CheckEqual (what AS STRING, actual AS LONG, expected AS LONG)
+    Check what + ": expected" + STR$(expected) + ", got" + STR$(actual), actual = expected
+END SUB
+
+SUB Finish (what AS STRING)
+    IF checksFailed = 0 THEN PrintLine what + ": OK"
+    checksFailed = 0
+END SUB
+
+SUB PrintLine (text AS STRING)
+    DIM oldDest AS LONG
+    oldDest = _DEST
+    _DEST _CONSOLE
+    PRINT text
+    _DEST oldDest
+END SUB
+
+' Counts the pixels in an area that have an actual color, i.e. that are not a shade of gray
+FUNCTION CountColorful& (image AS LONG, x1 AS LONG, y1 AS LONG, x2 AS LONG, y2 AS LONG)
+    DIM oldSource AS LONG, x AS LONG, y AS LONG, c AS _UNSIGNED LONG, count AS LONG
+    DIM r AS LONG, g AS LONG, b AS LONG
+    oldSource = _SOURCE
+    _SOURCE image
+    FOR y = y1 TO y2
+        FOR x = x1 TO x2
+            c = POINT(x, y)
+            r = _RED(c, image): g = _GREEN(c, image): b = _BLUE(c, image)
+            IF ABS(r - g) > 40 OR ABS(g - b) > 40 THEN count = count + 1
+        NEXT
+    NEXT
+    _SOURCE oldSource
+    CountColorful& = count
+END FUNCTION
+
+' Counts the pixels in an area that are not exactly the given color
+FUNCTION CountOther& (image AS LONG, x1 AS LONG, y1 AS LONG, x2 AS LONG, y2 AS LONG, background AS _UNSIGNED LONG)
+    DIM oldSource AS LONG, x AS LONG, y AS LONG, c AS _UNSIGNED LONG, count AS LONG
+    oldSource = _SOURCE
+    _SOURCE image
+    FOR y = y1 TO y2
+        FOR x = x1 TO x2
+            c = POINT(x, y)
+            IF c <> background THEN count = count + 1
+        NEXT
+    NEXT
+    _SOURCE oldSource
+    CountOther& = count
+END FUNCTION
