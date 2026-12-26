@@ -206,10 +206,18 @@ ifeq ($(BITS),32)
 	CFLAGS += -m32
 	CLIBS += -m32
 else
-	CXXFLAGS += -m64
-	CXXLIBS += -m64
-	CFLAGS += -m64
-	CLIBS += -m64
+	# GCC for ARM64 has no -m64 flag. It only compiles for 64bit, so on Linux the
+	# flag is left out for that target.
+	ifeq ($(OS),lnx)
+		LNX_TARGET := $(shell $(CC) -dumpmachine)
+	endif
+
+	ifeq (,$(filter aarch64%,$(LNX_TARGET)))
+		CXXFLAGS += -m64
+		CXXLIBS += -m64
+		CFLAGS += -m64
+		CLIBS += -m64
+	endif
 endif
 
 ifdef BUILD_QB64
