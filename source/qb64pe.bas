@@ -167,6 +167,7 @@ DIM SHARED viLegalCopyright$, viLegalTrademarks$, viOriginalFilename$
 DIM SHARED viProductName$, viProductVersion$, viComments$, viWeb$
 
 DIM SHARED ColorSet AS RCStateVar
+DIM SHARED EmojiOn AS RCStateVar
 DIM SHARED OptExpl AS RCStateVar
 DIM SHARED OptExplArr AS RCStateVar
 DIM SHARED AssertsOn AS RCStateVar
@@ -1216,6 +1217,7 @@ REDIM SHARED useLibList$(4, 10)
 
 'RCStateVars (feature and required recompile tracking)
 ClearRCStateVar ColorSet
+ClearRCStateVar EmojiOn
 ClearRCStateVar OptExpl: IF ForceOptExpl THEN ForceRCStateVar OptExpl, 1
 ClearRCStateVar OptExplArr
 ClearRCStateVar AssertsOn
@@ -1229,6 +1231,8 @@ recompile:
 recompile = 0 'reset stray flag
 
 ExecuteRCStateVar ColorSet
+ExecuteRCStateVar EmojiOn
+EmojiStyle = 0 '0=not specified, 1=color, 2=mono
 ExecuteRCStateVar OptExpl
 ExecuteRCStateVar OptExplArr
 ExecuteRCStateVar AssertsOn
@@ -1750,6 +1754,9 @@ IF firstLine = 1 THEN
     ELSEIF GetRCStateVar(ColorSet) = 2 AND ideprogname$ <> "color0.bi" AND ideprogname$ <> "color32.bi" THEN
         WriteBufLine autoIncludeBuffer, "internal\support\color\color32.bi"
     END IF
+    IF GetRCStateVar(EmojiOn) AND ideprogname$ <> "emoji.bi" THEN
+        WriteBufLine autoIncludeBuffer, "internal\support\emoji\emoji.bi"
+    END IF
     'add "AtTop" files of used libraries
     ullUB = UBOUND(useLibList$, 2)
     FOR i = ullUB TO 0 STEP -1 'in reversed order to pull dependencies before they're needed
@@ -1922,6 +1929,12 @@ DO
 
         IF temp$ = "$COLOR:32" THEN
             SetRCStateVar ColorSet, 2
+            IF recompile GOTO do_recompile
+            GOTO finishedlinepp
+        END IF
+
+        IF temp$ = "$EMOJI" OR temp$ = "$EMOJI:COLOR" OR temp$ = "$EMOJI:MONO" THEN
+            SetRCStateVar EmojiOn, 1
             IF recompile GOTO do_recompile
             GOTO finishedlinepp
         END IF
@@ -3649,6 +3662,22 @@ DO
         IF a3u$ = "$COLOR:32" THEN
             layout$ = SCase$("$Color:32")
             IF GetRCStateVar(ColorSet) = 1 THEN a$ = "$COLOR:0 already set, cannot use both color sets together": GOTO errmes
+            GOTO finishednonexec
+        END IF
+
+        IF a3u$ = "$EMOJI" THEN
+            layout$ = SCase$("$Emoji")
+            GOTO finishednonexec
+        END IF
+        IF LEFT$(a3u$, 7) = "$EMOJI:" THEN
+            'the style is only a default for the program at runtime, so it doesn't need a recompile
+            SELECT CASE MID$(a3u$, 8)
+                CASE "COLOR": layout$ = SCase$("$Emoji:Color"): i = 1
+                CASE "MONO": layout$ = SCase$("$Emoji:Mono"): i = 2
+                CASE ELSE: a$ = "Expected $EMOJI, $EMOJI:COLOR or $EMOJI:MONO": GOTO errmes
+            END SELECT
+            IF EmojiStyle <> 0 AND EmojiStyle <> i THEN a$ = "$EMOJI:COLOR and $EMOJI:MONO cannot be used together": GOTO errmes
+            EmojiStyle = i
             GOTO finishednonexec
         END IF
 
@@ -13434,6 +13463,9 @@ END IF
 IF ResizeScale THEN
     WriteBufLine bh, "ScreenResizeScale=" + _TOSTR$(ResizeScale) + ";"
 END IF
+IF EmojiStyle = 2 THEN
+    WriteBufLine bh, "EmojiSetDefaultStyle(EMOJI_STYLE_MONO);"
+END IF
 
 IF GetRCStateVar(vWatchOn) THEN
     vWatchVariable "", 1
@@ -14010,6 +14042,7 @@ IF DEPENDENCY(DEPENDENCY_DEVICEINPUT) THEN makedeps$ = makedeps$ + " DEP_DEVICEI
 IF DEPENDENCY(DEPENDENCY_ZLIB) THEN makedeps$ = makedeps$ + " DEP_ZLIB=y"
 IF DEPENDENCY(DEPENDENCY_EMBED) THEN makedeps$ = makedeps$ + " DEP_EMBED=y"
 IF GetRCStateVar(ConsoleOn) THEN makedeps$ = makedeps$ + " DEP_CONSOLE=y"
+IF GetRCStateVar(EmojiOn) THEN makedeps$ = makedeps$ + " DEP_EMOJI=y"
 'ExeIconSet is not boolean, but a line number
 IF ExeIconSet <> 0 OR VersionInfoSet THEN makedeps$ = makedeps$ + " DEP_ICON_RC=y"
 
