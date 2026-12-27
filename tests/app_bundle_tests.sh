@@ -18,10 +18,6 @@ echo "data" > "$RESULTS_DIR/beside.txt"
 # Args: test case, output name, value for MacAppBundle
 compile()
 {
-    # The make shipped with macOS can miss a change made within the same second,
-    # which results in the previous program being linked again (issue #848)
-    rm -f ./internal/temp*/qbx.o
-
     "$QB64" -x -f:MacAppBundle=$3 "$TEST_CASES/$1.bas" -o "$RESULTS_DIR/$2" 1>"$RESULTS_DIR/compile_result.txt" 2>&1
 }
 
