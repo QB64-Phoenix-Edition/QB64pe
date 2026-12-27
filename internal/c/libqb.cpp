@@ -20,6 +20,7 @@
 #include "compression.h"
 #include "console.h"
 #include "datetime.h"
+#include "emoji.h"
 #include "encoding.h"
 #include "error_handle.h"
 #include "event.h"
@@ -10259,6 +10260,12 @@ void printchr(int32 character) {
 
     if (f >= 32) { // custom font
 
+        if (FontUsesColor(f, im)) {
+            auto codepoint = uint8_t(character);
+            FontDrawTextColorASCII(f, x, y, &codepoint, 1, false);
+            return;
+        }
+
         // 8-bit / alpha-disabled 32-bit / dont-blend(alpha may still be applied)
         if ((im->bytes_per_pixel == 1) || ((im->bytes_per_pixel == 4) && (im->alpha_disabled)) || (fontflags[f] & FONT_LOAD_DONTBLEND)) {
 
@@ -10441,6 +10448,33 @@ void printchr(int32 character) {
     return;
 
 } // printchr
+
+/// @brief Returns the width of a string in pixels if the font of the image can draw emoji
+static int32_t emojitextwidth(const uint8_t *text, int32_t length, const img_struct *im) {
+    auto width = fontwidth[im->font];
+    auto emojiWidth = EmojiPixelWidth(width, fontheight[im->font]);
+    int32_t total = 0, start = 0, i = 0;
+    EmojiMatch emoji;
+
+    auto addText = [&]() {
+        if (i > start)
+            total += width ? width * (i - start) : FontPrintWidthASCII(font[im->font], text + start, i - start);
+    };
+
+    while (i < length) {
+        if (EmojiMatchUTF8(text + i, length - i, emoji)) {
+            addText();
+            total += emojiWidth;
+            i += int32_t(emoji.length);
+            start = i;
+        } else {
+            i++;
+        }
+    }
+    addText();
+
+    return total;
+}
 
 /// @brief Returns the width of a character in pixels.
 /// Note: Only called by qbs_print().
@@ -10681,6 +10715,9 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
     int32 i, i2, entered_new_line, x, x2, y, y2, z, z2, w;
     entered_new_line = 0;
     static uint32 character;
+    int32 columns; // how many character cells were printed
+    EmojiMatch emoji;
+    auto has_emoji = EmojiIsEnabled(write_page);
 
     if (write_page->console) {
         if (str->len)
@@ -10731,6 +10768,32 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
     for (i = 0; i < str->len; i++) {
 
         character = str->chr[i];
+        columns = 1;
+
+        if (has_emoji && EmojiMatchUTF8(str->chr + i, str->len - i, emoji)) {
+            x = fontwidth[write_page->font];
+            y = fontheight[write_page->font];
+            w = EmojiPixelWidth(x, y);
+            x2 = x ? write_page->width / x : write_page->width; // units per line
+            if (x) {
+                columns = EmojiCellCount(x, y);
+                if (columns > x2)
+                    columns = 1;
+            }
+
+            if (lprint) {
+                lprint_buffered = 1;
+                lpos += columns - 1;
+            }
+            entered_new_line = 0;
+
+            if (write_page->cursor_x > 1 && (write_page->cursor_x - 1 + (x ? columns : w)) > x2)
+                newline();
+
+            EmojiDraw(write_page->font, emoji.id, (write_page->cursor_x - 1) * (x ? x : 1), (write_page->cursor_y - 1) * y, x ? x * columns : w, y, false);
+            i += int32(emoji.length) - 1;
+            goto character_printed;
+        }
 
         // The active font's UNICODE flag describes the font renderer, not the
         // representation of a normal QB string passed to PRINT. qbs_print()
@@ -10916,6 +10979,8 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
         // ###print the character
         printchr(character);
 
+    character_printed:
+
         // ###advance lpos, begin new line if necessary
         if (lprint) {
             lpos++;
@@ -10929,7 +10994,7 @@ void qbs_print(qbs *str, int32_t finish_on_new_line) {
 
         // ###advance cursor
         if (fontwidth[write_page->font]) {
-            write_page->cursor_x++;
+            write_page->cursor_x += columns;
         } else {
             write_page->cursor_x += w;
         }
@@ -18381,6 +18446,44 @@ void sub__copypalette(int32 i, int32 i2, int32 passed) {
     memcpy(img[i2].pal, img[i].pal, 1024);
 }
 
+void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed);
+
+/// @brief _PRINTSTRING for strings that contain emoji (graphics modes only). This always uses the current write page
+static void printstring_emoji(float x, float y, const qbs *text) {
+    auto im = write_page;
+    auto old_x = im->x, old_y = im->y;
+    auto height = fontheight[im->font];
+    auto emojiWidth = EmojiPixelWidth(fontwidth[im->font], height);
+    int32_t start = 0, i = 0;
+    EmojiMatch emoji;
+
+    auto printText = [&]() {
+        if (i > start) {
+            qbs part = {};
+            part.chr = text->chr + start;
+            part.len = i - start;
+            sub__printstring(x, y, &part, 0, 0);
+            x += emojitextwidth(part.chr, part.len, im);
+        }
+    };
+
+    while (i < text->len) {
+        if (EmojiMatchUTF8(text->chr + i, text->len - i, emoji)) {
+            printText();
+            EmojiDraw(im->font, emoji.id, int32_t(x), int32_t(y), emojiWidth, height, true);
+            x += emojiWidth;
+            i += int32_t(emoji.length);
+            start = i;
+        } else {
+            i++;
+        }
+    }
+    printText();
+
+    im->x = old_x;
+    im->y = old_y;
+}
+
 void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     if (is_error_pending())
         return;
@@ -18446,6 +18549,11 @@ void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     if (!text->len)
         goto printstring_exit;
 
+    if (EmojiIsEnabled(write_page) && EmojiFindUTF8(text->chr, text->len)) {
+        printstring_emoji(x, y, text);
+        goto printstring_exit;
+    }
+
     static uint32 w, h, z, z2, z3, a, a2, a3, color, background_color, f;
     static uint32 *lp;
     static uint8 *cp;
@@ -18457,6 +18565,11 @@ void sub__printstring(float x, float y, qbs *text, int32 i, int32 passed) {
     h = fontheight[f];
 
     if (f >= 32) { // custom font
+
+        if (FontUsesColor(f, im)) {
+            FontDrawTextColorASCII(f, x, y, text->chr, text->len, true);
+            goto printstring_exit;
+        }
 
         // 8-bit / alpha-disabled 32-bit / dont-blend(alpha may still be applied)
         if ((im->bytes_per_pixel == 1) || ((im->bytes_per_pixel == 4) && (im->alpha_disabled)) || (fontflags[f] & FONT_LOAD_DONTBLEND)) {
@@ -18679,6 +18792,9 @@ int32_t func__printwidth(qbs *text, int32_t screenhandle, int32_t passed) {
     if (text->len == 0)
         return 0; // No point calculating an empty string
 
+    if (EmojiIsEnabled(&img[screenhandle]))
+        return emojitextwidth(text->chr, text->len, &img[screenhandle]);
+
     if (img[screenhandle].text) { // Return LEN(text) in non-graphic modes
         // error(5);
         return text->len;
@@ -18694,14 +18810,24 @@ int32_t func__printwidth(qbs *text, int32_t screenhandle, int32_t passed) {
 }
 
 /// @brief f = _LOADFONT(ttf_filename$, height[, "monospace,dontblend,unicode,memory"][, index])
-/// @param qbsFileName The font file path name or a font memory buffer when loading from memory
+/// @param qbsFileName The font file path name or a font memory buffer when loading from memory. This has to be empty for "systememoji"
 /// @param size The font height in pixels
-/// @param qbsRequirements This can be monospace, dontblend, unicode, memory
+/// @param qbsRequirements This can be monospace, dontblend, unicode, memory, automono, color, systememoji
 /// @param font_index The index of the font to load from a font collection
 /// @param passed Which optional arguments were passed
 /// @return Returns a valid handle on success or zero on failure
 int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequirements, int32_t font_index, int32_t passed) {
-    if (is_error_pending() || !qbsFileName->len)
+    if (is_error_pending())
+        return INVALID_FONT_HANDLE;
+
+    // the font that comes with the operating system does not have a file name
+    auto isSystemEmoji = (passed & 1) && LibQB::ASCII::StringContainsIgnoreCase(LibQB::QBS::ToStringView(qbsRequirements), "SYSTEMEMOJI");
+    if (isSystemEmoji && qbsFileName->len) {
+        error(5);
+        return INVALID_FONT_HANDLE;
+    }
+
+    if (!isSystemEmoji && !qbsFileName->len)
         return INVALID_FONT_HANDLE; // return invalid handle for any garbage input
 
     // validate size
@@ -18748,6 +18874,11 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
             options |= FONT_LOAD_AUTOMONO;
             image_log_trace("Automatic monospacing requested");
         }
+
+        if (LibQB::ASCII::StringContainsIgnoreCase(requirements, "COLOR")) {
+            options |= FONT_LOAD_COLOR;
+            image_log_trace("Color glyphs requested");
+        }
     }
 
     // Check if a font index was requested
@@ -18758,10 +18889,12 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
         font_index = 0;
     }
 
-    uint8_t *content;
-    int32_t bytes;
+    uint8_t *content = nullptr;
+    int32_t bytes = 0;
 
-    if (isLoadFromMemory) {
+    if (isSystemEmoji) {
+        image_log_trace("Loading the emoji font of the system");
+    } else if (isLoadFromMemory) {
         content = qbsFileName->chr; // we should not free this!!!
         bytes = qbsFileName->len;
         image_log_trace("Loading font from memory. Size = %i", bytes);
@@ -18771,7 +18904,7 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
         image_log_trace("Loading font from file %s", fileName.c_str());
     }
 
-    if (!content)
+    if (!content && !isSystemEmoji)
         return INVALID_FONT_HANDLE; // Return invalid handle if loading the image failed
 
     // open the font
@@ -18793,7 +18926,7 @@ int32_t func__loadfont(const qbs *qbsFileName, int32_t size, const qbs *qbsRequi
     i = lastfont;
 
 got_font_index:
-    auto h = FontLoad(content, bytes, size, font_index, options);
+    auto h = isSystemEmoji ? FontLoadSystemEmoji(size, font_index, options) : FontLoad(content, bytes, size, font_index, options);
 
     if (!isLoadFromMemory)
         free(content); // free font memory if it was loaded from a file
@@ -19003,6 +19136,7 @@ void sub__freefont(int32 f) {
         }
     }
     // remove font
+    FontForgetFallbacks(f);
     FontFree(font[f]);
     font[f] = NULL;
 }
