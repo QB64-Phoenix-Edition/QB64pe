@@ -34,7 +34,9 @@ Before using QB64-PE make sure to install the Xcode command line tools with:
 xcode-select --install
 ```
 
-Run ```./setup_osx.command``` to compile QB64-PE for your OS version.
+Run ```./setup_osx.command``` to compile QB64-PE for your OS version. This also creates ```QB64-PE.app```, which can be moved to the Applications folder or added to the Dock. It uses the folder QB64-PE was compiled in, so that folder has to stay where it is. If you move it, run ```./setup_osx.command``` again.
+
+To also get an application bundle for the programs you compile, enable _Create macOS application bundle_ in _Options > Compiler Settings_, or use ```-f:MacAppBundle=true``` on the command line. The bundle uses the icon specified with ```$EXEICON```. See [the build system documentation](docs/build-system.md#macos-application-bundles) for details.
 
 ### Linux
 

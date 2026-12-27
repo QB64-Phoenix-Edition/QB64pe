@@ -36,6 +36,7 @@ DIM SHARED ExtraCppFlags$, ExtraLinkerFlags$
 DIM SHARED StripDebugSymbols AS LONG
 DIM SHARED OptimizeCppProgram AS LONG
 DIM SHARED SplitObjectFiles AS LONG
+DIM SHARED MacAppBundle AS LONG
 DIM SHARED WriteCppImmediately AS LONG
 DIM SHARED IncludeDebugInfo AS LONG
 DIM SHARED AbsoluteDebugPaths AS LONG

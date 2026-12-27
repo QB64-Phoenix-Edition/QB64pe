@@ -80,6 +80,8 @@ Repository Layout
     - Verifies the output of `make-dist.sh` is a functioning distribution of QB64-PE
   - `run_dist_tests.sh`
     - Runs the distribution test collections.
+  - `app_bundle_tests.sh`
+    - Verifies the application bundles created by the `MacAppBundle` setting, does nothing on other platforms.
   - `run_tests.sh`
     - Runs all individual test collections.
   - `run_c_tests.sh`
@@ -92,6 +94,24 @@ Repository Layout
   - Used only for compiled QB64-PE directly from a clone of the repository (not a release, we distribute QB64-PE already compiled in the Windows release)
 - `Makefile`
   - Used for building QB64 programs.
+
+macOS Application Bundles
+-------------------------
+
+`internal/support/macos/make_app.sh` wraps an executable in a macOS application bundle (`.app`). `setup_osx.command` uses it to create `QB64-PE.app`, and QB64-PE uses it for the programs it compiles when the `MacAppBundle` setting is on. The regular executable is always created too, the bundle contains a copy of it. No bundle is created for `$CONSOLE:ONLY` programs.
+
+The `QB64PEWorkingDir` key in the `Info.plist` of the bundle tells `libqb` which folder the program starts in:
+
+| Value | Folder |
+| :---- | :----- |
+| `parent` | The folder containing the bundle, the same as for the regular executable. This is the default. |
+| `resources` | `Contents/Resources` inside of the bundle, for programs which bring their files along. Run `make_app.sh` with `--workdir resources` to use this. Sign the bundle again after adding files: `codesign --force --sign - Name.app` |
+
+Bundles without that key start in `Contents/Resources`, or in `Contents/MacOS` for `$CONSOLE:ONLY` programs.
+
+If `QB64-PE.app` isn't next to the `internal` folder, it uses the QB64-PE folder recorded in `Contents/Resources/qb64pe_root.txt`. After compiling a new `qb64pe` by hand, run `make_app.sh` or `setup_osx.command` to update the bundle.
+
+Bundles are only signed ad-hoc. macOS blocks such applications if they were downloaded until the user approves them, and may run them from a temporary location where files next to the bundle are not available. Use `$EMBED` or the `resources` folder for programs you intend to share.
 
 Makefile Usage and Parameters
 -----------------------------
@@ -125,6 +145,7 @@ These flags controls whether certain dependencies are compiled in or not. All of
 | `DEP_PRINTER` | Adds `_PRINTIMAGE` support. |
 | `DEP_ICON` | Adds `_ICON` support. |
 | `DEP_ICON_RC` | Adds `$EXEICON` and `$VERSIONINFO` support, compiles `.rc` file into the executable on Windows |
+| `DEP_ICON_EMBED` | Embeds the `$EXEICON` file into the executable on macOS, where it is used as the Dock icon. Ignored on other platforms. |
 | `DEP_FONT` | Enables various `_FONT` related support. |
 | `DEP_DEVICEINPUT` | Enables game controller input support. |
 | `DEP_ZLIB` | Adds `_DEFLATE` and `_INFLATE` support. |

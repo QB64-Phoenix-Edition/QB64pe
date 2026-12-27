@@ -26,6 +26,9 @@
 #else
 #    include <sys/statvfs.h>
 #endif
+#ifdef QB64_MACOSX
+#    include <CoreFoundation/CoreFoundation.h>
+#endif
 
 #ifdef QB64_BACKSLASH_FILESYSTEM
 #    define FS_PATH_SEPARATOR '\\'
@@ -761,6 +764,50 @@ void FS_SaveStartDirectory() {
         qbs_set(g_startDir, func__cwd());
     }
 }
+
+#ifdef QB64_MACOSX
+/// @brief Returns the directory a program inside of an application bundle asked to start in.
+/// This is controlled by the QB64PEWorkingDir key in the Info.plist of the bundle:
+///   "parent"    is the directory containing the bundle, where an unbundled executable would have been.
+///   "resources" is Contents/Resources inside of the bundle.
+/// @return The directory, or an empty string if not running from a bundle or if the key is not present.
+std::string FS_GetMacBundleWorkingDirectory() {
+    std::string directory;
+
+    auto bundle = CFBundleGetMainBundle();
+    if (bundle == nullptr) {
+        return directory;
+    }
+
+    auto value = CFBundleGetValueForInfoDictionaryKey(bundle, CFSTR("QB64PEWorkingDir"));
+    if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) {
+        return directory;
+    }
+
+    auto mode = static_cast<CFStringRef>(value);
+    CFURLRef url = nullptr;
+
+    if (CFStringCompare(mode, CFSTR("parent"), 0) == kCFCompareEqualTo) {
+        auto bundleUrl = CFBundleCopyBundleURL(bundle);
+        if (bundleUrl != nullptr) {
+            url = CFURLCreateCopyDeletingLastPathComponent(kCFAllocatorDefault, bundleUrl);
+            CFRelease(bundleUrl);
+        }
+    } else if (CFStringCompare(mode, CFSTR("resources"), 0) == kCFCompareEqualTo) {
+        url = CFBundleCopyResourcesDirectoryURL(bundle);
+    }
+
+    if (url != nullptr) {
+        char path[FS_PATHNAME_LENGTH_MAX];
+        if (CFURLGetFileSystemRepresentation(url, true, reinterpret_cast<UInt8 *>(path), sizeof(path))) {
+            directory = path;
+        }
+        CFRelease(url);
+    }
+
+    return directory;
+}
+#endif
 
 /// @brief Return the startup directory.
 /// @return A qbs containing the directory path.

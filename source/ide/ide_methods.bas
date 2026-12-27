@@ -16336,7 +16336,7 @@ FUNCTION ideCompilerSettingsBox
 
     '-------- init dialog box & objects --------
     i = 0
-    idepar p, 48, _IIF(os$ = "WIN", 18, 17), "Compiler Settings"
+    idepar p, 48, _IIF(os$ = "WIN" OR MacOSX <> 0, 18, 17), "Compiler Settings"
 
     i = i + 1: ocpChk = i
     o(i).typ = 4 'check box
@@ -16397,9 +16397,17 @@ FUNCTION ideCompilerSettingsBox
         o(i).sel = ABS(UseSystemMinGW)
     END IF
 
+    IF MacOSX THEN
+        i = i + 1: mabChk = i
+        o(i).typ = 4 'check box
+        o(i).y = 16
+        o(i).nam = idenewtxt("Cr#eate macOS application bundle (.app)")
+        o(i).sel = ABS(MacAppBundle)
+    END IF
+
     i = i + 1: okBut = i: caBut = i + 1
     o(i).typ = 3 'action buttons
-    o(i).y = _IIF(os$ = "WIN", 18, 17)
+    o(i).y = _IIF(os$ = "WIN" OR MacOSX <> 0, 18, 17)
     o(i).txt = idenewtxt("#OK" + sep + "#Cancel"): o(i).dft = 1
     '-------- end of init dialog box & objects --------
 
@@ -16535,6 +16543,11 @@ FUNCTION ideCompilerSettingsBox
                 IF UseSystemMinGW <> v% THEN UseSystemMinGW = v%: optChg% = _TRUE
             END IF
 
+            IF MacOSX THEN
+                v% = o(mabChk).sel: IF v% <> 0 THEN v% = _TRUE
+                IF MacAppBundle <> v% THEN MacAppBundle = v%: optChg% = _TRUE
+            END IF
+
             IF optChg% THEN
                 'save changes
                 WriteConfigSetting compilerSettingsSection$, "OptimizeCppProgram", BoolToTFString$(OptimizeCppProgram)
@@ -16547,6 +16560,8 @@ FUNCTION ideCompilerSettingsBox
                 WriteConfigSetting compilerSettingsSection$, "ExtraLinkerFlags", ExtraLinkerFlags$
 
                 WriteConfigSetting compilerSettingsSection$, "MaxParallelProcesses", _TOSTR$(MaxParallelProcesses)
+
+                IF MacOSX THEN WriteConfigSetting compilerSettingsSection$, "MacAppBundle", BoolToTFString$(MacAppBundle)
 
                 IF os$ = "WIN" THEN
                     WriteConfigSetting compilerSettingsSection$, "UseSystemMinGW", BoolToTFString$(UseSystemMinGW)

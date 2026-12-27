@@ -13,7 +13,11 @@ $CONSOLE
 'Initially the "SCREEN" will be hidden, if the -x option is used it will never be created
 $SCREENHIDE
 
-$EXEICON:'./qb64pe.ico'
+$IF MACOSX THEN
+    $EXEICON:'./qb64pe.icns'
+$ELSE
+    $EXEICON:'./qb64pe.ico'
+$END IF
 
 $VERSIONINFO:CompanyName='QB64 Phoenix Edition'
 $VERSIONINFO:FileDescription='QB64 IDE and Compiler'
@@ -23,6 +27,9 @@ $VERSIONINFO:LegalTrademarks=''
 $VERSIONINFO:OriginalFilename='qb64pe.exe'
 $VERSIONINFO:ProductName='QB64-PE'
 $VERSIONINFO:Comments='QB64 is a modern extended BASIC programming language that retains QB4.5/QBasic compatibility and compiles native binaries for Windows, Linux and macOS.'
+
+'This must come first, everything else expects to be in the qb64pe folder
+IF INSTR(_OS$, "[MACOSX]") THEN FindMacInstallFolder
 
 '$INCLUDE:'global\version.bas'
 '$INCLUDE:'global\settings.bas'
@@ -87,7 +94,7 @@ IF _DIREXISTS("internal") = 0 THEN
     PRINT "QB64-PE cannot locate the 'internal' folder"
     PRINT
     PRINT "Check that QB64-PE has been extracted properly."
-    PRINT "For MacOSX, launch 'qb64pe_start.command' or enter './qb64pe' in Terminal."
+    PRINT "For macOS, run 'setup_osx.command' to create 'QB64-PE.app', or enter './qb64pe' in Terminal."
     PRINT "For Linux, in the console enter './qb64pe'."
     DO
         _LIMIT 1
@@ -262,6 +269,7 @@ NEXT
 
 DIM SHARED extension AS STRING
 DIM SHARED path.exe$, path.source$, lastBinaryGenerated$
+DIM SHARED lastMacAppExecutable$ 'executable within the .app made for lastBinaryGenerated$, empty if none
 extension$ = ".exe"
 IF os$ = "LNX" THEN extension$ = "" 'no extension under Linux
 
@@ -997,6 +1005,9 @@ IF C = 9 THEN 'run
         END IF
 
         IF path.exe$ = "./" THEN path.exe$ = ""
+
+        'Running from within the application bundle gives the program its icon
+        IF LEN(lastMacAppExecutable$) _ANDALSO _FILEEXISTS(lastMacAppExecutable$) THEN ExecuteName$ = _FULLPATH$(lastMacAppExecutable$)
 
         IF GetRCStateVar(ConsoleOn) > 0 OR LoggingEnabled THEN 'needed for all handlers, hence LoggingEnabled instead LogToConsole
 
@@ -14027,6 +14038,7 @@ IF DEPENDENCY(DEPENDENCY_EMBED) THEN makedeps$ = makedeps$ + " DEP_EMBED=y"
 IF GetRCStateVar(ConsoleOn) THEN makedeps$ = makedeps$ + " DEP_CONSOLE=y"
 'ExeIconSet is not boolean, but a line number
 IF ExeIconSet <> 0 OR VersionInfoSet THEN makedeps$ = makedeps$ + " DEP_ICON_RC=y"
+IF ExeIconSet <> 0 AND MacOSX <> 0 THEN makedeps$ = makedeps$ + " DEP_ICON_EMBED=y"
 
 IF DEPENDENCY(DEPENDENCY_MINIAUDIO) THEN makedeps$ = makedeps$ + " DEP_AUDIO_MINIAUDIO=y"
 
@@ -14492,6 +14504,7 @@ IF path.exe$ = "../../" OR path.exe$ = "..\..\" THEN path.exe$ = DefaultExeSaveF
 IF _FILEEXISTS(path.exe$ + file$ + extension$) THEN
     compfailed = 0
     lastBinaryGenerated$ = path.exe$ + file$ + extension$
+    IF MacOSX THEN CreateMacAppBundle (lastBinaryGenerated$), _IIF(ExeIconSet <> 0, ExeIconFile$, "")
 ELSE
     compfailed = 1 'detect compilation failure
 END IF
@@ -14822,6 +14835,8 @@ FUNCTION ParseCMDLineArgs$ ()
                         IF NOT ParseBooleanSetting&(token$, StripDebugSymbols) THEN CMDLineSettingsError token$, 1, 1
                     CASE ":splitobjectfiles"
                         IF NOT ParseBooleanSetting&(token$, SplitObjectFiles) THEN CMDLineSettingsError token$, 1, 1
+                    CASE ":macappbundle"
+                        IF NOT ParseBooleanSetting&(token$, MacAppBundle) THEN CMDLineSettingsError token$, 1, 1
                     CASE ":absolutedebugpaths"
                         IF NOT ParseBooleanSetting&(token$, AbsoluteDebugPaths) THEN CMDLineSettingsError token$, 1, 1
                     CASE ":extracppflags"
@@ -14954,6 +14969,8 @@ SUB CMDLineTemporarySettingsHelp
     PRINT "  -f:StripDebugSymbols=[true|false]     Strip C++ Symbols from executable"
     PRINT "  -f:SplitObjectFiles=[true|false]      Build the C++ as multiple object"
     PRINT "                                        files instead of a single one"
+    PRINT "  -f:MacAppBundle=[true|false]          Also create an application bundle"
+    PRINT "                                        (.app) with icon, macOS only"
     PRINT "  -f:AbsoluteDebugPaths=[true|false]    Name source files by absolute path in"
     PRINT "                                        the C++ debug info, instead of"
     PRINT "                                        relative to the main source file"
