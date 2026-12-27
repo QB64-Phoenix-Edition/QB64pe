@@ -170,6 +170,7 @@ DIM SHARED viLegalCopyright$, viLegalTrademarks$, viOriginalFilename$
 DIM SHARED viProductName$, viProductVersion$, viComments$, viWeb$
 
 DIM SHARED ColorSet AS RCStateVar
+DIM SHARED EmojiOn AS RCStateVar
 DIM SHARED OptExpl AS RCStateVar
 DIM SHARED OptExplArr AS RCStateVar
 DIM SHARED AssertsOn AS RCStateVar
@@ -1231,6 +1232,7 @@ REDIM SHARED useLibList$(4, 10)
 
 'RCStateVars (feature and required recompile tracking)
 ClearRCStateVar ColorSet
+ClearRCStateVar EmojiOn
 ClearRCStateVar OptExpl: IF ForceOptExpl THEN ForceRCStateVar OptExpl, 1
 ClearRCStateVar OptExplArr
 ClearRCStateVar AssertsOn
@@ -1244,6 +1246,7 @@ recompile:
 recompile = 0 'reset stray flag
 
 ExecuteRCStateVar ColorSet
+ExecuteRCStateVar EmojiOn
 ExecuteRCStateVar OptExpl
 ExecuteRCStateVar OptExplArr
 ExecuteRCStateVar AssertsOn
@@ -1765,6 +1768,9 @@ IF firstLine = 1 THEN
     ELSEIF GetRCStateVar(ColorSet) = 2 AND ideprogname$ <> "color0.bi" AND ideprogname$ <> "color32.bi" THEN
         WriteBufLine autoIncludeBuffer, "internal\support\color\color32.bi"
     END IF
+    IF GetRCStateVar(EmojiOn) AND ideprogname$ <> "emoji.bi" THEN
+        WriteBufLine autoIncludeBuffer, "internal\support\emoji\emoji.bi"
+    END IF
     'add "AtTop" files of used libraries
     ullUB = UBOUND(useLibList$, 2)
     FOR i = ullUB TO 0 STEP -1 'in reversed order to pull dependencies before they're needed
@@ -1939,6 +1945,14 @@ DO
             SetRCStateVar ColorSet, 2
             IF recompile GOTO do_recompile
             GOTO finishedlinepp
+        END IF
+
+        'there are about 2000 emoji constants, so only include these if the program uses any
+        IF GetRCStateVar(EmojiOn) = 0 THEN
+            IF INSTR(temp$, "_EMOJI" + "_") THEN 'split, so that the compiler itself does not match
+                SetRCStateVar EmojiOn, 1
+                IF recompile GOTO do_recompile
+            END IF
         END IF
 
         IF LEFT$(temp$, 11) = "$USELIBRARY" THEN
@@ -3207,7 +3221,7 @@ DO
                 a$ = ReadBufLine$(autoIncludeBuffer)
                 IF a$ = "-----" THEN mainEndLine = 3: GOTO autoInclude_prepass '"AfterMain" is done
                 autoIncludingFile = 1
-                IF RIGHT$(a$, 18) = "beforefirstline.bi" OR RIGHT$(a$, 16) = "afterlastline.bm" THEN
+                IF RIGHT$(a$, 18) = "beforefirstline.bi" OR RIGHT$(a$, 16) = "afterlastline.bm" OR RIGHT$(a$, 14) = "emoji\emoji.bi" THEN
                     autoIncludingFile = -1
                 END IF
                 includingFromRoot = 1
@@ -12863,7 +12877,7 @@ DO
                     a$ = ReadBufLine$(autoIncludeBuffer)
                     IF a$ = "-----" THEN mainEndLine = 3: GOTO autoInclude '"AfterMain" is done
                     autoIncludingFile = 1
-                    IF RIGHT$(a$, 18) = "beforefirstline.bi" OR RIGHT$(a$, 16) = "afterlastline.bm" THEN
+                    IF RIGHT$(a$, 18) = "beforefirstline.bi" OR RIGHT$(a$, 16) = "afterlastline.bm" OR RIGHT$(a$, 14) = "emoji\emoji.bi" THEN
                         autoIncludingFile = -1
                     END IF
                     includingFromRoot = 1
@@ -29965,7 +29979,7 @@ FUNCTION validname (a$)
         l = LEN(a$)
     END IF
 
-    IF ideprogname$ <> "beforefirstline.bi" AND ideprogname$ <> "afterlastline.bm" THEN
+    IF ideprogname$ <> "beforefirstline.bi" AND ideprogname$ <> "afterlastline.bm" AND ideprogname$ <> "emoji.bi" THEN
         IF autoIncludingFile <> -1 THEN
             'check for single, leading underscore
             IF l >= 2 THEN
