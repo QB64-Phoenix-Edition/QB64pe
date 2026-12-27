@@ -6,10 +6,14 @@
 
 #include "qbs.h"
 #include <cstdint>
+#include <string>
 
 void FS_SaveStartDirectory();
 bool FS_DirectoryExists(const char *path);
 bool FS_FileExists(const char *path);
+#ifdef QB64_MACOSX
+std::string FS_GetMacBundleWorkingDirectory();
+#endif
 
 qbs *func__cwd();
 qbs *func__dir(qbs *qbsContext);

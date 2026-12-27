@@ -26133,10 +26133,16 @@ int main(int argc, char *argv[]) {
     }
 #elif defined(QB64_MACOSX)
     {
-        char pathbuf[65536];
-        uint32_t pathbufsize = sizeof(pathbuf);
-        _NSGetExecutablePath(pathbuf, &pathbufsize);
-        chdir(dirname(pathbuf));
+        // Application bundles made by QB64-PE say where they want to start
+        auto bundleWorkingDir = FS_GetMacBundleWorkingDirectory();
+        if (!bundleWorkingDir.empty()) {
+            chdir(bundleWorkingDir.c_str());
+        } else {
+            char pathbuf[65536];
+            uint32_t pathbufsize = sizeof(pathbuf);
+            _NSGetExecutablePath(pathbuf, &pathbufsize);
+            chdir(dirname(pathbuf));
+        }
     }
 #endif
 

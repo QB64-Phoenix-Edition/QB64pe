@@ -1,0 +1,7 @@
+$CONSOLE
+$SCREENHIDE
+$EXEICON:'./icon.ico'
+_DEST _CONSOLE
+PRINT _CWD$
+IF _FILEEXISTS("beside.txt") THEN PRINT "found"
+SYSTEM

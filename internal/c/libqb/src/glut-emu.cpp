@@ -6,6 +6,7 @@
 #include "libqb-common.h"
 
 #include "completion.h"
+#include "filesystem.h"
 #include "graphics.h"
 #include "logging.h"
 #include "mutex.h"
@@ -17,6 +18,9 @@
 #elif defined(QB64_MACOSX)
 #    define GLFW_EXPOSE_NATIVE_COCOA
 #    define GLFW_EXPOSE_NATIVE_NSGL
+#    include <CoreGraphics/CoreGraphics.h>
+#    include <objc/message.h>
+#    include <objc/runtime.h>
 #elif defined(QB64_LINUX)
 #    include <X11/XKBlib.h>
 #    include <X11/Xatom.h>
@@ -846,7 +850,7 @@ class GLUTEmu {
                     image[1].width = 16;
                     image[1].height = 16;
 
-                    glfwSetWindowIcon(window, 2, image);
+                    WindowSetIconImages(2, image);
                 }
 
                 return;
@@ -885,7 +889,7 @@ class GLUTEmu {
                 images[1].width = imgSmall->width;
                 images[1].height = imgSmall->height;
 
-                glfwSetWindowIcon(window, 2, images);
+                WindowSetIconImages(2, images);
             }
         } else {
             if (!Image_IsHandleValid(largeImageHandle) && !Image_IsHandleValid(smallImageHandle)) {
@@ -2458,6 +2462,13 @@ class GLUTEmu {
         }
 #endif
 
+#ifdef QB64_MACOSX
+        // main() already moved to the directory requested by the bundle, don't let GLFW change it to Contents/Resources
+        if (!FS_GetMacBundleWorkingDirectory().empty()) {
+            glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE);
+        }
+#endif
+
         if (glfwInit() == GLFW_TRUE) {
             libqb_log_trace("GLFW %s initialized", glfwGetVersionString());
             monitor = WindowGetCurrentMonitorInfo();
@@ -3010,10 +3021,56 @@ class GLUTEmu {
 #elif defined(QB64_MACOSX)
     bool WindowLoadResourceIconNative(int resourceId = 0) {
         (void)resourceId;
-        libqb_log_warn("WindowLoadResourceIconNative is not implemented on macOS, using default icon");
-        return false;
+
+        // The equivalent of a resource icon is the one in the application bundle, which macOS already uses
+        auto bundle = CFBundleGetMainBundle();
+        return bundle != nullptr && CFBundleGetValueForInfoDictionaryKey(bundle, CFSTR("CFBundleIconFile")) != nullptr;
+    }
+
+    /// @brief Sets the Dock icon. macOS has no window icons, so glfwSetWindowIcon() does nothing there.
+    void ApplicationSetIconNative(const GLFWimage &image) {
+        auto pool = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSAutoreleasePool"), sel_registerName("new"));
+
+        // CFData makes a copy, so the pixels don't have to outlive this call
+        auto data = CFDataCreate(kCFAllocatorDefault, image.pixels, CFIndex(image.width) * image.height * 4);
+        auto provider = CGDataProviderCreateWithCFData(data);
+        auto colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        auto cgImage = CGImageCreate(image.width, image.height, 8, 32, size_t(image.width) * 4, colorSpace,
+                                     static_cast<CGBitmapInfo>(kCGImageAlphaLast) | kCGBitmapByteOrderDefault, provider, nullptr, true,
+                                     kCGRenderingIntentDefault);
+
+        if (cgImage != nullptr) {
+            auto nsImage = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSImage"), sel_registerName("alloc"));
+            nsImage = reinterpret_cast<id (*)(id, SEL, CGImageRef, CGSize)>(objc_msgSend)(nsImage, sel_registerName("initWithCGImage:size:"), cgImage,
+                                                                                         CGSizeMake(image.width, image.height));
+            auto app = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+
+            reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(app, sel_registerName("setApplicationIconImage:"), nsImage);
+            reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(nsImage, sel_registerName("release"));
+            CGImageRelease(cgImage);
+        } else {
+            libqb_log_error("Failed to create the application icon image");
+        }
+
+        CGColorSpaceRelease(colorSpace);
+        CGDataProviderRelease(provider);
+        CFRelease(data);
+
+        reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(pool, sel_registerName("drain"));
     }
 #endif
+
+    /// @brief Sets the icon of the window, or of the application on macOS.
+    /// @param count The number of images.
+    /// @param images The images, starting with the largest one.
+    void WindowSetIconImages(int count, const GLFWimage *images) {
+#if defined(QB64_MACOSX)
+        (void)count;
+        ApplicationSetIconNative(images[0]);
+#else
+        glfwSetWindowIcon(window, count, images);
+#endif
+    }
 
     void MessageProcess() {
         std::queue<Message *> localQueue;

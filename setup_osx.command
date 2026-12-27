@@ -32,12 +32,32 @@ make OS=osx BUILD_QB64=y -j3
 
 echo ""
 if [ -f ./qb64pe ]; then
+  echo "Creating 'QB64-PE.app'"
+  version=$(sed -n 's/^Version\$ = "\(.*\)".*/\1/p' ./source/global/version.bas)
+  have_app=
+  if /bin/bash ./internal/support/macos/make_app.sh --binary ./qb64pe --app ./QB64-PE.app \
+      --id org.qb64pe.ide --version "${version:-1.0}" --icon ./source/qb64pe.icns --root "$PWD"; then
+    have_app=y
+  else
+    echo "Could not create 'QB64-PE.app', use './qb64pe' instead."
+  fi
+
   if [ -z "$dont_run" ]; then
     echo "Launching 'QB64-PE'"
-    ./qb64pe
+    if [ -n "$have_app" ]; then
+      open ./QB64-PE.app
+    else
+      ./qb64pe
+    fi
   fi
   echo ""
-  echo "Note: 'qb64pe' is located in same folder as this setup program."
+  if [ -n "$have_app" ]; then
+    echo "Note: 'QB64-PE.app' is located in same folder as this setup program."
+    echo "It can be moved to the Applications folder or added to the Dock, but this"
+    echo "folder has to stay where it is. Run this setup again if you move it."
+  else
+    echo "Note: 'qb64pe' is located in same folder as this setup program."
+  fi
   echo "Press any key to continue..."
   [ -z "$dont_run" ] && Pause
   exit 0

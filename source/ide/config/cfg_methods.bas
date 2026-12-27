@@ -652,6 +652,10 @@ SUB ReadInitialConfig
 
     SplitObjectFiles = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "SplitObjectFiles", 0)
 
+    IF MacOSX THEN
+        MacAppBundle = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "MacAppBundle", 0)
+    END IF
+
     WriteCppImmediately = ReadWriteBooleanSettingValue%(compilerSettingsSection$, "WriteCppImmediately", 0)
 
     IF os$ = "WIN" THEN
