@@ -1,184 +1,184 @@
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 void SUB_CHECKASGRHS(qbs*_SUB_CHECKASGRHS_STRING_RHS_REF,int32*_SUB_CHECKASGRHS_LONG_RHS_TYP){
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 qbs *tqbs;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 ptrszint tmp_long;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 int32 tmp_fileno;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 #include "data47.txt"
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 mem_lock *sf_mem_lock;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 new_mem_lock();
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 sf_mem_lock->type=3;
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 libqb_check_stack();
-#line 17418 "qb64pe.bas"
+#line 17433 "qb64pe.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 17419 "qb64pe.bas"
+#line 17434 "qb64pe.bas"
 do{
-#line 17419 "qb64pe.bas"
-if(!qbevent)break;evnt(17419);}while(r);
-#line 17421 "qb64pe.bas"
+#line 17434 "qb64pe.bas"
+if(!qbevent)break;evnt(17434);}while(r);
+#line 17436 "qb64pe.bas"
 do{
-#line 17421 "qb64pe.bas"
+#line 17436 "qb64pe.bas"
 SUB_GETASGREFSTATE(_SUB_CHECKASGRHS_STRING_RHS_REF,_SUB_CHECKASGRHS_LONG_RHS_TYP,&(pass47_2=*__INTEGER_ASG_RKIND),&(pass47_3=*__INTEGER_ASG_RMEMBER),_SUB_CHECKASGRHS_LONG_RHS_STATE);
-#line 17421 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 17421 "qb64pe.bas"
-if(!qbevent)break;evnt(17421);}while(r);
-#line 17423 "qb64pe.bas"
-S_47_3:;
-#line 17423 "qb64pe.bas"
-if (((-(*__INTEGER_ASG_LSTATE== 2 ))|(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 2 )))||is_error_pending()){
-#line 17423 "qb64pe.bas"
-if(qbevent){evnt(17423);if(r)goto S_47_3;}
-#line 17424 "qb64pe.bas"
-S_47_4:;
-#line 17424 "qb64pe.bas"
-if (((-(*__INTEGER_ASG_LSTATE!= 0 ))&(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE!= 0 )))||is_error_pending()){
-#line 17424 "qb64pe.bas"
-if(qbevent){evnt(17424);if(r)goto S_47_4;}
-#line 17425 "qb64pe.bas"
-do{
-#line 17425 "qb64pe.bas"
-SUB_GIVE_ERROR(qbs_new_txt_len("Whole-array assignment requires empty parentheses on both sides",63));
-#line 17425 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 17425 "qb64pe.bas"
-if(!qbevent)break;evnt(17425);}while(r);
-#line 17426 "qb64pe.bas"
-S_47_6:;
-#line 17426 "qb64pe.bas"
-}else{
-#line 17426 "qb64pe.bas"
-if (-(*__INTEGER_ASG_LSTATE== 2 )){
-#line 17426 "qb64pe.bas"
-if(qbevent){evnt(17426);if(r)goto S_47_6;}
-#line 17427 "qb64pe.bas"
-do{
-#line 17427 "qb64pe.bas"
-SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_LNAME));
-#line 17427 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 17427 "qb64pe.bas"
-if(!qbevent)break;evnt(17427);}while(r);
-#line 17428 "qb64pe.bas"
-S_47_8:;
-#line 17428 "qb64pe.bas"
-}else{
-#line 17428 "qb64pe.bas"
-if (-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 2 )){
-#line 17428 "qb64pe.bas"
-if(qbevent){evnt(17428);if(r)goto S_47_8;}
-#line 17429 "qb64pe.bas"
-do{
-#line 17429 "qb64pe.bas"
-SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_RNAME));
-#line 17429 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 17429 "qb64pe.bas"
-if(!qbevent)break;evnt(17429);}while(r);
-#line 17430 "qb64pe.bas"
-}
-#line 17430 "qb64pe.bas"
-}
-#line 17430 "qb64pe.bas"
-}
-#line 17431 "qb64pe.bas"
-do{
-#line 17431 "qb64pe.bas"
-goto exit_subfunc;
-#line 17431 "qb64pe.bas"
-if(!qbevent)break;evnt(17431);}while(r);
-#line 17432 "qb64pe.bas"
-}
-#line 17434 "qb64pe.bas"
-S_47_13:;
-#line 17434 "qb64pe.bas"
-if (((-(*__INTEGER_ASG_LSTATE== 1 ))&(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 1 )))||is_error_pending()){
-#line 17434 "qb64pe.bas"
-if(qbevent){evnt(17434);if(r)goto S_47_13;}
-#line 17435 "qb64pe.bas"
-do{
-#line 17435 "qb64pe.bas"
-SUB_GIVE_ERROR(qbs_new_txt_len("Whole-array assignment requires empty parentheses on both sides",63));
-#line 17435 "qb64pe.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 17435 "qb64pe.bas"
-if(!qbevent)break;evnt(17435);}while(r);
 #line 17436 "qb64pe.bas"
-do{
-#line 17436 "qb64pe.bas"
-goto exit_subfunc;
+qbs_cleanup(qbs_tmp_base,0);
 #line 17436 "qb64pe.bas"
 if(!qbevent)break;evnt(17436);}while(r);
-#line 17437 "qb64pe.bas"
-}
 #line 17438 "qb64pe.bas"
-S_47_17:;
+S_47_3:;
 #line 17438 "qb64pe.bas"
-if ((-(*__INTEGER_ASG_LSTATE== 1 ))||is_error_pending()){
+if (((-(*__INTEGER_ASG_LSTATE== 2 ))|(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 2 )))||is_error_pending()){
 #line 17438 "qb64pe.bas"
-if(qbevent){evnt(17438);if(r)goto S_47_17;}
-#line 17438 "qb64pe.bas"
+if(qbevent){evnt(17438);if(r)goto S_47_3;}
+#line 17439 "qb64pe.bas"
+S_47_4:;
+#line 17439 "qb64pe.bas"
+if (((-(*__INTEGER_ASG_LSTATE!= 0 ))&(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE!= 0 )))||is_error_pending()){
+#line 17439 "qb64pe.bas"
+if(qbevent){evnt(17439);if(r)goto S_47_4;}
+#line 17440 "qb64pe.bas"
 do{
-#line 17438 "qb64pe.bas"
+#line 17440 "qb64pe.bas"
+SUB_GIVE_ERROR(qbs_new_txt_len("Whole-array assignment requires empty parentheses on both sides",63));
+#line 17440 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 17440 "qb64pe.bas"
+if(!qbevent)break;evnt(17440);}while(r);
+#line 17441 "qb64pe.bas"
+S_47_6:;
+#line 17441 "qb64pe.bas"
+}else{
+#line 17441 "qb64pe.bas"
+if (-(*__INTEGER_ASG_LSTATE== 2 )){
+#line 17441 "qb64pe.bas"
+if(qbevent){evnt(17441);if(r)goto S_47_6;}
+#line 17442 "qb64pe.bas"
+do{
+#line 17442 "qb64pe.bas"
 SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_LNAME));
-#line 17438 "qb64pe.bas"
+#line 17442 "qb64pe.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 17438 "qb64pe.bas"
-if(!qbevent)break;evnt(17438);}while(r);
-#line 17438 "qb64pe.bas"
+#line 17442 "qb64pe.bas"
+if(!qbevent)break;evnt(17442);}while(r);
+#line 17443 "qb64pe.bas"
+S_47_8:;
+#line 17443 "qb64pe.bas"
+}else{
+#line 17443 "qb64pe.bas"
+if (-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 2 )){
+#line 17443 "qb64pe.bas"
+if(qbevent){evnt(17443);if(r)goto S_47_8;}
+#line 17444 "qb64pe.bas"
 do{
-#line 17438 "qb64pe.bas"
-goto exit_subfunc;
-#line 17438 "qb64pe.bas"
-if(!qbevent)break;evnt(17438);}while(r);
-#line 17438 "qb64pe.bas"
-}
-#line 17439 "qb64pe.bas"
-S_47_21:;
-#line 17439 "qb64pe.bas"
-if ((-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 1 ))||is_error_pending()){
-#line 17439 "qb64pe.bas"
-if(qbevent){evnt(17439);if(r)goto S_47_21;}
-#line 17439 "qb64pe.bas"
-do{
-#line 17439 "qb64pe.bas"
+#line 17444 "qb64pe.bas"
 SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_RNAME));
-#line 17439 "qb64pe.bas"
+#line 17444 "qb64pe.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 17439 "qb64pe.bas"
-if(!qbevent)break;evnt(17439);}while(r);
-#line 17439 "qb64pe.bas"
-do{
-#line 17439 "qb64pe.bas"
-goto exit_subfunc;
-#line 17439 "qb64pe.bas"
-if(!qbevent)break;evnt(17439);}while(r);
-#line 17439 "qb64pe.bas"
+#line 17444 "qb64pe.bas"
+if(!qbevent)break;evnt(17444);}while(r);
+#line 17445 "qb64pe.bas"
 }
-#line 17440 "qb64pe.bas"
+#line 17445 "qb64pe.bas"
+}
+#line 17445 "qb64pe.bas"
+}
+#line 17446 "qb64pe.bas"
+do{
+#line 17446 "qb64pe.bas"
+goto exit_subfunc;
+#line 17446 "qb64pe.bas"
+if(!qbevent)break;evnt(17446);}while(r);
+#line 17447 "qb64pe.bas"
+}
+#line 17449 "qb64pe.bas"
+S_47_13:;
+#line 17449 "qb64pe.bas"
+if (((-(*__INTEGER_ASG_LSTATE== 1 ))&(-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 1 )))||is_error_pending()){
+#line 17449 "qb64pe.bas"
+if(qbevent){evnt(17449);if(r)goto S_47_13;}
+#line 17450 "qb64pe.bas"
+do{
+#line 17450 "qb64pe.bas"
+SUB_GIVE_ERROR(qbs_new_txt_len("Whole-array assignment requires empty parentheses on both sides",63));
+#line 17450 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 17450 "qb64pe.bas"
+if(!qbevent)break;evnt(17450);}while(r);
+#line 17451 "qb64pe.bas"
+do{
+#line 17451 "qb64pe.bas"
+goto exit_subfunc;
+#line 17451 "qb64pe.bas"
+if(!qbevent)break;evnt(17451);}while(r);
+#line 17452 "qb64pe.bas"
+}
+#line 17453 "qb64pe.bas"
+S_47_17:;
+#line 17453 "qb64pe.bas"
+if ((-(*__INTEGER_ASG_LSTATE== 1 ))||is_error_pending()){
+#line 17453 "qb64pe.bas"
+if(qbevent){evnt(17453);if(r)goto S_47_17;}
+#line 17453 "qb64pe.bas"
+do{
+#line 17453 "qb64pe.bas"
+SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_LNAME));
+#line 17453 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 17453 "qb64pe.bas"
+if(!qbevent)break;evnt(17453);}while(r);
+#line 17453 "qb64pe.bas"
+do{
+#line 17453 "qb64pe.bas"
+goto exit_subfunc;
+#line 17453 "qb64pe.bas"
+if(!qbevent)break;evnt(17453);}while(r);
+#line 17453 "qb64pe.bas"
+}
+#line 17454 "qb64pe.bas"
+S_47_21:;
+#line 17454 "qb64pe.bas"
+if ((-(*_SUB_CHECKASGRHS_LONG_RHS_STATE== 1 ))||is_error_pending()){
+#line 17454 "qb64pe.bas"
+if(qbevent){evnt(17454);if(r)goto S_47_21;}
+#line 17454 "qb64pe.bas"
+do{
+#line 17454 "qb64pe.bas"
+SUB_GIVE_ERROR(qbs_add(qbs_new_txt_len("Expected array index after ",27),__STRING_ASG_RNAME));
+#line 17454 "qb64pe.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 17454 "qb64pe.bas"
+if(!qbevent)break;evnt(17454);}while(r);
+#line 17454 "qb64pe.bas"
+do{
+#line 17454 "qb64pe.bas"
+goto exit_subfunc;
+#line 17454 "qb64pe.bas"
+if(!qbevent)break;evnt(17454);}while(r);
+#line 17454 "qb64pe.bas"
+}
+#line 17455 "qb64pe.bas"
 exit_subfunc:;
-#line 17440 "qb64pe.bas"
+#line 17455 "qb64pe.bas"
 free_mem_lock(sf_mem_lock);
-#line 17440 "qb64pe.bas"
+#line 17455 "qb64pe.bas"
 #include "free47.txt"
-#line 17440 "qb64pe.bas"
+#line 17455 "qb64pe.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 17440 "qb64pe.bas"
+#line 17455 "qb64pe.bas"
 cmem_sp=tmp_cmem_sp;
-#line 17440 "qb64pe.bas"
+#line 17455 "qb64pe.bas"
 }

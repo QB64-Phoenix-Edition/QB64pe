@@ -1,250 +1,355 @@
-#line 20704 "ide/ide_methods.bas"
-qbs* FUNC_FINDPROPOSEDTITLE(){
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
+void SUB_RETRIEVESEARCHHISTORY(ptrszint*_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR){
+#line 19994 "ide/ide_methods.bas"
 qbs *tqbs;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 ptrszint tmp_long;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 int32 tmp_fileno;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 uint32 qbs_tmp_base=qbs_tmp_list_nexti;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 uint8 *tmp_mem_static_pointer=mem_static_pointer;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 uint32 tmp_cmem_sp=cmem_sp;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 #include "data554.txt"
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 mem_lock *sf_mem_lock;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 new_mem_lock();
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 sf_mem_lock=mem_lock_tmp;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 sf_mem_lock->type=3;
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 libqb_check_stack();
-#line 20704 "ide/ide_methods.bas"
+#line 19994 "ide/ide_methods.bas"
 if (is_error_pending()) goto exit_subfunc;
-#line 20708 "ide/ide_methods.bas"
+#line 19995 "ide/ide_methods.bas"
 do{
-#line 20708 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20708,"ide_methods.bas");}while(r);
-#line 20709 "ide/ide_methods.bas"
+#line 19995 "ide/ide_methods.bas"
+*_SUB_RETRIEVESEARCHHISTORY_LONG_BH=FUNC_FILETOBUF(__STRING_SEARCHEDFILE);
+#line 19995 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 19995 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,19995,"ide_methods.bas");}while(r);
+#line 19996 "ide/ide_methods.bas"
 S_554_2:;
-#line 20709 "ide/ide_methods.bas"
-fornext_value554_2= 1 ;
-#line 20709 "ide/ide_methods.bas"
-fornext_finalvalue554_2=*__LONG_IDEN;
-#line 20709 "ide/ide_methods.bas"
-fornext_step554_2= 1 ;
-#line 20709 "ide/ide_methods.bas"
-if (fornext_step554_2<0) fornext_step_negative554_2=1; else fornext_step_negative554_2=0;
-#line 20709 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error554_2;
-#line 20709 "ide/ide_methods.bas"
-goto fornext_entrylabel554_2;
-#line 20709 "ide/ide_methods.bas"
-while(1){
-#line 20709 "ide/ide_methods.bas"
-fornext_value554_2=fornext_step554_2+(*_FUNC_FINDPROPOSEDTITLE_LONG_I);
-#line 20709 "ide/ide_methods.bas"
-fornext_entrylabel554_2:
-#line 20709 "ide/ide_methods.bas"
-*_FUNC_FINDPROPOSEDTITLE_LONG_I=fornext_value554_2;
-#line 20709 "ide/ide_methods.bas"
-if (fornext_step_negative554_2){
-#line 20709 "ide/ide_methods.bas"
-if (fornext_value554_2<fornext_finalvalue554_2) break;
-#line 20709 "ide/ide_methods.bas"
+#line 19996 "ide/ide_methods.bas"
+if ((FUNC_GETBUFLEN(_SUB_RETRIEVESEARCHHISTORY_LONG_BH))||is_error_pending()){
+#line 19996 "ide/ide_methods.bas"
+if(qbevent){evnt(30529,19996,"ide_methods.bas");if(r)goto S_554_2;}
+#line 19997 "ide/ide_methods.bas"
+do{
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&2){
+error(10);
 }else{
-#line 20709 "ide/ide_methods.bas"
-if (fornext_value554_2>fornext_finalvalue554_2) break;
-#line 20709 "ide/ide_methods.bas"
-}
-#line 20709 "ide/ide_methods.bas"
-fornext_error554_2:;
-#line 20709 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20709,"ide_methods.bas");if(r)goto S_554_2;}
-#line 20710 "ide/ide_methods.bas"
-do{
-#line 20710 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE,FUNC_IDEGETLINE(_FUNC_FINDPROPOSEDTITLE_LONG_I));
-#line 20710 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20710 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20710,"ide_methods.bas");}while(r);
-#line 20711 "ide/ide_methods.bas"
-do{
-#line 20711 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE,qbs_ltrim(qbs_rtrim(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE)));
-#line 20711 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20711 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20711,"ide_methods.bas");}while(r);
-#line 20712 "ide/ide_methods.bas"
-do{
-#line 20712 "ide/ide_methods.bas"
-*_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE=func_instr(NULL,qbs_ucase(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE),qbs_add(qbs_new_txt_len("_TITLE ",7),func_chr( 34 )),0);
-#line 20712 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20712 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20712,"ide_methods.bas");}while(r);
-#line 20713 "ide/ide_methods.bas"
-S_554_6:;
-#line 20713 "ide/ide_methods.bas"
-if ((-(*_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE> 0 ))||is_error_pending()){
-#line 20713 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20713,"ide_methods.bas");if(r)goto S_554_6;}
-#line 20714 "ide/ide_methods.bas"
-do{
-#line 20714 "ide/ide_methods.bas"
-SUB_FINDQUOTECOMMENT(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE,_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE,_FUNC_FINDPROPOSEDTITLE_BYTE_C,_FUNC_FINDPROPOSEDTITLE_BYTE_Q);
-#line 20714 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20714 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20714,"ide_methods.bas");}while(r);
-#line 20715 "ide/ide_methods.bas"
-S_554_8:;
-#line 20715 "ide/ide_methods.bas"
-if ((~(*_FUNC_FINDPROPOSEDTITLE_BYTE_Q))||is_error_pending()){
-#line 20715 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20715,"ide_methods.bas");if(r)goto S_554_8;}
-#line 20716 "ide/ide_methods.bas"
-do{
-#line 20716 "ide/ide_methods.bas"
-*_FUNC_FINDPROPOSEDTITLE_LONG_FIND_CLOSINGQUOTE=func_instr(*_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE+ 8 ,_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE,func_chr( 34 ),0|1);
-#line 20716 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20716 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20716,"ide_methods.bas");}while(r);
-#line 20717 "ide/ide_methods.bas"
-S_554_10:;
-#line 20717 "ide/ide_methods.bas"
-if ((-(*_FUNC_FINDPROPOSEDTITLE_LONG_FIND_CLOSINGQUOTE> 0 ))||is_error_pending()){
-#line 20717 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20717,"ide_methods.bas");if(r)goto S_554_10;}
-#line 20718 "ide/ide_methods.bas"
-do{
-#line 20718 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_TEMPFOUND_TITLE,func_mid(_FUNC_FINDPROPOSEDTITLE_STRING_THISLINE,*_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE+ 8 ,(*_FUNC_FINDPROPOSEDTITLE_LONG_FIND_CLOSINGQUOTE-*_FUNC_FINDPROPOSEDTITLE_LONG_FOUND_TITLE)- 8 ,0|1));
-#line 20718 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20718 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20718,"ide_methods.bas");}while(r);
-#line 20719 "ide/ide_methods.bas"
-}
-#line 20720 "ide/ide_methods.bas"
-do{
-#line 20720 "ide/ide_methods.bas"
-goto fornext_exit_554_1;
-#line 20720 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20720,"ide_methods.bas");}while(r);
-#line 20721 "ide/ide_methods.bas"
-}
-#line 20722 "ide/ide_methods.bas"
-}
-#line 20723 "ide/ide_methods.bas"
-fornext_continue_554_1:;
-#line 20723 "ide/ide_methods.bas"
-}
-#line 20723 "ide/ide_methods.bas"
-fornext_exit_554_1:;
-#line 20725 "ide/ide_methods.bas"
-do{
-#line 20725 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_INVALIDCHARS,qbs_add(qbs_new_txt_len(":/\\?*><|",8),func_chr( 34 )));
-#line 20725 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20725 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20725,"ide_methods.bas");}while(r);
-#line 20726 "ide/ide_methods.bas"
-S_554_18:;
-#line 20726 "ide/ide_methods.bas"
-fornext_value554_4= 1 ;
-#line 20726 "ide/ide_methods.bas"
-fornext_finalvalue554_4=_FUNC_FINDPROPOSEDTITLE_STRING_TEMPFOUND_TITLE->len;
-#line 20726 "ide/ide_methods.bas"
-fornext_step554_4= 1 ;
-#line 20726 "ide/ide_methods.bas"
-if (fornext_step554_4<0) fornext_step_negative554_4=1; else fornext_step_negative554_4=0;
-#line 20726 "ide/ide_methods.bas"
-if (is_error_pending()) goto fornext_error554_4;
-#line 20726 "ide/ide_methods.bas"
-goto fornext_entrylabel554_4;
-#line 20726 "ide/ide_methods.bas"
-while(1){
-#line 20726 "ide/ide_methods.bas"
-fornext_value554_4=fornext_step554_4+(*_FUNC_FINDPROPOSEDTITLE_LONG_I);
-#line 20726 "ide/ide_methods.bas"
-fornext_entrylabel554_4:
-#line 20726 "ide/ide_methods.bas"
-*_FUNC_FINDPROPOSEDTITLE_LONG_I=fornext_value554_4;
-#line 20726 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20726 "ide/ide_methods.bas"
-if (fornext_step_negative554_4){
-#line 20726 "ide/ide_methods.bas"
-if (fornext_value554_4<fornext_finalvalue554_4) break;
-#line 20726 "ide/ide_methods.bas"
+static int64 alloc_new_desc[8];
+static uint64 alloc_req_elems;
+static uint64 alloc_req_bytes;
+static uint64 alloc_dim_value;
+static uint64 alloc_bytes_per_element;
+((mem_lock*)((ptrszint*)_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR)[8])->id=(++mem_lock_id);
+static ptrszint preserve_old_ptr;
+static ptrszint preserve_old_flags;
+static uint64 preserve_old_total;
+static uint64 preserve_new_total;
+static uint64 preserve_copy_count;
+static ptrszint preserve_new_ptr;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&1){
+preserve_old_ptr=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0];
+preserve_old_flags=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2];
+preserve_old_total=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5];
 }else{
-#line 20726 "ide/ide_methods.bas"
-if (fornext_value554_4>fornext_finalvalue554_4) break;
-#line 20726 "ide/ide_methods.bas"
+preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
 }
-#line 20726 "ide/ide_methods.bas"
-fornext_error554_4:;
-#line 20726 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20726,"ide_methods.bas");if(r)goto S_554_18;}
-#line 20727 "ide/ide_methods.bas"
-do{
-#line 20727 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_THISCHAR,func_mid(_FUNC_FINDPROPOSEDTITLE_STRING_TEMPFOUND_TITLE,*_FUNC_FINDPROPOSEDTITLE_LONG_I, 1 ,0|1));
-#line 20727 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20727 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20727,"ide_methods.bas");}while(r);
-#line 20728 "ide/ide_methods.bas"
-S_554_20:;
-#line 20728 "ide/ide_methods.bas"
-if ((qbs_cleanup(qbs_tmp_base,-(func_instr(NULL,_FUNC_FINDPROPOSEDTITLE_STRING_INVALIDCHARS,_FUNC_FINDPROPOSEDTITLE_STRING_THISCHAR,0)== 0 )))||is_error_pending()){
-#line 20728 "ide/ide_methods.bas"
-if(qbevent){evnt(30514,20728,"ide_methods.bas");if(r)goto S_554_20;}
-#line 20729 "ide/ide_methods.bas"
-do{
-#line 20729 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_FOUND_TITLE,qbs_add(_FUNC_FINDPROPOSEDTITLE_STRING_FOUND_TITLE,_FUNC_FINDPROPOSEDTITLE_STRING_THISCHAR));
-#line 20729 "ide/ide_methods.bas"
-qbs_cleanup(qbs_tmp_base,0);
-#line 20729 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20729,"ide_methods.bas");}while(r);
-#line 20730 "ide/ide_methods.bas"
+alloc_new_desc[4]= 1 ;
+alloc_new_desc[5]=(*__LONG_IDEMAXSEARCH)-alloc_new_desc[4]+1;
+if (alloc_new_desc[5]<=0) error(5);
+alloc_new_desc[6]=1;
+alloc_req_elems=1;
+alloc_bytes_per_element=(uint64)(8);
+if (!alloc_bytes_per_element) error(257);
+if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
+if (alloc_new_desc[5]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
+if (alloc_new_desc[6]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
+alloc_dim_value=(uint64)alloc_new_desc[5];
+if (alloc_dim_value){
+if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
+alloc_req_elems*=alloc_dim_value;
 }
-#line 20731 "ide/ide_methods.bas"
-fornext_continue_554_3:;
-#line 20731 "ide/ide_methods.bas"
+if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
+alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
+if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
+if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
+preserve_new_total=alloc_req_elems;
+preserve_copy_count=preserve_old_total;
+if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
+if (preserve_old_total){
+preserve_new_ptr=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!preserve_new_ptr) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
 }
-#line 20731 "ide/ide_methods.bas"
-fornext_exit_554_3:;
-#line 20733 "ide/ide_methods.bas"
+tmp_long=preserve_old_total;
+while(tmp_long--) qbs_free(((qbs**)(preserve_old_ptr))[tmp_long]);
+free((void*)(preserve_old_ptr));
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+}else{
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
+}
+}
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[4]=alloc_new_desc[4];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5]=alloc_new_desc[5];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[6]=alloc_new_desc[6];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[7]=alloc_new_desc[7];
+}
+#line 19997 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,19997,"ide_methods.bas");}while(r);
+#line 19997 "ide/ide_methods.bas"
 do{
-#line 20733 "ide/ide_methods.bas"
-qbs_set(_FUNC_FINDPROPOSEDTITLE_STRING_FINDPROPOSEDTITLE,qbs_ltrim(qbs_rtrim(_FUNC_FINDPROPOSEDTITLE_STRING_FOUND_TITLE)));
-#line 20733 "ide/ide_methods.bas"
+#line 19997 "ide/ide_methods.bas"
+*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC= 0 ;
+#line 19997 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,19997,"ide_methods.bas");}while(r);
+#line 19998 "ide/ide_methods.bas"
+S_554_5:;
+#line 19998 "ide/ide_methods.bas"
+while(((-(FUNC_ENDOFBUF(_SUB_RETRIEVESEARCHHISTORY_LONG_BH)== 0 ))&(-(*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC<*__LONG_IDEMAXSEARCH)))||is_error_pending()){
+#line 19998 "ide/ide_methods.bas"
+if(qbevent){evnt(30529,19998,"ide_methods.bas");if(r)goto S_554_5;}
+#line 19999 "ide/ide_methods.bas"
+do{
+#line 19999 "ide/ide_methods.bas"
+*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC=*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC+ 1 ;
+#line 19999 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,19999,"ide_methods.bas");}while(r);
+#line 19999 "ide/ide_methods.bas"
+do{
+#line 19999 "ide/ide_methods.bas"
+tmp_long=array_check((*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC)-_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[4],_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5]);
+#line 19999 "ide/ide_methods.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long],FUNC_READBUFLINE(_SUB_RETRIEVESEARCHHISTORY_LONG_BH));
+#line 19999 "ide/ide_methods.bas"
 qbs_cleanup(qbs_tmp_base,0);
-#line 20733 "ide/ide_methods.bas"
-if(!qbevent)break;evnt(30514,20733,"ide_methods.bas");}while(r);
-#line 20734 "ide/ide_methods.bas"
+#line 19999 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,19999,"ide_methods.bas");}while(r);
+#line 20000 "ide/ide_methods.bas"
+ww_continue_554_1:;
+#line 20000 "ide/ide_methods.bas"
+}
+#line 20000 "ide/ide_methods.bas"
+ww_exit_554_1:;
+#line 20001 "ide/ide_methods.bas"
+do{
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&2){
+error(10);
+}else{
+static int64 alloc_new_desc[8];
+static uint64 alloc_req_elems;
+static uint64 alloc_req_bytes;
+static uint64 alloc_dim_value;
+static uint64 alloc_bytes_per_element;
+((mem_lock*)((ptrszint*)_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR)[8])->id=(++mem_lock_id);
+static ptrszint preserve_old_ptr;
+static ptrszint preserve_old_flags;
+static uint64 preserve_old_total;
+static uint64 preserve_new_total;
+static uint64 preserve_copy_count;
+static ptrszint preserve_new_ptr;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&1){
+preserve_old_ptr=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0];
+preserve_old_flags=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2];
+preserve_old_total=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5];
+}else{
+preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
+}
+alloc_new_desc[4]= 1 ;
+alloc_new_desc[5]=(*_SUB_RETRIEVESEARCHHISTORY_INTEGER_LC)-alloc_new_desc[4]+1;
+if (alloc_new_desc[5]<=0) error(5);
+alloc_new_desc[6]=1;
+alloc_req_elems=1;
+alloc_bytes_per_element=(uint64)(8);
+if (!alloc_bytes_per_element) error(257);
+if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
+if (alloc_new_desc[5]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
+if (alloc_new_desc[6]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
+alloc_dim_value=(uint64)alloc_new_desc[5];
+if (alloc_dim_value){
+if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
+alloc_req_elems*=alloc_dim_value;
+}
+if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
+alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
+if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
+if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
+preserve_new_total=alloc_req_elems;
+preserve_copy_count=preserve_old_total;
+if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
+if (preserve_old_total){
+preserve_new_ptr=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!preserve_new_ptr) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
+}
+tmp_long=preserve_copy_count;
+while(tmp_long--){
+qbs_set(((qbs**)(preserve_new_ptr))[tmp_long],((qbs**)(preserve_old_ptr))[tmp_long]);
+}
+tmp_long=preserve_old_total;
+while(tmp_long--) qbs_free(((qbs**)(preserve_old_ptr))[tmp_long]);
+free((void*)(preserve_old_ptr));
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+}else{
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
+}
+}
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[4]=alloc_new_desc[4];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5]=alloc_new_desc[5];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[6]=alloc_new_desc[6];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[7]=alloc_new_desc[7];
+}
+#line 20001 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,20001,"ide_methods.bas");}while(r);
+#line 20002 "ide/ide_methods.bas"
+}else{
+#line 20003 "ide/ide_methods.bas"
+do{
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&2){
+error(10);
+}else{
+static int64 alloc_new_desc[8];
+static uint64 alloc_req_elems;
+static uint64 alloc_req_bytes;
+static uint64 alloc_dim_value;
+static uint64 alloc_bytes_per_element;
+((mem_lock*)((ptrszint*)_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR)[8])->id=(++mem_lock_id);
+static ptrszint preserve_old_ptr;
+static ptrszint preserve_old_flags;
+static uint64 preserve_old_total;
+static uint64 preserve_new_total;
+static uint64 preserve_copy_count;
+static ptrszint preserve_new_ptr;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&1){
+preserve_old_ptr=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0];
+preserve_old_flags=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2];
+preserve_old_total=_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5];
+}else{
+preserve_old_total=0; preserve_old_ptr=0; preserve_old_flags=0; preserve_new_total=0; preserve_copy_count=0;
+}
+alloc_new_desc[4]= 1 ;
+alloc_new_desc[5]=( 1 )-alloc_new_desc[4]+1;
+if (alloc_new_desc[5]<=0) error(5);
+alloc_new_desc[6]=1;
+alloc_req_elems=1;
+alloc_bytes_per_element=(uint64)(8);
+if (!alloc_bytes_per_element) error(257);
+if (((int64)((ptrszint)alloc_new_desc[4]))!=alloc_new_desc[4]) error(257);
+if (alloc_new_desc[5]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[5]))!=alloc_new_desc[5]) error(257);
+if (alloc_new_desc[6]<0) error(257);
+if (((int64)((ptrszint)alloc_new_desc[6]))!=alloc_new_desc[6]) error(257);
+alloc_dim_value=(uint64)alloc_new_desc[5];
+if (alloc_dim_value){
+if (alloc_req_elems>(18446744073709551615ull/alloc_dim_value)) error(257);
+alloc_req_elems*=alloc_dim_value;
+}
+if (alloc_req_elems>(18446744073709551615ull/alloc_bytes_per_element)) error(257);
+alloc_req_bytes=alloc_req_elems*alloc_bytes_per_element;
+if (((uint64)((ptrszint)alloc_req_elems))!=alloc_req_elems) error(257);
+if (((uint64)((size_t)alloc_req_bytes))!=alloc_req_bytes) error(257);
+preserve_new_total=alloc_req_elems;
+preserve_copy_count=preserve_old_total;
+if (preserve_new_total<preserve_copy_count) preserve_copy_count=preserve_new_total;
+if (preserve_old_total){
+preserve_new_ptr=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!preserve_new_ptr) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
+}
+tmp_long=preserve_old_total;
+while(tmp_long--) qbs_free(((qbs**)(preserve_old_ptr))[tmp_long]);
+free((void*)(preserve_old_ptr));
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=preserve_new_ptr;
+}else{
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]=(ptrszint)malloc((size_t)alloc_req_bytes);
+if (!_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]) error(257);
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]|=1;
+tmp_long=(ptrszint)alloc_req_elems;
+if (_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[2]&4){
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new_cmem(0,0);
+}else{
+while(tmp_long--) ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long]=qbs_new(0,0);
+}
+}
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[4]=alloc_new_desc[4];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5]=alloc_new_desc[5];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[6]=alloc_new_desc[6];
+_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[7]=alloc_new_desc[7];
+}
+#line 20003 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,20003,"ide_methods.bas");}while(r);
+#line 20003 "ide/ide_methods.bas"
+do{
+#line 20003 "ide/ide_methods.bas"
+tmp_long=array_check(( 1 )-_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[4],_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[5]);
+#line 20003 "ide/ide_methods.bas"
+if (!is_error_pending()) qbs_set( ((qbs**)(_SUB_RETRIEVESEARCHHISTORY_ARRAY_STRING_SHARR[0]))[tmp_long],qbs_new_txt_len("",0));
+#line 20003 "ide/ide_methods.bas"
+qbs_cleanup(qbs_tmp_base,0);
+#line 20003 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,20003,"ide_methods.bas");}while(r);
+#line 20004 "ide/ide_methods.bas"
+}
+#line 20005 "ide/ide_methods.bas"
+do{
+#line 20005 "ide/ide_methods.bas"
+SUB_DISPOSEBUF(_SUB_RETRIEVESEARCHHISTORY_LONG_BH);
+#line 20005 "ide/ide_methods.bas"
+if(!qbevent)break;evnt(30529,20005,"ide_methods.bas");}while(r);
+#line 20006 "ide/ide_methods.bas"
 exit_subfunc:;
-#line 20734 "ide/ide_methods.bas"
+#line 20006 "ide/ide_methods.bas"
 free_mem_lock(sf_mem_lock);
-#line 20734 "ide/ide_methods.bas"
+#line 20006 "ide/ide_methods.bas"
 #include "free554.txt"
-#line 20734 "ide/ide_methods.bas"
+#line 20006 "ide/ide_methods.bas"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
-#line 20734 "ide/ide_methods.bas"
+#line 20006 "ide/ide_methods.bas"
 cmem_sp=tmp_cmem_sp;
-#line 20734 "ide/ide_methods.bas"
-qbs_maketmp(_FUNC_FINDPROPOSEDTITLE_STRING_FINDPROPOSEDTITLE);return _FUNC_FINDPROPOSEDTITLE_STRING_FINDPROPOSEDTITLE;
-#line 20734 "ide/ide_methods.bas"
+#line 20006 "ide/ide_methods.bas"
 }
