@@ -1,0 +1,27 @@
+$CONSOLE:ONLY
+
+' The constants are normal strings with UTF-8 in them. They are there without any font
+DIM i AS LONG, s AS STRING
+s = _EMOJI_SMILEY: GOSUB show
+s = _EMOJI_RED_HEART: GOSUB show
+s = _EMOJI_THUMBS_UP: GOSUB show
+s = _EMOJI_THUMBS_UP + _EMOJI_SKIN_TONE_MEDIUM: GOSUB show
+s = _EMOJI_STYLE_MONO: GOSUB show
+s = _EMOJI_STYLE_COLOR: GOSUB show
+s = _EMOJI_JOINER: GOSUB show
+
+CONST BOTH = _EMOJI_ROCKET + "!"
+s = BOTH: GOSUB show
+
+SELECT CASE _EMOJI_SMILEY
+    CASE _EMOJI_ROCKET: PRINT "wrong"
+    CASE _EMOJI_SMILEY: PRINT "same"
+END SELECT
+SYSTEM
+
+show:
+FOR i = 1 TO LEN(s)
+    PRINT RIGHT$("0" + HEX$(ASC(s, i)), 2);
+NEXT
+PRINT
+RETURN

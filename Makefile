@@ -522,7 +522,12 @@ endif
 ifneq ($(filter y,$(DEP_FONT)),)
 	EXE_LIBS += $(FREETYPE_EXE_LIBS)
 
-	LICENSE_IN_USE += freetype_ftl
+	LICENSE_IN_USE += freetype_ftl unicode
+
+	# Decodes fonts with embedded PNG images. The image library already has this one
+	ifeq ($(filter y,$(DEP_SCREENIMAGE) $(DEP_IMAGE_CODEC)),)
+		LICENSE_IN_USE += stb_image
+	endif
 else
 	EXE_LIBS += $(FONT_STUB_OBJS)
 endif

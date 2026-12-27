@@ -67,6 +67,16 @@ These libraries are pulled in if `_LOADFONT()` functionality is used.
 | Library | License | License file | Location |
 | :------ | :-----: | :----------- | :------- |
 | FreeTYPE | FLT | license_freetype_ftl.txt | internal/c/parts/video/font/freetype/ |
+| stb_image | MIT/Public Domain | license_stb_image.txt | internal/c/parts/video/image/stb/ |
+| Unicode emoji data and names | Unicode License v3 | license_unicode.txt | internal/support/emoji/, internal/c/parts/video/font/emoji/ |
+
+## Emoji Fonts
+
+These are not a part of any program unless it embeds them, for example using `$EMBED`. In that case their license has to be distributed together with the program.
+
+| Library | License | License file | Location |
+| :------ | :-----: | :----------- | :------- |
+| Noto Color Emoji, Noto Emoji | SIL Open Font License 1.1 | license_noto_emoji.txt | internal/support/emoji/ |
 
 ## Compression Support
 

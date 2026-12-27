@@ -1493,7 +1493,7 @@ SUB reginternal
     id.arg = MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(STRINGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "?,?[,[?][,[?]]]"
     id.ret = LONGTYPE - ISPOINTER
-    id.hr_syntax = "_LOADFONT(fileName$, size&[, " + CHR$(34) + "{MONOSPACE|, UNICODE|, DONTBLEND|, MEMORY|, AUTOMONO}" + CHR$(34) + "][, fontIndex])"
+    id.hr_syntax = "_LOADFONT(fileName$, size&[, " + CHR$(34) + "{MONOSPACE|, UNICODE|, DONTBLEND|, MEMORY|, AUTOMONO|, COLOR|, SYSTEMEMOJI}" + CHR$(34) + "][, fontIndex])"
     regid
 
     clearid
@@ -1504,6 +1504,17 @@ SUB reginternal
     id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
     id.specialformat = "?[,?]"
     id.hr_syntax = "_FONT fontHandle&[, imageHandle&]"
+    regid
+
+    clearid
+    id.n = "_FontFallback"
+    id.Dependency = DEPENDENCY_LOADFONT
+    id.subfunc = 2
+    id.callname = "sub__FontFallback"
+    id.args = 2
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "?,?"
+    id.hr_syntax = "_FONTFALLBACK fontHandle&, {fallbackFontHandle&|0}"
     regid
 
     clearid

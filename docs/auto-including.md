@@ -20,8 +20,11 @@ Regarding the **QB64-PE Libraries Pack** and the related $USELIBRARY meta-comman
     +---------------------------------------------------+
     | color0.bi or color32.bi (if $COLOR:0/32 is used   |---> from internal/support/color
     | and none of both is in the IDE for editing)       |
+    +---------------------------------------------------+
+    | emoji.bi (if the program uses any of the _EMOJI_  |---> from internal/support/emoji
+    | constants, and the file is not in the IDE)        |
     \---------------------------------------------------/
-     >> from here all general/color CONST can be used <<
+     >> from here all these CONST can be used <<
     /---------------------------------------------------\
     | "AtTop" library files (if $USELIBRARY is used)    |---> from libraries/includes/<author>/<libname>
     | The order of libraries is reversed to the order of|
