@@ -1,3 +1,6 @@
+' Enable compiler-only cache hooks in the shared buffer library.
+$LET QB64PE_BUILD_OBJECT_CACHE = 1
+
 'All variables will be of type LONG unless explicitly defined
 DEFLNG A-Z
 
@@ -270,6 +273,10 @@ IF os$ = "LNX" THEN pathsep$ = "/"
 ON ERROR GOTO qberror_test
 
 DIM SHARED tmpdir AS STRING, tmpdir2 AS STRING
+DIM SHARED QbxCacheInvalidated AS _BYTE
+DIM SHARED SplitCacheWasValid AS _BYTE, SplitCacheInvalidated AS _BYTE
+DIM SHARED SplitCacheForceAll AS _BYTE, SplitCacheDirtyCount AS LONG
+REDIM SHARED SplitCacheDirtyNames(0 TO 255) AS STRING
 IF os$ = "WIN" THEN tmpdir$ = ".\internal\temp\": tmpdir2$ = "..\\temp\\"
 IF os$ = "LNX" THEN tmpdir$ = "./internal/temp/": tmpdir2$ = "../temp/"
 
@@ -1157,6 +1164,14 @@ file$ = f$
 'MUST be defined in cmem!
 
 fullrecompile:
+
+' The Makefile can restore qbx_valid.txt after a successful build, so forget
+' our cached invalidation state before every new compilation (including IDE).
+QbxCacheInvalidated = 0
+SplitCacheWasValid = _FILEEXISTS(tmpdir$ + "split_valid.txt")
+SplitCacheInvalidated = 0
+SplitCacheForceAll = 0
+SplitCacheDirtyCount = 0
 
 'This build's generated files are its own; see ForgetGeneratedFileBuffers.
 ForgetGeneratedFileBuffers
@@ -14222,7 +14237,7 @@ IF os$ = "WIN" THEN
     PruneStaleGeneratedFiles
 
     IF NOT NoCCompileMode THEN
-        SHELL _HIDE "cmd /c " + makeline$ + " 1>> " + compilelog$ + " 2>&1"
+        SHELL _HIDE "cmd /c " + makeline$ + PrepareSplitCache$ + " 1>> " + compilelog$ + " 2>&1"
 
         IF idemode THEN
             'Restore fg/bg colors
@@ -14445,7 +14460,7 @@ IF os$ = "LNX" THEN
     END IF
 
     IF NOT NoCCompileMode THEN
-        SHELL _HIDE makeline$ + " 1>> " + compilelog$ + " 2>&1"
+        SHELL _HIDE makeline$ + PrepareSplitCache$ + " 1>> " + compilelog$ + " 2>&1"
         IF idemode THEN
             'Restore fg/bg colors
             dummy = DarkenFGBG(0)
