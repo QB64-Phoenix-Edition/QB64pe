@@ -428,6 +428,8 @@ ifdef BUILD_QB64
 	DEP_FONT := y
 	DEP_ICON := y
 	DEP_ICON_RC := y
+	DEP_ICON_EMBED := y
+	ICON_EMBED_FILE := ./source/qb64pe.icns
 	DEP_SOCKETS := y
 	DEP_HTTP := y
 	DEP_CONSOLE := y
@@ -506,6 +508,15 @@ endif
 ifneq ($(filter y,$(DEP_ICON_RC)),)
 	ifeq ($(OS),win)
 		EXE_OBJS += $(ICON_OBJ)
+	endif
+endif
+
+# macOS executables have no resources, so the icon is placed in a section of its
+# own, where libqb looks for it
+ifneq ($(filter y,$(DEP_ICON_EMBED)),)
+	ifeq ($(OS),osx)
+		ICON_EMBED_FILE ?= $(PATH_INTERNAL_TEMP)/icon.ico
+		CXXLIBS += -Wl,-sectcreate,__TEXT,__qb64icon,$(ICON_EMBED_FILE)
 	endif
 endif
 

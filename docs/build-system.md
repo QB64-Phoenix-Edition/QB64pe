@@ -145,6 +145,7 @@ These flags controls whether certain dependencies are compiled in or not. All of
 | `DEP_PRINTER` | Adds `_PRINTIMAGE` support. |
 | `DEP_ICON` | Adds `_ICON` support. |
 | `DEP_ICON_RC` | Adds `$EXEICON` and `$VERSIONINFO` support, compiles `.rc` file into the executable on Windows |
+| `DEP_ICON_EMBED` | Embeds the `$EXEICON` file into the executable on macOS, where it is used as the Dock icon. Ignored on other platforms. |
 | `DEP_FONT` | Enables various `_FONT` related support. |
 | `DEP_DEVICEINPUT` | Enables game controller input support. |
 | `DEP_ZLIB` | Adds `_DEFLATE` and `_INFLATE` support. |

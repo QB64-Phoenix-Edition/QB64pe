@@ -13,7 +13,11 @@ $CONSOLE
 'Initially the "SCREEN" will be hidden, if the -x option is used it will never be created
 $SCREENHIDE
 
-$EXEICON:'./qb64pe.ico'
+$IF MACOSX THEN
+    $EXEICON:'./qb64pe.icns'
+$ELSE
+    $EXEICON:'./qb64pe.ico'
+$END IF
 
 $VERSIONINFO:CompanyName='QB64 Phoenix Edition'
 $VERSIONINFO:FileDescription='QB64 IDE and Compiler'
@@ -14034,6 +14038,7 @@ IF DEPENDENCY(DEPENDENCY_EMBED) THEN makedeps$ = makedeps$ + " DEP_EMBED=y"
 IF GetRCStateVar(ConsoleOn) THEN makedeps$ = makedeps$ + " DEP_CONSOLE=y"
 'ExeIconSet is not boolean, but a line number
 IF ExeIconSet <> 0 OR VersionInfoSet THEN makedeps$ = makedeps$ + " DEP_ICON_RC=y"
+IF ExeIconSet <> 0 AND MacOSX <> 0 THEN makedeps$ = makedeps$ + " DEP_ICON_EMBED=y"
 
 IF DEPENDENCY(DEPENDENCY_MINIAUDIO) THEN makedeps$ = makedeps$ + " DEP_AUDIO_MINIAUDIO=y"
 

@@ -19,6 +19,8 @@
 #    define GLFW_EXPOSE_NATIVE_COCOA
 #    define GLFW_EXPOSE_NATIVE_NSGL
 #    include <CoreGraphics/CoreGraphics.h>
+#    include <mach-o/getsect.h>
+#    include <mach-o/ldsyms.h>
 #    include <objc/message.h>
 #    include <objc/runtime.h>
 #elif defined(QB64_LINUX)
@@ -3022,9 +3024,42 @@ class GLUTEmu {
     bool WindowLoadResourceIconNative(int resourceId = 0) {
         (void)resourceId;
 
-        // The equivalent of a resource icon is the one in the application bundle, which macOS already uses
+        // macOS already uses the icon of the application bundle, if there is one
         auto bundle = CFBundleGetMainBundle();
-        return bundle != nullptr && CFBundleGetValueForInfoDictionaryKey(bundle, CFSTR("CFBundleIconFile")) != nullptr;
+        if (bundle != nullptr && CFBundleGetValueForInfoDictionaryKey(bundle, CFSTR("CFBundleIconFile")) != nullptr) {
+            return true;
+        }
+
+        // Otherwise use the $EXEICON file, which the Makefile embeds in this section
+        unsigned long size = 0;
+        auto bytes = getsectiondata(&_mh_execute_header, "__TEXT", "__qb64icon", &size);
+        if (bytes == nullptr || size == 0) {
+            return false;
+        }
+
+        auto pool = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSAutoreleasePool"), sel_registerName("new"));
+        auto data = CFDataCreate(kCFAllocatorDefault, bytes, CFIndex(size));
+
+        // NSImage reads .ico and .icns files, including all of the sizes in them. This is nil if it can't read the file.
+        auto nsImage = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSImage"), sel_registerName("alloc"));
+        nsImage = reinterpret_cast<id (*)(id, SEL, CFDataRef)>(objc_msgSend)(nsImage, sel_registerName("initWithData:"), data);
+
+        if (nsImage != nullptr) {
+            ApplicationSetIconNative(nsImage);
+            reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(nsImage, sel_registerName("release"));
+        }
+
+        CFRelease(data);
+        reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(pool, sel_registerName("drain"));
+
+        return nsImage != nullptr;
+    }
+
+    /// @brief Sets the Dock icon.
+    /// @param nsImage The NSImage to use.
+    void ApplicationSetIconNative(id nsImage) {
+        auto app = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+        reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(app, sel_registerName("setApplicationIconImage:"), nsImage);
     }
 
     /// @brief Sets the Dock icon. macOS has no window icons, so glfwSetWindowIcon() does nothing there.
@@ -3043,9 +3078,8 @@ class GLUTEmu {
             auto nsImage = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSImage"), sel_registerName("alloc"));
             nsImage = reinterpret_cast<id (*)(id, SEL, CGImageRef, CGSize)>(objc_msgSend)(nsImage, sel_registerName("initWithCGImage:size:"), cgImage,
                                                                                          CGSizeMake(image.width, image.height));
-            auto app = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
 
-            reinterpret_cast<void (*)(id, SEL, id)>(objc_msgSend)(app, sel_registerName("setApplicationIconImage:"), nsImage);
+            ApplicationSetIconNative(nsImage);
             reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(nsImage, sel_registerName("release"));
             CGImageRelease(cgImage);
         } else {
