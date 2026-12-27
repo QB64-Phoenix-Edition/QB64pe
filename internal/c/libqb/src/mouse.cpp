@@ -124,9 +124,11 @@ static int32_t MouseCanonicalToDeviceButtonIndex(int32_t buttonNumber) {
     return buttonNumber - 1;
 }
 
+// Do not test DEPENDENCY_CONSOLE_ONLY in this file: mouse.o is shared by all programs, so a console-only program that is
+// compiled first would leave window programs with keywords that do nothing. OPTIONAL_GLUT() handles console-only programs.
+
 // _MOUSEHIDE [_DISABLE][, screenHandle&]: the pointer settings belong to each window
 void sub__mousehide(int32_t disable, int32_t handle, int32_t passed) {
-#ifndef DEPENDENCY_CONSOLE_ONLY
     if (is_error_pending())
         return;
     int32_t id = (passed & 1) ? multiwin_check_screen(handle) : 0;
@@ -138,18 +140,12 @@ void sub__mousehide(int32_t disable, int32_t handle, int32_t passed) {
         GLUTEmu_MultiSetCursorMode(id, mode);
     else
         GLUTEmu_MouseSetCursorMode(mode);
-#else
-    (void)disable;
-    if ((passed & 1) && multiwin_check_screen(handle) < 0)
-        return;
-#endif
 }
 
 void sub__mouseshow(qbs *qbsStyle, int32_t handle, int32_t passed) {
     if (is_error_pending())
         return;
 
-#ifndef DEPENDENCY_CONSOLE_ONLY
     int32_t id = (passed & 2) ? multiwin_check_screen(handle) : 0;
     if (id < 0)
         return;
@@ -205,18 +201,12 @@ void sub__mouseshow(qbs *qbsStyle, int32_t handle, int32_t passed) {
         GLUTEmu_MultiSetCursorMode(id, GLUTEnum_MouseCursorMode::Normal);
     else
         GLUTEmu_MouseSetCursorMode(GLUTEnum_MouseCursorMode::Normal);
-#else
-    (void)qbsStyle;
-    if ((passed & 2) && multiwin_check_screen(handle) < 0)
-        return;
-#endif
 }
 
 void sub__mousecursor(int32_t imageHandle, int32_t hotspotX, int32_t hotspotY, int32_t handle, int32_t passed) {
     if (is_error_pending())
         return;
 
-#ifndef DEPENDENCY_CONSOLE_ONLY
     int32_t id = (passed & 2) ? multiwin_check_screen(handle) : 0;
     if (id < 0)
         return;
@@ -231,13 +221,6 @@ void sub__mousecursor(int32_t imageHandle, int32_t hotspotX, int32_t hotspotY, i
         GLUTEmu_MultiSetCustomCursor(id, imageHandle, hotspotX, hotspotY);
     else
         GLUTEmu_MouseSetCustomCursor(imageHandle, hotspotX, hotspotY);
-#else
-    (void)imageHandle;
-    (void)hotspotX;
-    (void)hotspotY;
-    if ((passed & 2) && multiwin_check_screen(handle) < 0)
-        return;
-#endif
 }
 
 static GLUTEnum_MouseCursorMode mouse_cursor_mode_of(int32_t handle, int32_t passed, bool *ok) {
@@ -245,13 +228,9 @@ static GLUTEnum_MouseCursorMode mouse_cursor_mode_of(int32_t handle, int32_t pas
     *ok = id >= 0;
     if (id < 0)
         return GLUTEnum_MouseCursorMode::Normal;
-#ifndef DEPENDENCY_CONSOLE_ONLY
     if (!libqb_is_glut_up())
         return GLUTEnum_MouseCursorMode::Normal;
     return id > 0 ? GLUTEmu_MultiGetCursorMode(id) : GLUTEmu_MouseGetCursorMode();
-#else
-    return GLUTEnum_MouseCursorMode::Normal;
-#endif
 }
 
 int32_t func__mousehidden(int32_t handle, int32_t passed) {
