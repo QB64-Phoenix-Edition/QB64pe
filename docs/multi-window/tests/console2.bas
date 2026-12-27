@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+ON ERROR GOTO eh
+PRINT _EXIT(0); _EXIT; e
+x = _EXIT(-16777217): PRINT e: e = 0
+x = _EXIT(3): PRINT e: e = 0
+x = _EXIT(_DISPLAY): PRINT e
+END
+eh: e = ERR: RESUME NEXT

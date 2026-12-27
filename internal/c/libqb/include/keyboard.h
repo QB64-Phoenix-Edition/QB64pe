@@ -16,16 +16,28 @@ bool keyboard_pop_port60h_event(uint8_t *out);
 void keyboard_set_last_port60h_value(uint8_t v);
 uint8_t keyboard_get_last_port60h_value();
 
+// Multiple windows: one keyboard state per screen (id 0 = main window, >0 = extra window id); main thread
+void keyboard_select_target(int32_t id);
+void keyboard_reset_target();
+void keyboard_release_screen(int32_t id);
+void keyboard_forget_screen(int32_t id);
+
 int32_t func__capslock();
 int32_t func__scrolllock();
 int32_t func__numlock();
 void sub__capslock(int32_t options);
 void sub__scrolllock(int32_t options);
 void sub__numlock(int32_t options);
-int32_t func__keyhit();
-int32_t func__keydown(int32_t key);
+int32_t func__keyhit(int32_t handle = 0, int32_t passed = 0);
+int32_t func__keydown(int32_t key, int32_t handle = 0, int32_t passed = 0);
 qbs *qbs_inkey();
-void sub__keyclear(int32_t buf, int32_t passed);
+qbs *qbs_inkey_of(int32_t id);
+qbs *qbs_inkey_screen(int32_t handle, int32_t passed);
+void sub__keyclear(int32_t buf, int32_t handle, int32_t passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__keyclear(int32_t buf, int32_t passed) {
+    sub__keyclear(buf, 0, passed);
+}
 
 #define QBK 200000
 #define VK 100000

@@ -90,7 +90,7 @@ extern void sub__assert(int32 expression, qbs *assert_message, int32 passed);
 extern qbs *func__embedded(qbs *handle);
 
 extern void sub__glrender(int32 method);
-extern void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4);
+extern void sub__displayorder(int32 method1, int32 method2, int32 method3, int32 method4, int32 handle = 0, int32 passed = 0);
 
 extern mem_block func__memimage(int32, int32);
 
@@ -120,7 +120,7 @@ extern void sub_lock(int32 i, int64 start, int64 end, int32 passed);
 extern void sub_unlock(int32 i, int64 start, int64 end, int32 passed);
 void chain_restorescreenstate(int32);
 void chain_savescreenstate(int32);
-extern int32 func__exit();
+extern int32 func__exit(int32 handle = 0, int32 passed = 0);
 extern void revert_input_check();
 extern int32 func__openhost(qbs *);
 extern int32 func__openconnection(int32);
@@ -169,6 +169,7 @@ extern void qbg_palette(uint32 attribute, uint32 col, int32 passed);
 extern void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 i, int32 passed);
 extern void defaultcolors();
 extern void qbg_screen(int32 mode, int32 color_switch, int32 active_page, int32 visual_page, int32 refresh, int32 passed);
+extern void qbg_screen_statement(int32 mode, int32 color_switch, int32 active_page, int32 visual_page, int32 refresh, int32 passed);
 extern void sub_pcopy(int32 src, int32 dst);
 extern void qbsub_width(int32 option, int32 value1, int32 value2, int32 value3, int32 value4, int32 passed);
 extern void pset(int32 x, int32 y, uint32 col);
@@ -382,7 +383,11 @@ extern uint32 r;
 extern uint8 *redim_preserve_cmem_buffer;
 
 // functions defined in qbx.cpp
-void sub__icon(int32 i, int32 i2, int32 passed);
+void sub__icon(int32 i, int32 i2, int32 handle, int32 passed);
+// older compilers (the generated C++ in internal/source that bootstraps the IDE) pass no screen handle
+inline void sub__icon(int32 i, int32 i2, int32 passed) {
+    sub__icon(i, i2, 0, passed);
+}
 void sub__display();
 void sub__autodisplay();
 int32 func__autodisplay();

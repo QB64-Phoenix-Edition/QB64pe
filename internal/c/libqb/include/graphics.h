@@ -244,6 +244,8 @@ void display();
 int32_t func__display();
 int32_t func__newimage(int32_t x, int32_t y, int32_t bpp, int32_t passed);
 int32_t func__copyimage(int32_t i, int32_t mode, int32_t passed);
+// multiple windows: a screen handle (-16777217 and below) stands for the image the window shows; false with error 258 for a closed screen
+bool multiwin_map_image(int32_t &handle);
 void sub__freeimage(int32_t i, int32_t passed);
 int32_t func__dest();
 void sub__dest(int32_t i);

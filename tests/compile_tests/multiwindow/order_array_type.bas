@@ -1,0 +1,3 @@
+' _SCREENORDER takes a LONG array only
+DIM o(2) AS INTEGER
+_SCREENORDER o()
