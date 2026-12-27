@@ -270,8 +270,8 @@ input; they are run by hand and need Linux with X11.
 `mw1.bas` ... `mw11.bas` are driven by `harness.py`, `harness2.py` ... `harness11.py`, which run the program on a
 virtual X display (Xvfb), take screenshots, and send real mouse clicks, key presses, file drops (`xdndsend.c`) and
 close-box messages. `harness7.py`, `harness8.py` and `harness9.py` run under `fakewm.c`, a tiny reparenting window
-manager. `con.bas` / `con2.bas` are console-only programs; their output is compared with `con.expected` /
-`con2.expected`. Last run: **200 checks pass, 0 fail.**
+manager. `console1.bas` / `console2.bas` are console-only programs; their output is compared with `console1.expected` /
+`console2.expected`. Last run: **201 checks pass, 0 fail.**
 
 | Checked | Result on Linux (Xvfb) |
 |---|---|
