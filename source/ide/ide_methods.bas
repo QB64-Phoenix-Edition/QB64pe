@@ -3163,56 +3163,13 @@ FUNCTION ide2 (ignore)
                         f$ = p$ + ActiveINCLUDELinkFile
                         IF _FILEEXISTS(f$) = 0 THEN f$ = ActiveINCLUDELinkFile
                         IF _FILEEXISTS(f$) THEN
-                            tempInclude1$ = _READFILE$(f$)
-
-                            SCREEN , , 3, 0
-                            clearStatusWindow 0
-                            COLOR 15, 1
-                            _PRINTSTRING (2, idewy - 3), "Editing $INCLUDE file..."
-                            dummy = DarkenFGBG(1)
-                            PCOPY 3, 0
-
-                            _DELAY .2
-                            p$ = QuotedFilename$(COMMAND$(0)) + " " + QuotedFilename$(f$)
+                            includeLine = 0
                             IF errorLineInInclude > 0 AND idefocusline = idecy THEN
-                                p$ = p$ + " -l:" + _TOSTR$(errorLineInInclude)
+                                includeLine = errorLineInInclude
                             ELSEIF warningInIncludeLine > 0 AND warningInInclude = idecy THEN
-                                p$ = p$ + " -l:" + _TOSTR$(warningInIncludeLine)
+                                includeLine = warningInIncludeLine
                             END IF
-                            SHELL p$
-
-                            tempInclude2$ = _READFILE$(f$)
-
-                            dummy = DarkenFGBG(0)
-                            clearStatusWindow 0
-
-                            IF tempInclude1$ = tempInclude2$ THEN
-                                IF idecompiling = 1 THEN
-                                    _PRINTSTRING (2, idewy - 3), STRING$(3, 250) '"..."
-                                    menu$(1, FileMenuExportAs) = "~#Export As...  " + CHR$(16)
-                                ELSE
-                                    _PRINTSTRING (2, idewy - 3), "OK" 'report OK status
-                                    menu$(1, FileMenuExportAs) = "#Export As...  " + CHR$(16)
-                                    statusarealink = 0
-                                    IF totalWarnings > 0 THEN
-                                        COLOR 11, 1
-                                        msg$ = " (" + _TOSTR$(totalWarnings) + " warning"
-                                        IF totalWarnings > 1 THEN msg$ = msg$ + "s"
-                                        msg$ = msg$ + ShortcutLabel$(" - click here or Ctrl+W to view)")
-                                        _PRINTSTRING (4, idewy - 3), msg$
-                                        statusarealink = 4
-                                    END IF
-                                    IF waitingForVarList THEN GOSUB showVarListReady
-                                END IF
-                            ELSE
-                                idechangemade = 1
-                                startPausedPending = 0
-                            END IF
-
-                            PCOPY 3, 0
-
-                            tempInclude1$ = ""
-                            tempInclude2$ = ""
+                            GOSUB editIncludeFile
                         END IF
                     ELSE
                         a$ = idegetline$(idecy)
@@ -5808,8 +5765,13 @@ FUNCTION ide2 (ignore)
                     PCOPY 2, 0
                     idesubsjmp:
                     r$ = idesubs
-                    IF r$ <> "C" THEN ideselect = 0
+                    IF r$ = "" THEN ideselect = 0
                     PCOPY 3, 0: SCREEN , , 3, 0
+                    IF r$ = "I" THEN
+                        f$ = SubsIncludeFile
+                        includeLine = SubsIncludeLine
+                        GOSUB editIncludeFile
+                    END IF
                     GOTO ideloop
                 END IF
             END IF
@@ -6961,6 +6923,57 @@ FUNCTION ide2 (ignore)
     waitingForVarList = 0
     COLOR 14, 1
     _PRINTSTRING (2, idewy - 2), "Variable List is now available (F4 to see it)"
+    RETURN
+
+    editIncludeFile:
+    'Opens f$ in a separate instance of QB64-PE, at includeLine (if not 0), and
+    'waits for it to be closed.
+    tempInclude1$ = _READFILE$(f$)
+
+    SCREEN , , 3, 0
+    clearStatusWindow 0
+    COLOR 15, 1
+    _PRINTSTRING (2, idewy - 3), "Editing $INCLUDE file..."
+    dummy = DarkenFGBG(1)
+    PCOPY 3, 0
+
+    _DELAY .2
+    p$ = QuotedFilename$(COMMAND$(0)) + " " + QuotedFilename$(f$)
+    IF includeLine > 0 THEN p$ = p$ + " -l:" + _TOSTR$(includeLine)
+    SHELL p$
+
+    tempInclude2$ = _READFILE$(f$)
+
+    dummy = DarkenFGBG(0)
+    clearStatusWindow 0
+
+    IF tempInclude1$ = tempInclude2$ THEN
+        IF idecompiling = 1 THEN
+            _PRINTSTRING (2, idewy - 3), STRING$(3, 250) '"..."
+            menu$(1, FileMenuExportAs) = "~#Export As...  " + CHR$(16)
+        ELSE
+            _PRINTSTRING (2, idewy - 3), "OK" 'report OK status
+            menu$(1, FileMenuExportAs) = "#Export As...  " + CHR$(16)
+            statusarealink = 0
+            IF totalWarnings > 0 THEN
+                COLOR 11, 1
+                msg$ = " (" + _TOSTR$(totalWarnings) + " warning"
+                IF totalWarnings > 1 THEN msg$ = msg$ + "s"
+                msg$ = msg$ + ShortcutLabel$(" - click here or Ctrl+W to view)")
+                _PRINTSTRING (4, idewy - 3), msg$
+                statusarealink = 4
+            END IF
+            IF waitingForVarList THEN GOSUB showVarListReady
+        END IF
+    ELSE
+        idechangemade = 1
+        startPausedPending = 0
+    END IF
+
+    PCOPY 3, 0
+
+    tempInclude1$ = ""
+    tempInclude2$ = ""
     RETURN
 END FUNCTION
 
@@ -11531,6 +11544,7 @@ SUB idedrawobj (o AS idedbotype, f)
                 ELSE
                     IF y <= o.h THEN
                         a3$ = " " + RTRIM$(a3$)
+                        treeLength = IdeTreeLength&(a3$)
                         IF o.sel = n THEN
                             COLOR 7, 0
                             o.selY = o.par.y + o.y + y
@@ -11539,9 +11553,7 @@ SUB idedrawobj (o AS idedbotype, f)
                         END IF
                         IF (o.sel = n OR -o.sel = n) AND o.foc = 0 THEN
                             o.cx = o.par.x + o.x + 2: o.cy = o.par.y + o.y + y
-                            IF LEFT$(a3$, 2) = CHR$(32) + CHR$(195) OR LEFT$(a3$, 2) = CHR$(32) + CHR$(192) THEN
-                                o.cx = o.cx + 2
-                            END IF
+                            IF treeLength THEN o.cx = o.cx + treeLength - 1
                         END IF
 
                         LOCATE o.par.y + o.y + y, o.par.x + o.x + 1
@@ -11562,6 +11574,8 @@ SUB idedrawobj (o AS idedbotype, f)
                                 IF ASC(a3$, character) = 16 AND character < LEN(a3$) THEN
                                     IF ASC(a3$, character + 1) >= 0 AND ASC(a3$, character + 1) <= 15 THEN
                                         COLOR ASC(a3$, character + 1)
+                                        'the blue of included files in the SUBs list can't be read on black
+                                        IF o.sel = n AND treeLength > 0 AND ASC(a3$, character + 1) = 9 THEN COLOR 7
                                         character = character + 1
                                         _CONTINUE
                                     ELSEIF ASC(a3$, character + 1) = 16 THEN
@@ -11579,12 +11593,12 @@ SUB idedrawobj (o AS idedbotype, f)
                                         character = character + 1
                                         _CONTINUE
                                     END IF
-                                ELSEIF character = 1 AND (LEFT$(a3$, 2) = CHR$(32) + CHR$(195) OR LEFT$(a3$, 2) = CHR$(32) + CHR$(192)) THEN
+                                ELSEIF character = 1 AND treeLength > 0 THEN
                                     COLOR 0, 7
-                                    PRINT LEFT$(a3$, 3);
+                                    PRINT LEFT$(a3$, treeLength);
                                     IF o.sel = n THEN COLOR 7, 0 ELSE COLOR 0, 7
-                                    character = 3
-                                    cf = cf + 3
+                                    character = treeLength
+                                    cf = cf + treeLength
                                     _CONTINUE
                                 END IF
                                 PRINT MID$(a3$, character, 1);
@@ -11599,19 +11613,19 @@ SUB idedrawobj (o AS idedbotype, f)
                             a3$ = a3$ + SPACE$(o.w)
                             a3$ = LEFT$(a3$, o.w)
                             'customization specific for the SUBs list, due to the tree characters:
-                            IF LEFT$(a3$, 2) = CHR$(32) + CHR$(195) OR LEFT$(a3$, 2) = CHR$(32) + CHR$(192) THEN
+                            IF treeLength THEN
                                 COLOR 0, 7
-                                PRINT LEFT$(a3$, 3);
+                                PRINT LEFT$(a3$, treeLength);
                                 IF o.sel = n THEN COLOR 7, 0 ELSE COLOR 0, 7
-                                PRINT MID$(a3$, 4);
+                                PRINT MID$(a3$, treeLength + 1);
                             ELSE
                                 PRINT a3$;
                             END IF
                         END IF
                         'customization specific for the SUBs list, when there are external procedures:
-                        IF INSTR(a3$, CHR$(196) + "*") > 0 THEN
+                        IF treeLength > 0 AND MID$(a3$, treeLength + 1, 1) = "*" THEN
                             IF o.sel = n THEN COLOR 2, 0 ELSE COLOR 2, 7
-                            _PRINTSTRING (o.par.x + o.x + 4, o.par.y + o.y + y), "*"
+                            _PRINTSTRING (o.par.x + o.x + 1 + treeLength, o.par.y + o.y + y), "*"
                         END IF
                         y = y + 1
                     END IF
@@ -13724,6 +13738,9 @@ SUB ideshowtext
 END SUB
 
 FUNCTION idesubs$
+    'Returns "C" if cancelled, "I" if an item from an included file was chosen
+    '(see SubsIncludeFile and SubsIncludeLine) or an empty string after moving
+    'the cursor to the chosen procedure of the main module.
 
     '-------- generic dialog box header --------
     PCOPY 0, 2
@@ -13736,6 +13753,11 @@ FUNCTION idesubs$
     sep = CHR$(0)
     '-------- end of generic dialog box header --------
 
+    'Included files can only be opened while not debugging, as the IDE has to
+    'wait for the other instance to be closed.
+    allowIncludes = (IdeDebugMode = 0)
+    showIncludes = (allowIncludes AND IDESubsIncludes)
+
     '------- identify word or character at current cursor position
     a2$ = UCASE$(getWordAtCursor$)
     IF LEN(a2$) > 1 THEN
@@ -13746,337 +13768,80 @@ FUNCTION idesubs$
     END IF
 
     '-------- init --------
+    'Included files are listed in blue. The default one is too bright for the
+    'background of the dialog, so it's changed while the dialog is open.
+    previousColor~& = _PALETTECOLOR(9, 0)
+    _PALETTECOLOR 9, _RGB32(0, 0, 168), 0
 
-    l$ = ideprogname$
-    IF l$ = "" THEN l$ = "Untitled" + tempfolderindexstr$
+    GOSUB ScanProgram
 
-    IF idewx < 100 THEN
-        moduleNameLenLimit = 20
-    ELSE
-        moduleNameLenLimit = 42
-    END IF
-
-    maxModuleNameLen = LEN(l$)
-    IF maxModuleNameLen > moduleNameLenLimit + 2 THEN
-        l$ = LEFT$(l$, moduleNameLenLimit - 1) + STRING$(3, 250)
-        maxModuleNameLen = moduleNameLenLimit
-    ELSEIF maxModuleNameLen < 10 THEN
-        maxModuleNameLen = 10
-    END IF
-
-    ly$ = MKL$(1)
-    lySorted$ = ly$
-    CurrentlyViewingWhichSUBFUNC = 1
-    PreferCurrentCursorSUBFUNC = 0
-    InsideDECLARE = 0
-    FoundExternalSUBFUNC = 0
-    maxLineCount = 0
-
-    REDIM SortedSubsList(1 TO 100) AS STRING * 998
-    REDIM CaseBkpSubsList(1 TO 100) AS STRING * 998
-    REDIM TotalLines(0 TO 100) AS LONG
-    REDIM SubNames(0 TO 100) AS STRING
-    REDIM SubLines(0 TO 100) AS LONG
-    REDIM Args(0 TO 100) AS STRING
-    REDIM SF(0 TO 100) AS STRING
-
-    TotalSUBs = 0
-    ModuleSize = 0 'in lines
-    SortedSubsFlag = IDESortSubs
-    SubClosed = _FALSE
-
-    FOR y = 1 TO iden
-        a$ = idegetline(y)
-        IF NOT SubClosed THEN ModuleSize = ModuleSize + 1
-        a$ = LTRIM$(RTRIM$(a$))
-        sf = IdeProcedureHeader&(a$, nca$)
-        IF LEFT$(nca$, 8) = "DECLARE " AND INSTR(nca$, " LIBRARY") > 0 THEN InsideDECLARE = -1
-        IF LEFT$(nca$, 11) = "END DECLARE" THEN InsideDECLARE = 0
-        IF sf = 1 THEN sf$ = "SUB   "
-        IF sf = 2 THEN sf$ = "FUNC  "
-        IF sf THEN
-            'Resize SortedSubsList() and helper arrays
-            TotalSUBs = TotalSUBs + 1
-            IF NOT InsideDECLARE THEN LastOpenSUB = TotalSUBs
-            IF TotalSUBs > UBOUND(SortedSubsList) THEN
-                REDIM _PRESERVE SortedSubsList(1 TO TotalSUBs + 99) AS STRING * 998
-                REDIM _PRESERVE CaseBkpSubsList(1 TO TotalSUBs + 99) AS STRING * 998
-                REDIM _PRESERVE TotalLines(0 TO TotalSUBs + 99) AS LONG
-                REDIM _PRESERVE SubNames(0 TO TotalSUBs + 99) AS STRING
-                REDIM _PRESERVE SubLines(0 TO TotalSUBs + 99) AS LONG
-                REDIM _PRESERVE Args(0 TO TotalSUBs + 99) AS STRING
-                REDIM _PRESERVE SF(0 TO TotalSUBs + 99) AS STRING
-            END IF
-
-            IF RIGHT$(nca$, 7) = " STATIC" THEN
-                a$ = RTRIM$(LEFT$(a$, LEN(a$) - 7))
-            END IF
-
-            'Store line number
-            ly$ = ly$ + MKL$(y)
-
-            'Check if the cursor is currently inside this SUB/FUNCTION to position the
-            'selection properly in the list.
-            IF idecy >= y AND NOT InsideDECLARE THEN
-                CurrentlyViewingWhichSUBFUNC = (LEN(ly$) / 4)
-            END IF
-            'End of current SUB/FUNCTION check
-
-            IF sf = 1 THEN
-                a$ = RIGHT$(a$, LEN(a$) - 4)
-            ELSE
-                a$ = RIGHT$(a$, LEN(a$) - 9)
-            END IF
-            a$ = LTRIM$(RTRIM$(a$))
-            x = INSTR(a$, "(")
-            DIM comment AS _BYTE, quote AS _BYTE
-            IF x THEN FindQuoteComment a$, x, comment, quote
-            IF x > 0 AND comment = 0 AND quote = 0 THEN
-                n$ = RTRIM$(LEFT$(a$, x - 1))
-                args$ = RIGHT$(a$, LEN(a$) - x + 1)
-                x = 1
-                FOR i = 2 TO LEN(args$)
-                    IF ASC(args$, i) = 40 THEN x = x + 1
-                    IF ASC(args$, i) = 41 THEN x = x - 1
-                    IF x = 0 THEN args$ = LEFT$(args$, i): EXIT FOR
-                NEXT
-            ELSE
-                n$ = a$
-                args$ = "()"
-            END IF
-            cleanSubName n$
-            IF LEN(n$) > maxModuleNameLen THEN maxModuleNameLen = LEN(n$)
-            IF maxModuleNameLen > moduleNameLenLimit THEN maxModuleNameLen = moduleNameLenLimit
-
-            'If the user currently has the cursor over a SUB/FUNC name, let's highlight it
-            'instead of the currently in edition, for a quick link functionality:
-            n2$ = n$
-            IF LEN(n2$) > 1 THEN
-                DO UNTIL alphanumeric(ASC(RIGHT$(n2$, 1)))
-                    n2$ = LEFT$(n$, LEN(n2$) - 1) 'removes sigil, if any
+    'If the user currently has the cursor over a SUB/FUNC name, let's highlight it
+    'instead of the currently in edition, for a quick link functionality:
+    selectedItem = currentItem
+    IF LEN(a2$) > 0 THEN
+        ownItem = 0: includedItem = 0
+        FOR x = 1 TO SubsItemCount
+            IF SubsItems(x).kind <> SubsKindFile THEN
+                n$ = UCASE$(SubsItems(x).nam)
+                DO WHILE LEN(n$) > 1
+                    IF alphanumeric(ASC(RIGHT$(n$, 1))) THEN EXIT DO
+                    n$ = LEFT$(n$, LEN(n$) - 1) 'removes sigil, if any
                 LOOP
-            END IF
-            IF a2$ = UCASE$(n2$) THEN PreferCurrentCursorSUBFUNC = (LEN(ly$) / 4)
-
-            IF InsideDECLARE = -1 THEN
-                n$ = "*" + n$
-                FoundExternalSUBFUNC = -1
-            ELSE
-                IF NOT SubClosed THEN ModuleSize = 0: GOSUB AddLineCount
-                SubClosed = _FALSE
-                ModuleSize = 0
-            END IF
-
-            'Populate arrays
-            SubNames(TotalSUBs) = n$
-            SubLines(TotalSUBs) = y
-            Args(TotalSUBs) = args$
-            SF(TotalSUBs) = sf$
-        ELSE 'no sf
-            'remove double spaces
-            i = INSTR(nca$, "  ")
-            DO WHILE i > 0
-                nca$ = LEFT$(nca$, i) + MID$(nca$, i + 2)
-                i = INSTR(i, nca$, "  ")
-            LOOP
-
-            cursor = 0
-            LookForENDSUB:
-            sf = INSTR(cursor + 1, nca$, "END SUB")
-            IF sf = 0 THEN sf = INSTR(cursor + 1, nca$, "END FUNCTION")
-
-            IF sf THEN
-                FindQuoteComment nca$, sf, comment, quote
-                IF comment OR quote THEN cursor = sf: GOTO LookForENDSUB
-                GOSUB AddLineCount
-            END IF
-        END IF
-    NEXT
-
-    IF NOT SubClosed THEN GOSUB AddLineCount
-
-    'fix arrays to remove empty items
-    IF TotalSUBs > 0 AND TotalSUBs < UBOUND(SortedSubsList) THEN
-        REDIM _PRESERVE SortedSubsList(1 TO TotalSUBs) AS STRING * 998
-        REDIM _PRESERVE CaseBkpSubsList(1 TO TotalSUBs) AS STRING * 998
-        REDIM _PRESERVE TotalLines(0 TO TotalSUBs) AS LONG
-        REDIM _PRESERVE SubNames(0 TO TotalSUBs) AS STRING
-        REDIM _PRESERVE SubLines(0 TO TotalSUBs) AS LONG
-        REDIM _PRESERVE Args(0 TO TotalSUBs) AS STRING
-        REDIM _PRESERVE SF(0 TO TotalSUBs) AS STRING
-    END IF
-
-    'build headers (normal, sorted, normal with line count, sorted with line count)
-    IF TotalSUBs > 0 THEN
-        IF LEN(_TOSTR$(maxLineCount)) <= 10 THEN
-            maxLineCountSpace = 10
-            linesHeader$ = "Line count"
-            external$ = "external"
-        END IF
-        IF LEN(_TOSTR$(maxLineCount)) <= 5 THEN
-            maxLineCountSpace = 5
-            linesHeader$ = "Lines"
-            external$ = CHR$(196)
-        END IF
-
-        l$ = l$ + SPACE$((maxModuleNameLen + 2) - LEN(l$))
-        lSized$ = l$
-        lSortedSized$ = l$
-        l$ = l$ + "  Type  Arguments"
-        lSorted$ = l$
-        lSorted$ = l$
-        lSized$ = lSized$ + "  " + linesHeader$ + "  Type  Arguments" + sep
-        lSortedSized$ = lSortedSized$ + "  " + linesHeader$ + "  Type  Arguments"
-    ELSE
-        l$ = ideprogname$
-        IF l$ = "" THEN l$ = "Untitled" + tempfolderindexstr$
-        lSized$ = l$
-    END IF
-
-    'build lists
-    dialogWidth = 50
-    argsLength = 2
-    FOR x = 1 TO TotalSUBs
-        n$ = SubNames(x)
-        IF LEN(n$) > maxModuleNameLen THEN
-            n$ = LEFT$(n$, maxModuleNameLen - 3) + STRING$(3, 250)
-        ELSE
-            n$ = n$ + SPACE$(maxModuleNameLen - LEN(n$))
-        END IF
-
-        args$ = Args(x)
-        IF LEN(args$) > argsLength THEN argsLength = LEN(args$)
-        IF LEN(args$) <= (idewx - 41) THEN
-            args$ = args$ + SPACE$((idewx - 41) - LEN(args$))
-        ELSE
-            args$ = LEFT$(args$, (idewx - 44)) + STRING$(3, 250)
-        END IF
-
-        sf$ = SF(x)
-
-        l$ = l$ + sep + CHR$(195) + CHR$(196) + n$ + "  " + CHR$(16) + CHR$(2) + _
-             sf$ + CHR$(16) + CHR$(16) + args$
-
-        IF TotalLines(x) = 0 THEN num$ = external$ ELSE num$ = _TOSTR$(TotalLines(x))
-        lSized$ = lSized$ + CHR$(195) + CHR$(196) + n$ + "  " + _
-                  CHR$(16) + CHR$(2) + SPACE$(maxLineCountSpace - LEN(num$)) + num$ + "  " _
-                  + sf$ + CHR$(16) + CHR$(16) + args$ + sep
-
-        listItem$ = n$ + "  " + CHR$(1) + CHR$(16) + CHR$(2) + sf$ + CHR$(16) + CHR$(16) + args$
-        ListItemLength = LEN(listItem$)
-        SortedSubsList(x) = UCASE$(listItem$)
-        CaseBkpSubsList(x) = listItem$
-        MID$(CaseBkpSubsList(x), 992, 6) = MKL$(SubLines(x)) + MKI$(ListItemLength)
-        MID$(SortedSubsList(x), 992, 6) = MKL$(SubLines(x)) + MKI$(ListItemLength)
-    NEXT
-
-    MID$(l$, _INSTRREV(l$, CHR$(195)), 1) = CHR$(192)
-    MID$(lSized$, _INSTRREV(lSized$, CHR$(195)), 1) = CHR$(192)
-
-    IF TotalSUBs > 1 THEN
-        sort SortedSubsList()
-
-        FOR x = 1 TO TotalSUBs
-            ListItemLength = CVI(MID$(SortedSubsList(x), LEN(SortedSubsList(x)) - 2, 2))
-            lySorted$ = lySorted$ + MID$(SortedSubsList(x), LEN(SortedSubsList(x)) - 6, 4)
-            FOR RestoreCaseBkp = 1 TO TotalSUBs
-                IF MID$(SortedSubsList(x), LEN(SortedSubsList(x)) - 6, 4) = MID$(CaseBkpSubsList(RestoreCaseBkp), LEN(CaseBkpSubsList(RestoreCaseBkp)) - 6, 4) THEN
-                    lSorted$ = lSorted$ + sep + CHR$(195) + CHR$(196)
-                    temp$ = LEFT$(CaseBkpSubsList(RestoreCaseBkp), ListItemLength)
-                    lSorted$ = lSorted$ + LEFT$(temp$, INSTR(temp$, CHR$(1)) - 1) + _
-                               MID$(temp$, INSTR(temp$, CHR$(1)) + 1)
-
-                    num$ = _TOSTR$(TotalLines(RestoreCaseBkp))
-                    IF LEFT$(temp$, 1) = "*" THEN num$ = external$
-                    lSortedSized$ = lSortedSized$ + sep + CHR$(195) + CHR$(196)
-                    lSortedSized$ = lSortedSized$ + LEFT$(temp$, INSTR(temp$, CHR$(1)) - 1) + _
-                                    SPACE$(maxLineCountSpace - LEN(num$)) + CHR$(16) + CHR$(2) + num$ + "  " + _
-                                    MID$(temp$, INSTR(temp$, CHR$(1)) + 1)
-                    EXIT FOR
+                IF a2$ = n$ THEN
+                    IF SubsItems(x).parent = 0 THEN
+                        ownItem = x
+                    ELSEIF includedItem = 0 THEN
+                        includedItem = x
+                    END IF
                 END IF
-            NEXT
+            END IF
         NEXT
 
-        MID$(lSorted$, _INSTRREV(lSorted$, CHR$(195)), 1) = CHR$(192)
-        MID$(lSortedSized$, _INSTRREV(lSortedSized$, CHR$(195)), 1) = CHR$(192)
-        SortedSubsFlag = IDESortSubs
-    ELSE
-        SortedSubsFlag = 0 'Override IDESortSubs if the current program doesn't have more than 1 subprocedure
+        IF ownItem THEN
+            selectedItem = ownItem
+        ELSEIF includedItem THEN
+            selectedItem = includedItem
+            'Expand the files it's in to show it, but don't remember them as
+            'expanded, as that wasn't done by the user
+            x = SubsItems(includedItem).parent
+            DO WHILE x > 0
+                SubsItems(x).expanded = _TRUE
+                x = SubsItems(x).parent
+            LOOP
+        END IF
     END IF
 
-    '72,19
-    i = 0
-    dialogHeight = TotalSUBs + 4
-    IF dialogHeight > idewy + idesubwindow - 6 THEN
-        dialogHeight = idewy + idesubwindow - 6
-    END IF
-
-    IF argsLength + maxModuleNameLen + maxLineCountSpace + 20 > dialogWidth THEN dialogWidth = argsLength + maxModuleNameLen + maxLineCountSpace + 20
-    IF dialogWidth > idewx - 8 THEN dialogWidth = idewx - 8
-
-    idepar p, dialogWidth, dialogHeight, "SUBs"
-
-    i = i + 1
+    i = 1
     o(i).typ = 2
     o(i).y = 1
-    '68
-    o(i).w = dialogWidth - 4: o(i).h = dialogHeight - 3
-    IF SortedSubsFlag = 0 THEN
-        IF IDESubsLength THEN
-            o(i).txt = idenewtxt(lSized$)
-        ELSE
-            o(i).txt = idenewtxt(l$)
-        END IF
-
-        IF PreferCurrentCursorSUBFUNC <> 0 THEN
-            o(i).sel = PreferCurrentCursorSUBFUNC
-        ELSE
-            o(i).sel = CurrentlyViewingWhichSUBFUNC
-        END IF
-    ELSE
-        idetxt(o(i).txt) = lSorted$
-        IF IDESubsLength THEN
-            o(i).txt = idenewtxt(lSortedSized$)
-        ELSE
-            o(i).txt = idenewtxt(lSorted$)
-        END IF
-        IF PreferCurrentCursorSUBFUNC <> 0 THEN
-            FOR x = 1 TO TotalSUBs
-                IF MID$(ly$, PreferCurrentCursorSUBFUNC * 4 - 3, 4) = MID$(SortedSubsList(x), LEN(SortedSubsList(x)) - 6, 4) THEN
-                    o(i).sel = x + 1 'The sorted list items array doesn't contain the first line (ideprogname$)
-                    EXIT FOR
-                END IF
-            NEXT
-        ELSE
-            FOR x = 1 TO TotalSUBs
-                IF MID$(ly$, CurrentlyViewingWhichSUBFUNC * 4 - 3, 4) = MID$(SortedSubsList(x), LEN(SortedSubsList(x)) - 6, 4) THEN
-                    o(i).sel = x + 1 'The sorted list items array doesn't contain the first line (ideprogname$)
-                    EXIT FOR
-                END IF
-            NEXT
-        END IF
-    END IF
     o(i).nam = idenewtxt("Program Items")
+    o(i).txt = idenewtxt("")
 
     i = i + 1
     o(i).typ = 4 'check box
     o(i).x = 2
-    o(i).y = dialogHeight
     o(i).nam = idenewtxt("#Line Count")
     o(i).sel = IDESubsLength
 
     i = i + 1
     o(i).typ = 4 'check box
-    o(i).x = 18
-    o(i).y = dialogHeight
+    o(i).x = 17
     o(i).nam = idenewtxt("#Sort")
-    o(i).sel = SortedSubsFlag
+    o(i).sel = IDESortSubs
+
+    i = i + 1
+    editFocus = 4
+    IF allowIncludes THEN
+        o(i).typ = 4 'check box
+        o(i).x = 26
+        o(i).nam = idenewtxt("#Includes")
+        o(i).sel = showIncludes
+        editFocus = 5
+    END IF
 
     i = i + 1
     o(i).typ = 3
     o(i).w = 26
-    o(i).x = dialogWidth - 22
-    o(i).y = dialogHeight
     IF IdeDebugMode = 0 THEN
         o(i).txt = idenewtxt("#Edit" + sep + "#Cancel")
     ELSE
@@ -14084,12 +13849,10 @@ FUNCTION idesubs$
     END IF
     o(i).dft = 1
 
-
+    idepar p, 50, 10, "SUBs"
+    GOSUB LayoutDialog
+    GOSUB BuildList
     '-------- end of init --------
-
-    '-------- generic init --------
-    FOR i = 1 TO 100: o(i).par = p: NEXT 'set parent info of objects
-    '-------- end of generic init --------
 
     DO 'main loop
 
@@ -14110,7 +13873,7 @@ FUNCTION idesubs$
         '-------- end of generic display dialog box & objects --------
 
         '-------- custom display changes --------
-        IF FoundExternalSUBFUNC THEN
+        IF foundExternal THEN
             COLOR 2, 7
             _PRINTSTRING (p.x + p.w - 32, p.y + p.h), "* external"
         END IF
@@ -14162,93 +13925,104 @@ FUNCTION idesubs$
         NEXT
         '-------- end of generic input response --------
 
-        IF K$ = CHR$(27) OR (focus = 5 AND info <> 0) THEN
+        IF K$ = CHR$(27) OR (focus = editFocus + 1 AND info <> 0) THEN
             idesubs$ = "C"
             GOSUB SaveSortSettings
+            _PALETTECOLOR 9, previousColor~&, 0
             ClearMouse
             EXIT FUNCTION
         END IF
 
-        IF K$ = CHR$(13) OR (focus = 4 AND info <> 0) OR (info = 1 AND focus = 1) THEN
-            y = o(1).sel
-            IF y < 1 THEN y = -y
-            AddQuickNavHistory
-            IF SortedSubsFlag = 0 THEN
-                idecy = CVL(MID$(ly$, y * 4 - 3, 4))
-            ELSE
-                idecy = CVL(MID$(lySorted$, y * 4 - 3, 4))
+        row = ABS(o(1).sel)
+        IF row < 1 THEN row = 1
+        IF row > SubsRowCount THEN row = SubsRowCount
+        selectedItem = SubsRows(row)
+
+        'expand/collapse included files
+        IF focus = 1 THEN
+            IF mousedown THEN
+                IF mY - o(1).par.y - o(1).y - 1 + o(1).v1 = row AND SubsItems(selectedItem).hasItems THEN
+                    x = o(1).par.x + o(1).x + 4 + SubsItems(selectedItem).depth * 2 'position of [+]/[-]
+                    IF mX >= x AND mX <= x + 2 THEN
+                        IdeSubsSetExpanded selectedItem, NOT SubsItems(selectedItem).expanded
+                        info = 0 'a fast second click here isn't a double-click
+                        GOSUB BuildList
+                    END IF
+                END IF
             END IF
-            idesy = idecy
-            idecx = 1
-            idesx = 1
+
+            IF K$ = CHR$(0) + "M" AND SubsItems(selectedItem).hasItems THEN 'right arrow
+                IF SubsItems(selectedItem).expanded THEN
+                    selectedItem = SubsRows(row + 1)
+                ELSE
+                    IdeSubsSetExpanded selectedItem, _TRUE
+                END IF
+                GOSUB BuildList
+            END IF
+
+            IF K$ = CHR$(0) + "K" AND selectedItem > 0 THEN 'left arrow
+                IF SubsItems(selectedItem).expanded THEN
+                    IdeSubsSetExpanded selectedItem, _FALSE
+                    GOSUB BuildList
+                ELSEIF SubsItems(selectedItem).parent > 0 THEN
+                    selectedItem = SubsItems(selectedItem).parent
+                    GOSUB BuildList
+                END IF
+            END IF
+        END IF
+
+        IF K$ = CHR$(13) OR (focus = editFocus AND info <> 0) OR (info = 1 AND focus = 1) THEN
+            IF SubsItems(selectedItem).kind = SubsKindFile OR SubsItems(selectedItem).parent > 0 THEN
+                idesubs$ = "I"
+                SubsIncludeFile = SubsItems(selectedItem).path
+                SubsIncludeLine = SubsItems(selectedItem).lineNum
+                IF SubsItems(selectedItem).kind = SubsKindFile THEN SubsIncludeLine = 0
+            ELSE
+                AddQuickNavHistory
+                idecy = SubsItems(selectedItem).lineNum
+                idesy = idecy
+                idecx = 1
+                idesx = 1
+            END IF
 
             GOSUB SaveSortSettings
+            _PALETTECOLOR 9, previousColor~&, 0
             ClearMouse
             EXIT FUNCTION
         END IF
 
-        IF o(2).sel <> IDESubsLength THEN
-            IDESubsLength = o(2).sel
-            IF IDESubsLength THEN
-                IF o(3).sel THEN
-                    idetxt(o(1).txt) = lSortedSized$
-                ELSE
-                    idetxt(o(1).txt) = lSized$
-                END IF
-            ELSE
-                IF o(3).sel THEN
-                    idetxt(o(1).txt) = lSorted$
-                ELSE
-                    idetxt(o(1).txt) = l$
-                END IF
-            END IF
+        IF (o(2).sel <> 0) <> (IDESubsLength <> 0) THEN
+            IDESubsLength = (o(2).sel <> 0)
+            GOSUB BuildList
             focus = 1
         END IF
 
-        IF TotalSUBs > 1 THEN
-            IF o(3).sel <> SortedSubsFlag THEN
-                SortedSubsFlag = o(3).sel
+        IF (o(3).sel <> 0) <> (IDESortSubs <> 0) THEN
+            IDESortSubs = (o(3).sel <> 0)
+            GOSUB BuildList
+            focus = 1
+        END IF
 
-                IF SortedSubsFlag = 0 THEN
-                    'Replace list contents with unsorted version while maintaining current selection.
-                    PreviousSelection = -1
-                    IF o(1).sel > 0 THEN
-                        TargetSourceLine$ = MID$(lySorted$, o(1).sel * 4 - 3, 4)
-                        FOR x = 1 TO TotalSUBs
-                            IF MID$(ly$, x * 4 - 3, 4) = TargetSourceLine$ THEN
-                                PreviousSelection = x
-                            END IF
-                        NEXT
-                    END IF
+        IF allowIncludes AND (o(4).sel <> 0) <> (showIncludes <> 0) THEN
+            showIncludes = (o(4).sel <> 0)
+            IDESubsIncludes = showIncludes
 
-                    IF IDESubsLength THEN
-                        idetxt(o(1).txt) = lSized$
-                    ELSE
-                        idetxt(o(1).txt) = l$
-                    END IF
-                    o(1).sel = PreviousSelection
-                    focus = 1
-                ELSE
-                    'Replace list contents with sorted version while maintaining current selection.
-                    PreviousSelection = -1
-                    IF o(1).sel > 0 THEN
-                        TargetSourceLine$ = MID$(ly$, o(1).sel * 4 - 3, 4)
-                        FOR x = 1 TO TotalSUBs
-                            IF MID$(lySorted$, x * 4 - 3, 4) = TargetSourceLine$ THEN
-                                PreviousSelection = x
-                            END IF
-                        NEXT
-                    END IF
-
-                    IF IDESubsLength THEN
-                        idetxt(o(1).txt) = lSortedSized$
-                    ELSE
-                        idetxt(o(1).txt) = lSorted$
-                    END IF
-                    o(1).sel = PreviousSelection
-                    focus = 1
-                END IF
+            'Item numbers change, so find the selected procedure again. If it
+            'was in an included file, select the current procedure instead.
+            selectedLine = -1
+            IF SubsItems(selectedItem).parent = 0 AND SubsItems(selectedItem).kind <> SubsKindFile THEN
+                selectedLine = SubsItems(selectedItem).lineNum
             END IF
+            wasMainModule = (selectedItem = 0)
+            GOSUB ScanProgram
+            selectedItem = currentItem
+            IF wasMainModule THEN selectedItem = 0: selectedLine = -1
+            FOR x = 1 TO SubsItemCount
+                IF SubsItems(x).parent = 0 AND SubsItems(x).kind <> SubsKindFile AND SubsItems(x).lineNum = selectedLine THEN selectedItem = x
+            NEXT
+            GOSUB LayoutDialog
+            GOSUB BuildList
+            focus = 1
         END IF
 
         'end of custom controls
@@ -14257,8 +14031,123 @@ FUNCTION idesubs$
     LOOP
 
     EXIT FUNCTION
+
+    ScanProgram:
+    REDIM SubsItems(0 TO 100) AS subsItemType
+    SubsItemCount = 0
+    SubsVisitedFiles = sep
+    SubsItems(0).nam = ideprogname$
+    IF SubsItems(0).nam = "" THEN SubsItems(0).nam = "Untitled" + tempfolderindexstr$
+    SubsItems(0).lineNum = 1
+    IdeSubsScan 0, "", showIncludes
+
+    'Check which SUB/FUNCTION the cursor is currently inside of to position the
+    'selection properly in the list, and gather what's needed for the layout.
+    currentItem = 0
+    foundExternal = 0
+    maxLineCount = 0
+    argsLength = 2
+    IF idewx < 100 THEN nameLimit = 20 ELSE nameLimit = 42
+    IF showIncludes AND nameLimit < 28 THEN nameLimit = 28 'makes up for the indentation
+    nameWidth = LEN(SubsItems(0).nam) - 2
+    IF nameWidth < 10 THEN nameWidth = 10
+    FOR x = 1 TO SubsItemCount
+        IF SubsItems(x).external THEN
+            foundExternal = -1
+        ELSEIF SubsItems(x).parent = 0 AND SubsItems(x).kind <> SubsKindFile AND SubsItems(x).lineNum <= idecy THEN
+            currentItem = x
+        END IF
+        IF SubsItems(x).lineCount > maxLineCount THEN maxLineCount = SubsItems(x).lineCount
+        IF LEN(SubsItems(x).args) > argsLength THEN argsLength = LEN(SubsItems(x).args)
+        w = SubsItems(x).depth * 2 + LEN(SubsItems(x).nam)
+        IF SubsItems(x).external THEN w = w + 1
+        IF SubsItems(x).kind = SubsKindFile THEN w = w + 4
+        IF w > nameWidth THEN nameWidth = w
+    NEXT
+    IF nameWidth > nameLimit THEN nameWidth = nameLimit
+
+    IF LEN(_TOSTR$(maxLineCount)) <= 5 THEN
+        linesHeader$ = "Lines"
+        external$ = CHR$(196)
+    ELSE
+        linesHeader$ = "Line count"
+        external$ = "external"
+    END IF
+    RETURN
+
+    LayoutDialog:
+    'The dialog is made to fit the whole tree, so that it doesn't move around
+    'when files are expanded and collapsed.
+    PCOPY 2, 1
+    w = argsLength + nameWidth + LEN(linesHeader$) + 20
+    IF w < 50 THEN w = 50
+    IF allowIncludes AND w < 62 THEN w = 62 'make room for the controls
+    IF foundExternal AND w < 72 THEN w = 72
+    IF w > idewx - 8 THEN w = idewx - 8
+    h = SubsItemCount + 4
+    IF h > idewy + idesubwindow - 6 THEN h = idewy + idesubwindow - 6
+    idepar p, w, h, ""
+    o(1).w = w - 4: o(1).h = h - 3
+    o(1).v1 = 0
+    FOR i = 2 TO 5: o(i).y = h: NEXT
+    o(5).x = w - 22
+    FOR i = 1 TO 100: o(i).par = p: NEXT 'set parent info of objects
+    RETURN
+
+    BuildList:
+    REDIM SubsRows(1 TO SubsItemCount + 1) AS LONG
+    REDIM SubsRowTree(1 TO SubsItemCount + 1) AS STRING
+    SubsRowCount = 1
+    SubsRows(1) = 0
+    IdeSubsAddRows 0, "", IDESortSubs
+
+    l$ = SubsItems(0).nam
+    IF SubsItemCount > 0 THEN
+        IF LEN(l$) > nameWidth + 2 THEN l$ = LEFT$(l$, nameWidth - 1) + STRING$(3, 250)
+        l$ = l$ + SPACE$(nameWidth + 2 - LEN(l$)) + "  "
+        IF IDESubsLength THEN l$ = l$ + linesHeader$ + "  "
+        l$ = l$ + "Type  Arguments"
+    END IF
+
+    o(1).sel = 1
+    FOR row = 1 TO SubsRowCount
+        x = SubsRows(row)
+        IF x = selectedItem THEN o(1).sel = row
+        IF row > 1 THEN
+            n$ = SubsItems(x).nam
+            IF SubsItems(x).external THEN n$ = "*" + n$
+            IF SubsItems(x).hasItems THEN
+                IF SubsItems(x).expanded THEN n$ = "[-] " + n$ ELSE n$ = "[+] " + n$
+            END IF
+            w = nameWidth + 2 - LEN(SubsRowTree(row))
+            IF w < 8 THEN w = 8
+            IF LEN(n$) > w THEN n$ = LEFT$(n$, w - 3) + STRING$(3, 250)
+            n$ = n$ + SPACE$(w - LEN(n$))
+
+            IF SubsItems(x).kind = SubsKindFile THEN n$ = CHR$(16) + CHR$(9) + n$
+
+            args$ = SubsItems(x).args
+            IF LEN(args$) > idewx - 41 THEN args$ = LEFT$(args$, idewx - 44) + STRING$(3, 250)
+
+            SELECT CASE SubsItems(x).kind
+                CASE SubsKindSub: sf$ = "SUB   "
+                CASE SubsKindFunction: sf$ = "FUNC  "
+                CASE ELSE: sf$ = "FILE  "
+            END SELECT
+
+            num$ = ""
+            IF IDESubsLength THEN
+                IF SubsItems(x).external THEN num$ = external$ ELSE num$ = _TOSTR$(SubsItems(x).lineCount)
+                num$ = SPACE$(LEN(linesHeader$) - LEN(num$)) + num$ + "  "
+            END IF
+
+            l$ = l$ + sep + SubsRowTree(row) + n$ + "  " + CHR$(16) + CHR$(2) + num$ + sf$ + CHR$(16) + CHR$(16) + args$
+        END IF
+    NEXT
+    idetxt(o(1).txt) = l$
+    RETURN
+
     SaveSortSettings:
-    IDESortSubs = SortedSubsFlag
     IF IDESortSubs THEN
         WriteConfigSetting displaySettingsSection$, "IDE_SortSUBs", "True"
     ELSE
@@ -14270,14 +14159,309 @@ FUNCTION idesubs$
     ELSE
         WriteConfigSetting displaySettingsSection$, "IDE_SUBsLength", "False"
     END IF
-    RETURN
 
-    AddLineCount:
-    ModuleSize = ModuleSize + 1
-    TotalLines(LastOpenSUB) = ModuleSize
-    IF ModuleSize > maxLineCount THEN maxLineCount = ModuleSize
-    SubClosed = _TRUE
+    IF IDESubsIncludes THEN
+        WriteConfigSetting displaySettingsSection$, "IDE_SUBsIncludes", "True"
+    ELSE
+        WriteConfigSetting displaySettingsSection$, "IDE_SUBsIncludes", "False"
+    END IF
     RETURN
+END FUNCTION
+
+'
+' Adds the procedures found in a source file to SubsItems()
+'
+' parent       - item the procedures belong to. 0 is the program in the editor,
+'                otherwise it's the item of an included file
+' filePath$    - file to read (not used when parent is 0)
+' scanIncludes - whether to go through $INCLUDEd files too. Each file is listed
+'                once, even if it has no procedures, so that it can be opened
+'
+SUB IdeSubsScan (parent AS LONG, filePath$, scanIncludes AS LONG)
+    DIM AS LONG totalLines, y, textPos, lineEnd, insideDeclare, openItem, kind, x, i, level, item, try
+    DIM AS _BYTE comment, quote
+
+    IF parent = 0 THEN
+        totalLines = iden
+        basePath$ = idepath$ + pathsep$
+    ELSE
+        text$ = _READFILE$(filePath$)
+        basePath$ = getfilepath$(filePath$)
+        textPos = 1
+    END IF
+
+    DO
+        'Get next line
+        IF parent = 0 THEN
+            IF y >= totalLines THEN EXIT DO
+            y = y + 1
+            a$ = idegetline(y)
+        ELSE
+            IF textPos > LEN(text$) THEN EXIT DO
+            y = y + 1
+            lineEnd = INSTR(textPos, text$, CHR$(10))
+            IF lineEnd = 0 THEN lineEnd = LEN(text$) + 1
+            a$ = MID$(text$, textPos, lineEnd - textPos)
+            textPos = lineEnd + 1
+            IF RIGHT$(a$, 1) = CHR$(13) THEN a$ = LEFT$(a$, LEN(a$) - 1)
+            i = INSTR(a$, CHR$(9))
+            DO WHILE i > 0
+                MID$(a$, i, 1) = " "
+                i = INSTR(i, a$, CHR$(9))
+            LOOP
+        END IF
+
+        a$ = LTRIM$(RTRIM$(a$))
+        IF LEN(a$) = 0 THEN _CONTINUE
+        kind = IdeProcedureHeader&(a$, nca$)
+        IF LEFT$(nca$, 8) = "DECLARE " AND INSTR(nca$, " LIBRARY") > 0 THEN insideDeclare = -1
+        IF LEFT$(nca$, 11) = "END DECLARE" THEN insideDeclare = 0
+
+        IF kind THEN
+            IF RIGHT$(nca$, 7) = " STATIC" THEN a$ = RTRIM$(LEFT$(a$, LEN(a$) - 7))
+            IF kind = 1 THEN a$ = LTRIM$(MID$(a$, 5)) ELSE a$ = LTRIM$(MID$(a$, 10))
+
+            x = INSTR(a$, "(")
+            comment = 0: quote = 0
+            IF x THEN FindQuoteComment a$, (x), comment, quote
+            IF x > 0 AND comment = 0 AND quote = 0 THEN
+                n$ = RTRIM$(LEFT$(a$, x - 1))
+                args$ = MID$(a$, x)
+                level = 1
+                FOR i = 2 TO LEN(args$)
+                    IF ASC(args$, i) = 40 THEN level = level + 1
+                    IF ASC(args$, i) = 41 THEN level = level - 1
+                    IF level = 0 THEN args$ = LEFT$(args$, i): EXIT FOR
+                NEXT
+            ELSE
+                n$ = a$
+                args$ = "()"
+            END IF
+            cleanSubName n$
+
+            item = IdeSubsNewItem&(parent)
+            SubsItems(item).nam = n$
+            SubsItems(item).args = args$
+            SubsItems(item).path = filePath$
+            SubsItems(item).lineNum = y
+            IF kind = 1 THEN SubsItems(item).kind = SubsKindSub ELSE SubsItems(item).kind = SubsKindFunction
+            IF insideDeclare THEN
+                SubsItems(item).external = -1
+            ELSE
+                IF openItem THEN SubsItems(openItem).lineCount = y - SubsItems(openItem).lineNum
+                openItem = item
+            END IF
+        ELSEIF openItem THEN
+            'remove double spaces
+            i = INSTR(nca$, "  ")
+            DO WHILE i > 0
+                nca$ = LEFT$(nca$, i) + MID$(nca$, i + 2)
+                i = INSTR(i, nca$, "  ")
+            LOOP
+
+            x = 0
+            DO
+                i = x + 1
+                x = INSTR(i, nca$, "END SUB")
+                IF x = 0 THEN x = INSTR(i, nca$, "END FUNCTION")
+                IF x = 0 THEN EXIT DO
+                FindQuoteComment nca$, (x), comment, quote
+                IF comment = 0 AND quote = 0 THEN
+                    SubsItems(openItem).lineCount = y - SubsItems(openItem).lineNum + 1
+                    openItem = 0
+                    EXIT DO
+                END IF
+            LOOP
+        END IF
+
+        IF scanIncludes THEN
+            includeName$ = IdeIncludeInLine$(a$)
+            IF LEN(includeName$) THEN
+                IF LEFT$(includeName$, 2) = ".\" OR LEFT$(includeName$, 2) = "./" THEN includeName$ = MID$(includeName$, 3)
+                'location is either relative to the including file or absolute/relative to QB64-PE
+                FOR try = 1 TO 2
+                    IF try = 1 THEN f$ = basePath$ + includeName$ ELSE f$ = includeName$
+                    IF _FILEEXISTS(f$) THEN
+                        visited$ = IdeSubsFileKey$(f$)
+                        IF INSTR(SubsVisitedFiles, CHR$(0) + visited$ + CHR$(0)) = 0 THEN
+                            SubsVisitedFiles = SubsVisitedFiles + visited$ + CHR$(0)
+                            item = IdeSubsNewItem&(parent)
+                            SubsItems(item).kind = SubsKindFile
+                            SubsItems(item).nam = MID$(includeName$, LEN(getfilepath$(includeName$)) + 1)
+                            SubsItems(item).args = includeName$
+                            SubsItems(item).path = f$
+                            SubsItems(item).lineNum = y
+                            IdeSubsScan item, f$, scanIncludes
+                            IF SubsItems(item).hasItems AND INSTR(SubsExpandedFiles, CHR$(0) + visited$ + CHR$(0)) > 0 THEN
+                                SubsItems(item).expanded = _TRUE
+                            END IF
+                        END IF
+                        EXIT FOR
+                    END IF
+                NEXT
+            END IF
+        END IF
+    LOOP
+
+    IF openItem THEN SubsItems(openItem).lineCount = y - SubsItems(openItem).lineNum + 1
+    IF parent THEN SubsItems(parent).lineCount = y
+END SUB
+
+'
+' Returns: The full path of a file, in a form that can be compared
+FUNCTION IdeSubsFileKey$ (filePath$)
+    key$ = _FULLPATH$(filePath$)
+    IF os$ = "WIN" OR MacOSX = 1 THEN key$ = LCASE$(key$) 'no-case for Win/Mac
+    IdeSubsFileKey$ = key$
+END FUNCTION
+
+'
+' Expands or collapses an included file in the SUBs dialog. This is remembered
+' until the IDE is closed, for the next time the file is listed
+'
+SUB IdeSubsSetExpanded (item AS LONG, expanded AS LONG)
+    DIM i AS LONG
+
+    SubsItems(item).expanded = expanded
+    key$ = CHR$(0) + IdeSubsFileKey$(SubsItems(item).path) + CHR$(0)
+    i = INSTR(SubsExpandedFiles, key$)
+    IF expanded THEN
+        IF i = 0 THEN SubsExpandedFiles = SubsExpandedFiles + key$
+    ELSEIF i THEN
+        SubsExpandedFiles = LEFT$(SubsExpandedFiles, i - 1) + MID$(SubsExpandedFiles, i + LEN(key$))
+    END IF
+END SUB
+
+'
+' Adds an empty item to SubsItems()
+'
+' Returns: The index of the new item
+FUNCTION IdeSubsNewItem& (parent AS LONG)
+    DIM blank AS subsItemType
+
+    SubsItemCount = SubsItemCount + 1
+    IF SubsItemCount > UBOUND(SubsItems) THEN
+        REDIM _PRESERVE SubsItems(0 TO SubsItemCount + 499) AS subsItemType
+    END IF
+    SubsItems(SubsItemCount) = blank
+    SubsItems(SubsItemCount).parent = parent
+    IF parent THEN
+        SubsItems(SubsItemCount).depth = SubsItems(parent).depth + 1
+        SubsItems(parent).hasItems = -1
+    END IF
+    IdeSubsNewItem& = SubsItemCount
+END FUNCTION
+
+'
+' Adds the contents of an item to the rows shown in the SUBs dialog, going
+' through the files that are expanded
+'
+' tree$ - tree lines to the left of the contents of this item
+'
+SUB IdeSubsAddRows (parent AS LONG, tree$, sorted AS LONG)
+    DIM AS LONG total, x, i, j
+    REDIM order(1 TO 100) AS LONG, keys(1 TO 100) AS STRING
+
+    FOR x = parent + 1 TO SubsItemCount
+        IF SubsItems(x).parent = parent THEN
+            total = total + 1
+            IF total > UBOUND(order) THEN
+                REDIM _PRESERVE order(1 TO total + 499) AS LONG
+                REDIM _PRESERVE keys(1 TO total + 499) AS STRING
+            END IF
+            i = total
+            IF sorted THEN
+                'external procedures go first, included files go last
+                k$ = "2"
+                IF SubsItems(x).external THEN k$ = "1"
+                IF SubsItems(x).kind = SubsKindFile THEN k$ = "3"
+                k$ = k$ + UCASE$(SubsItems(x).nam)
+                DO WHILE i > 1
+                    IF keys(i - 1) <= k$ THEN EXIT DO
+                    keys(i) = keys(i - 1)
+                    order(i) = order(i - 1)
+                    i = i - 1
+                LOOP
+                keys(i) = k$
+            END IF
+            order(i) = x
+        END IF
+    NEXT
+
+    FOR j = 1 TO total
+        x = order(j)
+        SubsRowCount = SubsRowCount + 1
+        SubsRows(SubsRowCount) = x
+        IF j < total THEN
+            SubsRowTree(SubsRowCount) = tree$ + CHR$(195) + CHR$(196)
+            IF SubsItems(x).expanded THEN IdeSubsAddRows x, tree$ + CHR$(179) + " ", sorted
+        ELSE
+            SubsRowTree(SubsRowCount) = tree$ + CHR$(192) + CHR$(196)
+            IF SubsItems(x).expanded THEN IdeSubsAddRows x, tree$ + "  ", sorted
+        END IF
+    NEXT
+END SUB
+
+'
+' Looks for an $INCLUDE metacommand in a line of code
+'
+' Returns: The name of the included file, or empty if there's none
+FUNCTION IdeIncludeInLine$ (text$)
+    DIM AS LONG i, p, p2, quote
+
+    u$ = UCASE$(text$)
+    IF INSTR(u$, "$INCLUDE") = 0 THEN EXIT FUNCTION
+
+    'find where the comment starts
+    FOR i = 1 TO LEN(u$)
+        SELECT CASE ASC(u$, i)
+            CASE 34 '"
+                quote = NOT quote
+            CASE 39 ''
+                IF quote = 0 THEN p = i + 1: EXIT FOR
+            CASE 82 'R
+                IF quote = 0 AND MID$(u$, i, 3) = "REM" AND INSTR(" $", MID$(u$, i + 3, 1)) > 0 THEN
+                    IF i = 1 THEN p = i + 3: EXIT FOR
+                    IF INSTR(" :", MID$(u$, i - 1, 1)) > 0 THEN p = i + 3: EXIT FOR
+                END IF
+        END SELECT
+    NEXT
+    IF p = 0 THEN EXIT FUNCTION
+    IF LEFT$(LTRIM$(MID$(u$, p)), 1) <> "$" THEN EXIT FUNCTION 'just a comment
+
+    'only the last one in a line counts
+    DO
+        p = INSTR(p, u$, "$INCLUDE")
+        IF p = 0 THEN EXIT DO
+        p = p + 8
+        IF MID$(u$, p, 4) <> "ONCE" THEN
+            i = INSTR(p, u$, "'")
+            IF i = 0 THEN EXIT DO
+            IF _TRIM$(MID$(u$, p, i - p)) <> ":" THEN EXIT DO
+            p2 = INSTR(i + 1, u$, "'")
+            IF p2 = 0 THEN EXIT DO
+            IdeIncludeInLine$ = MID$(text$, i + 1, p2 - i - 1)
+            p = p2
+        END IF
+    LOOP
+END FUNCTION
+
+'
+' Checks if a list box item starts with tree lines, as in the SUBs dialog
+'
+' Returns: The length of the tree lines, including the leading space, or 0
+FUNCTION IdeTreeLength& (item$)
+    DIM i AS LONG
+    FOR i = 2 TO LEN(item$) - 1
+        SELECT CASE ASC(item$, i)
+            CASE 32, 179 'levels above
+            CASE 192, 195
+                IF ASC(item$, i + 1) = 196 THEN IdeTreeLength& = i + 1
+                EXIT FUNCTION
+            CASE ELSE
+                EXIT FUNCTION
+        END SELECT
+    NEXT
 END FUNCTION
 
 
@@ -15149,10 +15333,11 @@ SUB ideobjupdate (o AS idedbotype, focus, f, focusoffset, kk$, altletter$, mb, m
                     ListBoxITEMS(n) = _TRIM$(MID$(a$, x, x2 - x))
                     OriginalListBoxITEMS(n) = MID$(a$, x, x2 - x)
                     IF LEN(ListBoxITEMS(n)) THEN
-                        DO WHILE ASC(ListBoxITEMS(n)) < 32 OR ASC(ListBoxITEMS(n)) > 126
+                        DO WHILE ASC(ListBoxITEMS(n)) <= 32 OR ASC(ListBoxITEMS(n)) > 126
                             ListBoxITEMS(n) = MID$(ListBoxITEMS(n), 2)
                             IF LEN(ListBoxITEMS(n)) = 0 THEN EXIT DO
                         LOOP
+                        IF LEFT$(ListBoxITEMS(n), 4) = "[+] " OR LEFT$(ListBoxITEMS(n), 4) = "[-] " THEN ListBoxITEMS(n) = MID$(ListBoxITEMS(n), 5)
                     END IF
                 ELSE
                     n = n + 1
@@ -15163,10 +15348,11 @@ SUB ideobjupdate (o AS idedbotype, focus, f, focusoffset, kk$, altletter$, mb, m
                     ListBoxITEMS(n) = _TRIM$(RIGHT$(a$, LEN(a$) - x + 1))
                     OriginalListBoxITEMS(n) = RIGHT$(a$, LEN(a$) - x + 1)
                     IF LEN(ListBoxITEMS(n)) THEN
-                        DO WHILE ASC(ListBoxITEMS(n)) < 32 OR ASC(ListBoxITEMS(n)) > 126
+                        DO WHILE ASC(ListBoxITEMS(n)) <= 32 OR ASC(ListBoxITEMS(n)) > 126
                             ListBoxITEMS(n) = MID$(ListBoxITEMS(n), 2)
                             IF LEN(ListBoxITEMS(n)) = 0 THEN EXIT DO
                         LOOP
+                        IF LEFT$(ListBoxITEMS(n), 4) = "[+] " OR LEFT$(ListBoxITEMS(n), 4) = "[-] " THEN ListBoxITEMS(n) = MID$(ListBoxITEMS(n), 5)
                     END IF
                     EXIT DO
                 END IF

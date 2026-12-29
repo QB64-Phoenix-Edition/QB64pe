@@ -213,6 +213,30 @@ TYPE idedbotype
     v1 AS LONG 'current value/input length (for text boxes only?)
     num AS LONG
 END TYPE
+
+'SUBs dialog
+CONST SubsKindSub = 1, SubsKindFunction = 2, SubsKindFile = 3
+TYPE subsItemType
+    kind AS LONG 'one of the constants above
+    nam AS STRING
+    args AS STRING 'for files, the name as written in the $INCLUDE line
+    path AS STRING 'file it's in (or the file itself), empty for the main module
+    lineNum AS LONG
+    lineCount AS LONG
+    parent AS LONG 'item of the file it's in, 0 for the main module
+    depth AS LONG
+    external AS _BYTE 'from a DECLARE LIBRARY block
+    hasItems AS _BYTE 'for files, whether there's anything to expand
+    expanded AS _BYTE
+END TYPE
+REDIM SHARED SubsItems(0 TO 100) AS subsItemType 'item 0 is the main module
+DIM SHARED SubsItemCount AS LONG
+REDIM SHARED SubsRows(1 TO 1) AS LONG 'item shown in each row of the list
+REDIM SHARED SubsRowTree(1 TO 1) AS STRING
+DIM SHARED SubsRowCount AS LONG
+DIM SHARED SubsVisitedFiles AS STRING
+DIM SHARED SubsExpandedFiles AS STRING 'files left expanded, each between CHR$(0)
+DIM SHARED SubsIncludeFile AS STRING, SubsIncludeLine AS LONG 'included file chosen by the user
 '--------------------------------------------------------------------------------
 DIM SHARED idefocusline 'simply stores the location of the line to highlight in red
 DIM SHARED ideautorun, idemanualcheck, startPaused
