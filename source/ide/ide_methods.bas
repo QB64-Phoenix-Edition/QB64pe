@@ -13779,16 +13779,36 @@ FUNCTION idesubs$
     'instead of the currently in edition, for a quick link functionality:
     selectedItem = currentItem
     IF LEN(a2$) > 0 THEN
+        ownItem = 0: includedItem = 0
         FOR x = 1 TO SubsItemCount
-            IF SubsItems(x).parent = 0 AND SubsItems(x).kind <> SubsKindFile THEN
+            IF SubsItems(x).kind <> SubsKindFile THEN
                 n$ = UCASE$(SubsItems(x).nam)
                 DO WHILE LEN(n$) > 1
                     IF alphanumeric(ASC(RIGHT$(n$, 1))) THEN EXIT DO
                     n$ = LEFT$(n$, LEN(n$) - 1) 'removes sigil, if any
                 LOOP
-                IF a2$ = n$ THEN selectedItem = x
+                IF a2$ = n$ THEN
+                    IF SubsItems(x).parent = 0 THEN
+                        ownItem = x
+                    ELSEIF includedItem = 0 THEN
+                        includedItem = x
+                    END IF
+                END IF
             END IF
         NEXT
+
+        IF ownItem THEN
+            selectedItem = ownItem
+        ELSEIF includedItem THEN
+            selectedItem = includedItem
+            'Expand the files it's in to show it, but don't remember them as
+            'expanded, as that wasn't done by the user
+            x = SubsItems(includedItem).parent
+            DO WHILE x > 0
+                SubsItems(x).expanded = _TRUE
+                x = SubsItems(x).parent
+            LOOP
+        END IF
     END IF
 
     i = 1
