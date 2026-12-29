@@ -394,6 +394,18 @@ SUB ReadInitialConfig
         WriteConfigSetting displaySettingsSection$, "IDE_SUBsLength", "True"
     END IF
 
+    IF ReadConfigSetting(displaySettingsSection$, "IDE_SUBsIncludes", value$) THEN
+        IF UCASE$(value$) = "TRUE" OR VAL(value$) <> 0 THEN
+            IDESubsIncludes = _TRUE
+        ELSE
+            IDESubsIncludes = _FALSE
+            WriteConfigSetting displaySettingsSection$, "IDE_SUBsIncludes", "False"
+        END IF
+    ELSE
+        IDESubsIncludes = _FALSE
+        WriteConfigSetting displaySettingsSection$, "IDE_SUBsIncludes", "False"
+    END IF
+
     IF ReadConfigSetting(displaySettingsSection$, "IDE_AutoPosition", value$) THEN
         IF UCASE$(value$) = "TRUE" OR VAL(value$) <> 0 THEN
             IDEAutoPosition = _TRUE
