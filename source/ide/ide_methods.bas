@@ -717,38 +717,7 @@ FUNCTION ide2 (ignore)
                 NEXT
             END IF
 
-            IF layout$ <> olay$ THEN
-                lcnt = 0: ocnt = 0
-                WHILE lcnt <= LEN(layout$)
-                    lcnt = lcnt + 1: ocnt = ocnt + 1
-                    recheckdiff:
-                    IF lch$ <> "" AND lch$ <> " " THEN llch$ = lch$ 'save last non-space
-                    IF och$ <> "" AND och$ <> " " THEN loch$ = och$
-                    lch$ = MID$(layout$, lcnt, 1) 'get chars
-                    och$ = MID$(olay$, ocnt, 1)
-                    IF lch$ = och$ THEN _CONTINUE 'no diff
-                    IF lch$ = " " THEN 'skip spacing diff
-                        lcnt = lcnt + 1: IF lcnt > LEN(layout$) AND ocnt > LEN(olay$) THEN EXIT WHILE
-                        GOTO recheckdiff
-                    END IF
-                    IF och$ = " " THEN 'skip spacing diff
-                        ocnt = ocnt + 1: IF ocnt > LEN(olay$) AND lcnt > LEN(layout$) THEN EXIT WHILE
-                        GOTO recheckdiff
-                    END IF
-                    IF lch$ = "?" AND UCASE$(MID$(olay$, ocnt, 5)) = "PRINT" THEN '? = PRINT special case
-                        ps$ = "print": nlch$ = MID$(layout$, lcnt + 1, 1)
-                        IF nlch$ <> " " AND nlch$ <> "" THEN ps$ = ps$ + " "
-                        layout$ = LEFT$(layout$, lcnt - 1) + ps$ + RIGHT$(layout$, LEN(layout$) - lcnt)
-                        GOTO recheckdiff
-                    END IF
-                    IF och$ = CHR$(34) AND llch$ = loch$ THEN 'auto-add string closing quote special case
-                        layout$ = LEFT$(layout$, lcnt - 1) + CHR$(34) + RIGHT$(layout$, LEN(layout$) - lcnt)
-                        GOTO recheckdiff
-                    END IF
-                    las% = _IIF(LEN(lch$), ASC(lch$), 0): oas% = _IIF(LEN(och$), ASC(och$), 0)
-                    IF isalpha(las%) AND isalpha(oas%) AND ABS(las% - oas%) = 32 THEN MID$(layout$, lcnt, 1) = och$ 'KW case diff
-                WEND
-            END IF
+            IF layout$ <> olay$ THEN layout$ = MergeLayoutCase$(layout$, olay$)
 
             layout$ = indent$ + layout$
 

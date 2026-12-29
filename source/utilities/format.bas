@@ -64,38 +64,7 @@ FUNCTION apply_layout_indent$ (original$)
             NEXT
         END IF
 
-        IF layout2$ <> olay$ THEN
-            lcnt = 0: ocnt = 0
-            WHILE lcnt <= LEN(layout2$)
-                lcnt = lcnt + 1: ocnt = ocnt + 1
-                recheckdiff:
-                IF lch$ <> "" AND lch$ <> " " THEN llch$ = lch$ 'save last non-space
-                IF och$ <> "" AND och$ <> " " THEN loch$ = och$
-                lch$ = MID$(layout2$, lcnt, 1) 'get chars
-                och$ = MID$(olay$, ocnt, 1)
-                IF lch$ = och$ THEN _CONTINUE 'no diff
-                IF lch$ = " " THEN 'skip spacing diff
-                    lcnt = lcnt + 1: IF lcnt > LEN(layout2$) AND ocnt > LEN(olay$) THEN EXIT WHILE
-                    GOTO recheckdiff
-                END IF
-                IF och$ = " " THEN 'skip spacing diff
-                    ocnt = ocnt + 1: IF ocnt > LEN(olay$) AND lcnt > LEN(layout2$) THEN EXIT WHILE
-                    GOTO recheckdiff
-                END IF
-                IF lch$ = "?" AND UCASE$(MID$(olay$, ocnt, 5)) = "PRINT" THEN '? = PRINT special case
-                    ps$ = "print": nlch$ = MID$(layout2$, lcnt + 1, 1)
-                    IF nlch$ <> " " AND nlch$ <> "" THEN ps$ = ps$ + " "
-                    layout2$ = LEFT$(layout2$, lcnt - 1) + ps$ + RIGHT$(layout2$, LEN(layout2$) - lcnt)
-                    GOTO recheckdiff
-                END IF
-                IF och$ = CHR$(34) AND llch$ = loch$ THEN 'auto-add string closing quote special case
-                    layout2$ = LEFT$(layout2$, lcnt - 1) + CHR$(34) + RIGHT$(layout2$, LEN(layout2$) - lcnt)
-                    GOTO recheckdiff
-                END IF
-                las% = _IIF(LEN(lch$), ASC(lch$), 0): oas% = _IIF(LEN(och$), ASC(och$), 0)
-                IF isalpha(las%) AND isalpha(oas%) AND ABS(las% - oas%) = 32 THEN MID$(layout2$, lcnt, 1) = och$ 'KW case diff
-            WEND
-        END IF
+        IF layout2$ <> olay$ THEN layout2$ = MergeLayoutCase$(layout2$, olay$)
 
         IF LEN(layout2$) THEN
             apply_layout_indent$ = indent$ + layout2$
@@ -104,3 +73,64 @@ FUNCTION apply_layout_indent$ (original$)
 
 END FUNCTION
 
+'Used when auto single-spacing is off: returns typed$ with its own spacing, but with the
+'keyword case (and ? expanded to PRINT) taken from formatted$, the auto-formatted version
+'of the same line. A closing quote added by the formatter is added here too.
+'The formatter may also rewrite numbers (01 -> 1) or insert semicolons (PRINT a$ b$), so
+'both lines are brought back in step after such differences. Strings are never altered.
+FUNCTION MergeLayoutCase$ (typed$, formatted$)
+    DIM result$, ps$, nextChar$
+    DIM t AS LONG, f AS LONG, tc AS LONG, fc AS LONG, quotes AS LONG, i AS LONG
+
+    result$ = typed$
+
+    'an unclosed string always runs to the end of the line, so that's where the quote goes
+    FOR i = 1 TO LEN(formatted$)
+        IF ASC(formatted$, i) = 34 THEN quotes = quotes + 1
+    NEXT
+    FOR i = 1 TO LEN(typed$)
+        IF ASC(typed$, i) = 34 THEN quotes = quotes - 1
+    NEXT
+    IF quotes > 0 THEN result$ = result$ + CHR$(34)
+
+    t = 1: f = 1
+    DO WHILE t <= LEN(result$) AND f <= LEN(formatted$)
+        tc = ASC(result$, t): fc = ASC(formatted$, f)
+
+        IF tc = fc THEN
+            t = t + 1: f = f + 1
+        ELSEIF tc = 32 THEN 'skip spacing diff
+            t = t + 1
+        ELSEIF fc = 32 THEN
+            f = f + 1
+        ELSEIF tc = 63 AND UCASE$(MID$(formatted$, f, 5)) = "PRINT" THEN '? = PRINT, case is applied next
+            ps$ = "print": nextChar$ = MID$(result$, t + 1, 1)
+            IF nextChar$ <> " " AND nextChar$ <> "" THEN ps$ = ps$ + " "
+            result$ = LEFT$(result$, t - 1) + ps$ + MID$(result$, t + 1)
+        ELSEIF tc = 34 OR fc = 34 THEN 'out of step, continue at the start of the string
+            t = INSTR(t, result$, CHR$(34))
+            f = INSTR(f, formatted$, CHR$(34))
+            IF t = 0 OR f = 0 THEN EXIT DO
+        ELSEIF fc = 59 THEN 'inserted semicolon
+            f = f + 1
+        ELSEIF IsNumberChar&(tc) OR IsNumberChar&(fc) THEN 'rewritten number
+            DO WHILE t <= LEN(result$)
+                IF IsNumberChar&(ASC(result$, t)) = 0 THEN EXIT DO
+                t = t + 1
+            LOOP
+            DO WHILE f <= LEN(formatted$)
+                IF IsNumberChar&(ASC(formatted$, f)) = 0 THEN EXIT DO
+                f = f + 1
+            LOOP
+        ELSE
+            IF isalpha(tc) AND isalpha(fc) AND ABS(tc - fc) = 32 THEN ASC(result$, t) = fc 'KW case diff
+            t = t + 1: f = f + 1
+        END IF
+    LOOP
+
+    MergeLayoutCase$ = result$
+END FUNCTION
+
+FUNCTION IsNumberChar& (c AS LONG)
+    IsNumberChar& = (c >= 48 AND c <= 57) OR c = 46
+END FUNCTION
