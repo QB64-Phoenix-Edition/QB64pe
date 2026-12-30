@@ -3,7 +3,7 @@ $CHECKING:OFF
 SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     STATIC AS LONG vw_ideHost, vw_breakpointCount, vw_skipCount, vw_timeout, vw_startLevel, vw_lastLine
     STATIC AS LONG vw_runToLine, vw_originalVarLineNumber
-    STATIC AS _BYTE vw_pauseMode, vw_stepOver, vw_bypass, vw_setNextLine, vw_hwndSent
+    STATIC AS _BYTE vw_pauseMode, vw_stepOver, vw_setNextLine, vw_hwndSent, vw_stepStatement
     STATIC AS _OFFSET vw_ideHwnd
     STATIC vw_buffer$, vw_globalWatchpoints$, vw_localWatchpoints$, vw_lastWatchpoint$
     DIM AS LONG vw_i, vw_j, vw_tempIndex, vw_localIndex, vw_varSize, vw_cmdSize
@@ -13,7 +13,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     DIM AS _INTEGER64 vw_tempBitValue
     DIM AS _OFFSET vw_address, vw_lBound, vw_uBound
     DIM AS _MEM vw_m, vw_m2
-    DIM AS _BYTE vw_isArray, vw_isUDT, vw_checkingWatchpoints
+    DIM AS _BYTE vw_isArray, vw_isUDT, vw_checkingWatchpoints, vw_pauseNow, vw_sameLine, vw_inError
     DIM vw_start!, vw_temp$, vw_cmd$, vw_value$, vw_k&, vw_buf$, vw_scope$, vw_varType$
     DIM vw_getBytes&, vw_getBytesPosition&, vw_valueBytes$, vw_dummy%&, vw_dummy##
     DIM vw_arrayIndexes$, vw_wpExpression$, vw_wpTemp$, vw_v1$, vw_v2$, vw_op$
@@ -32,7 +32,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         FUNCTION call_getbits&& (BYVAL bsize AS _UNSIGNED LONG, array AS _OFFSET, BYVAL index AS _OFFSET)
     END DECLARE
 
-    IF vw_bypass THEN EXIT SUB
+    IF vwatch_bypass THEN EXIT SUB
 
     vwatch_goto = 0
 
@@ -57,7 +57,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 CASE "vwatch"
                     IF vw_value$ <> "ok" THEN
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                 CASE "line count"
@@ -70,7 +70,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                         vw_cmd$ = "quit:Communication error."
                         GOSUB SendCommand
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                     FOR vw_i = 1 TO vw_breakpointCount
@@ -86,7 +86,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                         vw_cmd$ = "quit:Communication error."
                         GOSUB SendCommand
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                     FOR vw_i = 1 TO vw_skipCount
@@ -117,16 +117,24 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_cmd$ = "quit:Program ended."
         GOSUB SendCommand
         unlockvWatchHandle: CLOSE #vw_ideHost
-        vw_bypass = _TRUE
+        vwatch_bypass = _TRUE
         vw_ideHost = 0
         EXIT SUB
     ELSEIF vwatch_linenumber = -1 THEN
-        'report an error in the most recent line
+        'report an error, then wait for commands so that variables can be inspected.
+        'The program shows its own error message once it's told to go on.
+        vwatch_linenumber = vwatch_errorline
+        vw_stepStatement = _FALSE
+        vw_stepOver = _FALSE
+        vw_runToLine = 0
+        vwatch_stoptimers
         GOSUB SendCallStack
-        vw_cmd$ = "error:" + MKL$(vw_lastLine)
+        vw_cmd$ = "error text:" + _ERRORMESSAGE$(vwatch_errorcode)
         GOSUB SendCommand
-        set_fg vw_ideHwnd
-        EXIT SUB
+        vw_cmd$ = "error:" + MKL$(vwatch_errorline)
+        GOSUB SendCommand
+        vw_inError = _TRUE
+        GOTO waitForCommands
     ELSEIF vwatch_linenumber = -2 THEN
         'report a new sub/function has been "entered"
         IF vwatch_sublevel > UBOUND(vwatch_stack) THEN
@@ -151,17 +159,21 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         EXIT SUB
     END IF
 
-    IF vwatch_linenumber = vw_lastLine AND NOT vw_setNextLine THEN EXIT SUB
-    vw_setNextLine = _FALSE
-    vw_lastLine = vwatch_linenumber
-
+    'commands are read even if the line hasn't changed, otherwise a loop that
+    'fits in a single line could never be paused
     GOSUB GetCommand
     SELECT CASE vw_cmd$
         CASE "break"
             vw_pauseMode = _TRUE
             vw_stepOver = _FALSE
             vw_runToLine = 0
+            vw_pauseNow = _TRUE
             vw_cmd$ = ""
+        CASE "free"
+            unlockvWatchHandle: CLOSE #vw_ideHost
+            vw_ideHost = 0
+            vwatch_bypass = _TRUE
+            EXIT SUB
         CASE "set breakpoint"
             vwatch_breakpoints(CVL(vw_value$)) = -1
             vwatch_skiplines(CVL(vw_value$)) = 0
@@ -178,6 +190,14 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
             REDIM vwatch_skiplines(UBOUND(vwatch_skiplines)) AS _BYTE
     END SELECT
 
+    vw_sameLine = (vwatch_linenumber = vw_lastLine AND NOT vw_setNextLine)
+    IF vw_sameLine AND NOT vw_pauseNow THEN
+        'only "step" stops at the other statements of a line
+        IF NOT vw_stepStatement OR vwatch_skiplines(vwatch_linenumber) THEN EXIT SUB
+    END IF
+    vw_setNextLine = _FALSE
+    vw_lastLine = vwatch_linenumber
+
     IF LEN(vw_globalWatchpoints$) > 0 OR LEN(vw_localWatchpoints$) > 0 THEN
         vw_checkingWatchpoints = -1
         GOSUB CheckWatchpoints
@@ -192,7 +212,8 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     END IF
     vw_checkingWatchpoints = 0
 
-    IF vwatch_skiplines(vwatch_linenumber) THEN vwatch_goto = -vwatch_linenumber: EXIT SUB
+    'the skip label comes before the second statement, so jumping to it from there would go backwards
+    IF vwatch_skiplines(vwatch_linenumber) AND NOT vw_sameLine THEN vwatch_goto = -vwatch_linenumber: EXIT SUB
 
     IF vw_stepOver AND vwatch_sublevel > vw_startLevel AND vwatch_breakpoints(vwatch_linenumber) = 0 THEN
         EXIT SUB
@@ -201,9 +222,10 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_pauseMode = _TRUE
     END IF
 
-    IF vw_runToLine > 0 AND vw_runToLine <> vwatch_linenumber THEN
+    IF vw_runToLine > 0 AND vw_runToLine <> vwatch_linenumber AND vwatch_breakpoints(vwatch_linenumber) = 0 THEN
         EXIT SUB
-    ELSEIF vw_runToLine > 0 AND vw_runToLine = vwatch_linenumber THEN
+    ELSEIF vw_runToLine > 0 THEN
+        'target line reached, or a breakpoint was hit on the way there
         vw_pauseMode = _TRUE
         vw_runToLine = 0
     END IF
@@ -215,16 +237,23 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     vw_cmd$ = "line number:"
     IF vwatch_breakpoints(vwatch_linenumber) THEN vw_cmd$ = "breakpoint:"
     breakReached:
+    vw_stepStatement = _FALSE
     vwatch_stoptimers
+    'which statement of the line is next, for the IDE to use when it gets the line number
+    vw_temp$ = vw_cmd$
+    vw_cmd$ = "statement:" + MKL$(vwatch_statement)
+    GOSUB SendCommand
+    vw_cmd$ = vw_temp$
     vw_cmd$ = vw_cmd$ + MKL$(vwatch_linenumber)
     GOSUB SendCommand
+    waitForCommands:
     vw_cmd$ = "current sub:" + LEFT$(vwatch_stack(vwatch_sublevel), INSTR(vwatch_stack(vwatch_sublevel), ",") - 1)
     GOSUB SendCommand
 
     set_fg vw_ideHwnd
 
     DO 'main loop
-        IF stop_program_state& THEN vw_bypass = _TRUE: EXIT DO
+        IF stop_program_state& THEN vwatch_bypass = _TRUE: EXIT DO
         SELECT CASE vw_cmd$
             CASE "run"
                 vw_pauseMode = _FALSE
@@ -239,6 +268,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 EXIT SUB
             CASE "step"
                 vw_pauseMode = _TRUE
+                vw_stepStatement = _TRUE
                 vw_stepOver = _FALSE
                 EXIT SUB
             CASE "step over"
@@ -256,7 +286,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
             CASE "free"
                 unlockvWatchHandle: CLOSE #vw_ideHost
                 vw_ideHost = 0
-                vw_bypass = _TRUE
+                vwatch_bypass = _TRUE
                 _KEYCLEAR: vwatch_starttimers
                 EXIT SUB
             CASE "set breakpoint"
@@ -660,6 +690,8 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 vw_cmd$ = "current sub:" + LEFT$(vwatch_stack(vwatch_sublevel), INSTR(vwatch_stack(vwatch_sublevel), ",") - 1)
                 GOSUB SendCommand
             CASE "set next line"
+                'there is no jumping away from an error, it has to be dealt with first
+                IF vw_inError THEN GOTO cmdProcessingDone
                 vw_pauseMode = _TRUE
                 vw_stepOver = _FALSE
                 vw_setNextLine = _TRUE
@@ -674,6 +706,10 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
 
         cmdProcessingDone:
         GOSUB GetCommand
+        IF vw_cmd$ = "" THEN
+            'without an IDE there is nobody left to resume the program
+            IF _CONNECTED(vw_ideHost) = 0 THEN vw_cmd$ = "free"
+        END IF
         _LIMIT 100
     LOOP
 
@@ -684,7 +720,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     Connect:
     DIM vw_ideport$
     vw_ideport$ = ENVIRON$("QB64DEBUGPORT")
-    IF vw_ideport$ = "" THEN vw_bypass = _TRUE: EXIT SUB
+    IF vw_ideport$ = "" THEN vwatch_bypass = _TRUE: EXIT SUB
 
     vw_start! = TIMER
     DO
@@ -692,7 +728,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_ideHost = _OPENCLIENT("QB64IDE:" + vw_ideport$ + ":localhost")
         _LIMIT 30
     LOOP UNTIL vw_k& = 27 OR vw_ideHost <> 0 OR TIMER - vw_start! > vw_timeout
-    IF vw_ideHost = 0 THEN vw_bypass = _TRUE: EXIT SUB
+    IF vw_ideHost = 0 THEN vwatch_bypass = _TRUE: EXIT SUB
     RETURN
 
     GetCommand:
@@ -700,7 +736,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     vw_buffer$ = vw_buffer$ + vw_temp$
 
     IF LEN(vw_buffer$) >= 4 THEN vw_cmdSize = CVL(LEFT$(vw_buffer$, 4)) ELSE vw_cmdSize = 0
-    IF vw_cmdSize > 0 AND LEN(vw_buffer$) >= vw_cmdSize THEN
+    IF vw_cmdSize > 0 AND LEN(vw_buffer$) >= vw_cmdSize + 4 THEN
         vw_cmd$ = MID$(vw_buffer$, 5, vw_cmdSize)
         vw_buffer$ = MID$(vw_buffer$, 5 + vw_cmdSize)
 
@@ -789,15 +825,15 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 IF vw_op$ = "=" THEN
                     IF vw_v1$ = vw_v2$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<=" THEN
-                    IF vw_v1$ <= vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ <= vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = ">=" THEN
-                    IF vw_v1$ >= vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ >= vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<>" THEN
                     IF vw_v1$ <> vw_v2$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<" THEN
-                    IF vw_v1$ < vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ < vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = ">" THEN
-                    IF vw_v1$ > vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ > vw_v1$ THEN GOTO WatchPointBreak
                 END IF
             ELSE
                 IF LEFT$(vw_wpExpression$, 1) = "=" THEN

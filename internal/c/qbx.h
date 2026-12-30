@@ -374,7 +374,7 @@ extern int32 *ontimer_freelist;
 extern uint32 ontimer_freelist_size;
 extern uint32 ontimer_freelist_available;
 extern ontimer_struct *ontimer;
-extern int32 ontimerthread_lock;
+extern std::atomic<int32> ontimerthread_lock;
 extern int64 display_lock_request;
 extern int64 display_lock_confirmed;
 extern int64 display_lock_released;

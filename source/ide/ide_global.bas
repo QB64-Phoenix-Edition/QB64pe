@@ -148,6 +148,8 @@ DIM SHARED idelaunched, idecompiling
 DIM SHARED idecompiledline 'stores the number of the last line sent to the compiler, used only to know which line to send next
 DIM SHARED idecompiledline$ 'stores the last line sent to the compiler
 DIM SHARED idesx, idesy, idecx, idecy, debugnextline
+'where the next statement starts and ends; debugstatementy1 is 0 if that isn't known
+DIM SHARED AS LONG debugstatementx1, debugstatementy1, debugstatementx2, debugstatementy2
 DIM SHARED ideselect, ideselectx1, ideselecty1, idemouseselect, idembmonitor
 DIM SHARED ideCurrentSingleLineSelection AS STRING
 DIM SHARED ideunsaved

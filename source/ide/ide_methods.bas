@@ -7043,6 +7043,10 @@ SUB DebugMode
             buffer$ = ""
             debugClient& = 0
             debuggeepid = 0
+            nextStatement& = -1
+            debugstatementy1 = 0
+            pausedByError = _FALSE
+            errorText$ = ""
 
             panelActive = _TRUE
             showvWatchPanel vWatchPanel, "", 1
@@ -8145,7 +8149,10 @@ SUB DebugMode
                         PCOPY 3, 0: SCREEN , , 3, 0
                         WHILE _MOUSEINPUT: WEND
                         requestSetNextLine:
-                        IF result > 0 AND result <= iden THEN
+                        IF pausedByError THEN
+                            clearStatusWindow 1
+                            setStatusMessage 1, "Can't set the next line after an error.", 4
+                        ELSEIF result > 0 AND result <= iden THEN
                             cmd$ = "set next line:" + MKL$(result)
                             GOSUB SendCommand
                         END IF
@@ -8173,6 +8180,7 @@ SUB DebugMode
         SELECT CASE cmd$
             CASE "breakpoint", "line number", "watchpoint"
                 BypassRequestCallStack = _FALSE
+                pausedByError = _FALSE
                 IF cmd$ = "watchpoint" THEN
                     temp$ = GetBytes$("", 0) 'reset buffer
                     tempIndex& = CVL(GetBytes$(value$, 4))
@@ -8213,6 +8221,13 @@ SUB DebugMode
                 ideselect = 0
                 debugnextline = l
                 idefocusline = 0
+                ideLocateNextStatement l, nextStatement&
+                IF debugstatementy1 THEN
+                    'also brings it into view if the line is too long
+                    idecy = debugstatementy1
+                    idecx = debugstatementx1
+                END IF
+                nextStatement& = -1
                 idecentercurrentline
                 clearStatusWindow 1
                 IF cmd$ = "breakpoint" THEN
@@ -8301,6 +8316,9 @@ SUB DebugMode
                 IF LEN(recvData$) > 1 _ANDALSO ASC(recvData$, 2) = 45 THEN recvData$ = MID$(recvData$, 2)
                 vWatchReceivedData$(tempStorage&) = recvData$
                 IF PauseMode THEN GOSUB UpdateDisplay
+            CASE "statement"
+                'comes right before the line number
+                nextStatement& = CVL(value$)
             CASE "current sub"
                 currentSub$ = value$
                 IF estabilishingScope THEN
@@ -8327,14 +8345,22 @@ SUB DebugMode
                 GOSUB UpdateDisplay
                 clearStatusWindow 1
                 COLOR , 4
-                setStatusMessage 1, "Error occurred on line" + STR$(l), 15
+                setStatusMessage 1, "Error occurred on line" + STR$(l) + _IIF(LEN(errorText$), ": " + errorText$, ""), 15
+                errorText$ = ""
                 BypassRequestCallStack = _TRUE
+                pausedByError = _TRUE
                 PauseMode = _TRUE
+                'the program waits for commands, so variables can be read
+                IF LEN(variableWatchList$) > 0 AND panelActive THEN GOTO requestVariableValues
+            CASE "error text"
+                'comes right before the error
+                errorText$ = value$
             CASE "enter input"
                 EnteredInput = _TRUE
                 l = CVL(value$)
                 idecy = l
                 debugnextline = l
+                debugstatementy1 = 0
                 ideselect = 0
                 GOSUB UpdateDisplay
                 dummy = DarkenFGBG(1)
@@ -8381,18 +8407,10 @@ SUB DebugMode
 
     GetCommand:
     GET #debugClient&, , temp$
-    IF os$ = "WIN" AND _CONNECTED(debugClient&) = 0 THEN
-        clearStatusWindow 0
-        setStatusMessage 1, "Debug session aborted.", 7
-        setStatusMessage 2, "Disconnected.", 2
-        WHILE _MOUSEINPUT: WEND
-        _KEYCLEAR
-        EXIT SUB
-    END IF
     buffer$ = buffer$ + temp$
 
     IF LEN(buffer$) >= 4 THEN cmdsize = CVL(LEFT$(buffer$, 4)) ELSE cmdsize = 0
-    IF cmdsize > 0 AND LEN(buffer$) >= cmdsize THEN
+    IF cmdsize > 0 AND LEN(buffer$) >= cmdsize + 4 THEN
         cmd$ = MID$(buffer$, 5, cmdsize)
         buffer$ = MID$(buffer$, 5 + cmdsize)
 
@@ -8404,6 +8422,17 @@ SUB DebugMode
         END IF
     ELSE
         cmd$ = "": value$ = ""
+        'only once everything it sent has been read, as the last message may be "quit"
+        IF _CONNECTED(debugClient&) = 0 THEN
+            CLOSE #debugClient&
+            dummy = DarkenFGBG(0)
+            clearStatusWindow 0
+            setStatusMessage 1, "Debug session aborted.", 7
+            setStatusMessage 2, "Disconnected.", 2
+            WHILE _MOUSEINPUT: WEND
+            _KEYCLEAR
+            EXIT SUB
+        END IF
     END IF
     RETURN
 
@@ -11252,6 +11281,55 @@ FUNCTION idechange$
     RETURN
 END FUNCTION
 
+'Sets debugstatement* to the statement the debugger is about to run. A line that
+'uses _ to continue is known to the debugger by its last physical line.
+SUB ideLocateNextStatement (lastLine AS LONG, separators AS LONG)
+    DIM AS LONG firstLine, y, offset, firstChar, lastChar
+    DIM AS _BYTE isComment, isQuote
+    DIM AS STRING text, a
+
+    debugstatementy1 = 0
+    IF separators < 0 OR lastLine < 1 OR lastLine > iden THEN EXIT SUB
+
+    firstLine = lastLine
+    DO WHILE firstLine > 1
+        a = idegetline(firstLine - 1)
+        IF RIGHT$(a, 1) <> "_" THEN EXIT DO
+        FindQuoteComment a, LEN(a), isComment, isQuote
+        IF isComment THEN EXIT DO
+        firstLine = firstLine - 1
+    LOOP
+
+    FOR y = firstLine TO lastLine
+        a = idegetline(y)
+        IF y < lastLine THEN ASC(a, LEN(a)) = 32 'the _
+        text = text + a
+    NEXT
+
+    FindStatement text, separators, firstChar, lastChar
+    IF firstChar = 0 THEN EXIT SUB
+
+    FOR y = firstLine TO lastLine
+        a = idegetline(y)
+        IF debugstatementy1 = 0 AND firstChar <= offset + LEN(a) THEN
+            debugstatementy1 = y: debugstatementx1 = firstChar - offset
+        END IF
+        IF lastChar <= offset + LEN(a) THEN
+            debugstatementy2 = y: debugstatementx2 = lastChar - offset
+            EXIT FOR
+        END IF
+        offset = offset + LEN(a)
+    NEXT
+END SUB
+
+FUNCTION ideIsNextStatement%% (y AS LONG, x AS LONG)
+    IF debugnextline = 0 OR debugstatementy1 = 0 THEN EXIT FUNCTION
+    IF y < debugstatementy1 OR y > debugstatementy2 THEN EXIT FUNCTION
+    IF y = debugstatementy1 AND x < debugstatementx1 THEN EXIT FUNCTION
+    IF y = debugstatementy2 AND x > debugstatementx2 THEN EXIT FUNCTION
+    ideIsNextStatement%% = _TRUE
+END FUNCTION
+
 SUB FindQuoteComment (text$, __cursor AS LONG, c AS _BYTE, q AS _BYTE)
     c = 0: q = 0
     cursor = __cursor
@@ -11424,7 +11502,7 @@ SUB idedelline (i)
         REDIM _PRESERVE IdeBreakpoints(iden - 1) AS _BYTE
 
         FOR b = i TO iden - 1
-            SWAP IdeSkipLines(b), IdeSkipLines(b - 1)
+            SWAP IdeSkipLines(b), IdeSkipLines(b + 1)
         NEXT
         REDIM _PRESERVE IdeSkipLines(iden - 1) AS _BYTE
     END IF
@@ -13506,6 +13584,7 @@ SUB ideshowtext
                 ELSE
                     COLOR , prevBG%
                 END IF
+                IF ideIsNextStatement%%(l, m) THEN COLOR 13, 5
 
                 IF ShowLineNumbers THEN
                     IF (2 + m - idesx) + maxLineNumberLength >= 2 + maxLineNumberLength AND (2 + m - idesx) + maxLineNumberLength < idewx THEN
@@ -13592,6 +13671,14 @@ SUB ideshowtext
                 a2$ = SPACE$((idewx - 2) - maxLineNumberLength)
             END IF
             _PRINTSTRING (2 + maxLineNumberLength, y + 3), a2$
+
+            FOR x = 1 TO LEN(a2$)
+                IF ideIsNextStatement%%(l, idesx + x - 1) THEN
+                    COLOR 13, 5
+                    _PRINTSTRING (1 + maxLineNumberLength + x, y + 3), MID$(a2$, x, 1)
+                    COLOR 13, 1
+                END IF
+            NEXT
 
             IF l = idecy THEN
                 IF idecx <= LEN(a$) AND idecx >= 1 THEN
