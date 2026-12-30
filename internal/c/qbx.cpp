@@ -901,7 +901,9 @@ uint32 ontimer_freelist_available = 0; // element (if any) which is available)
 ontimer_struct *ontimer = (ontimer_struct *)malloc(sizeof(ontimer_struct));
 // note: index 0 of the above cannot be allocated/freed
 
-int32 ontimerthread_lock = 0;
+// Shared with TIMERTHREAD. It must be atomic, otherwise the compiler is free to
+// treat the loops that wait for it to change as endless
+std::atomic<int32> ontimerthread_lock(0);
 
 void stop_timers() {
     ontimerthread_lock = 1;
