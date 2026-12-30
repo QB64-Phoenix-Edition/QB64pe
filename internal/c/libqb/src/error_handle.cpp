@@ -226,6 +226,15 @@ static const char *error_code_to_text(int32_t errorcode) {
     // clang-format on
 }
 
+// Errors 300 to 315 are critical and never reach the program's error handler
+static bool is_handling_prevented() {
+    return new_error >= 300 && new_error <= 315;
+}
+
+bool is_error_unhandled() {
+    return is_error_pending() && (!error_goto_line || error_handling || is_handling_prevented());
+}
+
 void clear_error() {
     new_error = 0;
 }
@@ -364,10 +373,9 @@ extern void QBMAIN(void *);
 void fix_error() {
     char *errtitle = NULL, *errmess = NULL;
     const char *cp;
-    int prevent_handling = 0, len, v;
-    if ((new_error >= 300) && (new_error <= 315))
-        prevent_handling = 1;
-    if (!error_goto_line || error_handling || prevent_handling) {
+    int len, v;
+    bool prevent_handling = is_handling_prevented();
+    if (is_error_unhandled()) {
         // strip path from binary name
         static int32_t i;
         static qbs *binary_name = NULL;

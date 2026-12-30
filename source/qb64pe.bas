@@ -44,9 +44,10 @@ DEFLNG A-Z
 
 DIM SHARED NoExeSaved AS _BYTE
 
+DIM SHARED vWatchStatement AS LONG 'separators after the start of the current statement, see SeparatorsFrom&
 DIM SHARED vWatchErrorCall$, vWatchNewVariable$, vWatchVariableExclusions$
-vWatchErrorCall$ = "if (stop_program) {*__LONG_VWATCH_LINENUMBER=0; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);};if(new_error){bkp_new_error=new_error;new_error=0;*__LONG_VWATCH_LINENUMBER=-1; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);new_error=bkp_new_error;};"
-vWatchVariableExclusions$ = "@__LONG_VWATCH_LINENUMBER@__LONG_VWATCH_SUBLEVEL@__LONG_VWATCH_GOTO@__BYTE_VWATCH_BYPASS@" + _
+vWatchErrorCall$ = "if (stop_program) {*__LONG_VWATCH_LINENUMBER=0; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);};if(is_error_unhandled()){bkp_new_error=new_error;new_error=0;*__LONG_VWATCH_LINENUMBER=-1; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);new_error=bkp_new_error;};"
+vWatchVariableExclusions$ = "@__LONG_VWATCH_LINENUMBER@__LONG_VWATCH_SUBLEVEL@__LONG_VWATCH_GOTO@__LONG_VWATCH_STATEMENT@__BYTE_VWATCH_BYPASS@" + _
               "__STRING_VWATCH_SUBNAME@__STRING_VWATCH_CALLSTACK@__ARRAY_BYTE_VWATCH_BREAKPOINTS" + _
               "@__ARRAY_BYTE_VWATCH_SKIPLINES@__STRING_VWATCH_INTERNALSUBNAME@__ARRAY_STRING_VWATCH_STACK@"
 
@@ -4183,6 +4184,8 @@ DO
         entireline$ = getelements(entireline$, 2, n): u$ = UCASE$(entireline$): n = n - 1
     LOOP
 
+    start = 1
+
     'ELSE at the beginning of a line
     IF ASC(u$) = 69 THEN '"E"
 
@@ -4302,6 +4305,8 @@ DO
 
 
     gotcommand:
+
+    IF GetRCStateVar(vWatchOn) = 1 THEN vWatchStatement = SeparatorsFrom&(entireline$, start, sp)
 
     dynscope = 0
 
@@ -6211,7 +6216,7 @@ DO
                 IF GetRCStateVar(vWatchOn) THEN
                     IF CheckingOn = 1 AND inclinenumber(inclevel) = 0 THEN
                         vWatchAddLabel linenumber, 0
-                        WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                        WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                         vWatchAddLabel 0, -1
                     END IF
                     WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_SUBLEVEL=*__LONG_VWATCH_SUBLEVEL- 1 ;"
@@ -6501,7 +6506,7 @@ DO
                     WriteBufLineCpp MainTxtBuf, "fornext_continue_" + controlid(controllevel) + ":;"
                     IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 AND CheckingOn = 1 THEN
                         vWatchAddLabel linenumber, 0
-                        WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                        WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                     END IF
                     WriteBufLineCpp MainTxtBuf, "}"
                     WriteBufLineCpp MainTxtBuf, "fornext_exit_" + controlid(controllevel) + ":;"
@@ -6551,7 +6556,7 @@ DO
                 IF (typ AND ISSTRING) THEN a$ = "WHILE ERROR! Cannot accept a STRING type.": GOTO errmes
                 IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
                 WriteBufLineCpp MainTxtBuf, "while((" + e$ + ")||is_error_pending()){"
             ELSE
@@ -6611,14 +6616,14 @@ DO
                 IF whileuntil = 1 THEN WriteBufLineCpp MainTxtBuf, "while((" + e$ + ")||is_error_pending()){" ELSE WriteBufLineCpp MainTxtBuf, "while((!(" + e$ + "))||is_error_pending()){"
                 IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
                 controltype(controllevel) = 4
             ELSE
                 controltype(controllevel) = 3
                 IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 AND CheckingOn = 1 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "do{*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "do{*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 ELSE
                     WriteBufLineCpp MainTxtBuf, "do{"
                 END IF
@@ -6653,7 +6658,7 @@ DO
                 WriteBufLineCpp MainTxtBuf, "dl_continue_" + controlid(controllevel) + ":;"
                 IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
                 IF whileuntil = 1 THEN WriteBufLineCpp MainTxtBuf, "}while((" + e$ + ")&&(!is_error_pending()));" ELSE WriteBufLineCpp MainTxtBuf, "}while((!(" + e$ + "))&&(!is_error_pending()));"
             ELSE
@@ -6661,7 +6666,7 @@ DO
 
                 IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
 
                 IF controltype(controllevel) = 4 THEN
@@ -6815,7 +6820,7 @@ DO
 
             IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                 vWatchAddLabel linenumber, 0
-                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
             END IF
 
             WriteBufLineCpp MainTxtBuf, "fornext_step" + u$ + "=" + e$ + ";"
@@ -6901,7 +6906,7 @@ DO
                 WriteBufLineCpp MainTxtBuf, statementlabel$ + ":;": dynscope = 1
                 IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
             END IF
             FOR i = controllevel TO 1 STEP -1
@@ -6943,7 +6948,7 @@ DO
                 WriteBufLineCpp MainTxtBuf, statementlabel$ + ":;": dynscope = 1
                 IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
             END IF
 
@@ -7024,9 +7029,10 @@ DO
                 IF LEN(layout$) = 0 THEN layout$ = l$ ELSE layout$ = layout$ + sp + l$
             END IF
 
-            IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
+            'an implied END IF isn't in the source, so the debugger shouldn't stop at it
+            IF impliedendif = 0 AND CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                 vWatchAddLabel linenumber, 0
-                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
             END IF
 
             WriteBufLineCpp MainTxtBuf, "}"
@@ -7047,7 +7053,7 @@ DO
                 WriteBufLineCpp MainTxtBuf, statementlabel$ + ":;": dynscope = 1
                 IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
             END IF
 
@@ -7173,7 +7179,7 @@ DO
 
             IF CheckingOn = 1 AND GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                 vWatchAddLabel linenumber, 0
-                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
             END IF
 
             IF SelectCaseCounter > 0 AND SelectCaseHasCaseBlock(SelectCaseCounter) = 0 THEN
@@ -7292,7 +7298,7 @@ DO
                 WriteBufLineCpp MainTxtBuf, statementlabel$ + ":;": dynscope = 1
                 IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
                     vWatchAddLabel linenumber, 0
-                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+                    WriteBufLineCpp MainTxtBuf, "*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
                 END IF
             END IF
 
@@ -7481,7 +7487,7 @@ DO
     IF CheckingOn THEN
         IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN
             vWatchAddLabel linenumber, 0
-            WriteBufLineCpp MainTxtBuf, "do{*__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
+            WriteBufLineCpp MainTxtBuf, "do{*__LONG_VWATCH_STATEMENT= " + _TOSTR$(vWatchStatement) + "; *__LONG_VWATCH_LINENUMBER= " + _TOSTR$(linenumber) + "; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars); if (*__LONG_VWATCH_GOTO>0) goto VWATCH_SETNEXTLINE; if (*__LONG_VWATCH_GOTO<0) goto VWATCH_SKIPLINE;"
         ELSE
             WriteBufLineCpp MainTxtBuf, "do{"
         END IF
@@ -30509,6 +30515,7 @@ END FUNCTION
 '$INCLUDE:'utilities\file.bas'
 '$INCLUDE:'utilities\build.bas'
 '$INCLUDE:'utilities\elements.bas'
+'$INCLUDE:'utilities\statement_position.bas'
 '$INCLUDE:'subs_functions\extensions\opengl\opengl_methods.bas'
 '$INCLUDE:'utilities\ini-manager\ini.bm'
 '$INCLUDE:'utilities\s-buffer\simplebuffer.bm'

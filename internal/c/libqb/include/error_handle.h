@@ -24,6 +24,9 @@ static inline bool is_error_pending() {
     return new_error != 0;
 }
 
+// True if an error is pending and no ON ERROR handler is going to receive it
+bool is_error_unhandled();
+
 void clear_error();
 
 double get_error_erl();
