@@ -3,7 +3,7 @@ $CHECKING:OFF
 SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     STATIC AS LONG vw_ideHost, vw_breakpointCount, vw_skipCount, vw_timeout, vw_startLevel, vw_lastLine
     STATIC AS LONG vw_runToLine, vw_originalVarLineNumber
-    STATIC AS _BYTE vw_pauseMode, vw_stepOver, vw_bypass, vw_setNextLine, vw_hwndSent
+    STATIC AS _BYTE vw_pauseMode, vw_stepOver, vw_setNextLine, vw_hwndSent
     STATIC AS _OFFSET vw_ideHwnd
     STATIC vw_buffer$, vw_globalWatchpoints$, vw_localWatchpoints$, vw_lastWatchpoint$
     DIM AS LONG vw_i, vw_j, vw_tempIndex, vw_localIndex, vw_varSize, vw_cmdSize
@@ -32,7 +32,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         FUNCTION call_getbits&& (BYVAL bsize AS _UNSIGNED LONG, array AS _OFFSET, BYVAL index AS _OFFSET)
     END DECLARE
 
-    IF vw_bypass THEN EXIT SUB
+    IF vwatch_bypass THEN EXIT SUB
 
     vwatch_goto = 0
 
@@ -57,7 +57,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 CASE "vwatch"
                     IF vw_value$ <> "ok" THEN
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                 CASE "line count"
@@ -70,7 +70,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                         vw_cmd$ = "quit:Communication error."
                         GOSUB SendCommand
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                     FOR vw_i = 1 TO vw_breakpointCount
@@ -86,7 +86,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                         vw_cmd$ = "quit:Communication error."
                         GOSUB SendCommand
                         unlockvWatchHandle: CLOSE #vw_ideHost
-                        vw_bypass = _TRUE
+                        vwatch_bypass = _TRUE
                         EXIT SUB
                     END IF
                     FOR vw_i = 1 TO vw_skipCount
@@ -117,7 +117,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_cmd$ = "quit:Program ended."
         GOSUB SendCommand
         unlockvWatchHandle: CLOSE #vw_ideHost
-        vw_bypass = _TRUE
+        vwatch_bypass = _TRUE
         vw_ideHost = 0
         EXIT SUB
     ELSEIF vwatch_linenumber = -1 THEN
@@ -201,9 +201,10 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_pauseMode = _TRUE
     END IF
 
-    IF vw_runToLine > 0 AND vw_runToLine <> vwatch_linenumber THEN
+    IF vw_runToLine > 0 AND vw_runToLine <> vwatch_linenumber AND vwatch_breakpoints(vwatch_linenumber) = 0 THEN
         EXIT SUB
-    ELSEIF vw_runToLine > 0 AND vw_runToLine = vwatch_linenumber THEN
+    ELSEIF vw_runToLine > 0 THEN
+        'target line reached, or a breakpoint was hit on the way there
         vw_pauseMode = _TRUE
         vw_runToLine = 0
     END IF
@@ -224,7 +225,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     set_fg vw_ideHwnd
 
     DO 'main loop
-        IF stop_program_state& THEN vw_bypass = _TRUE: EXIT DO
+        IF stop_program_state& THEN vwatch_bypass = _TRUE: EXIT DO
         SELECT CASE vw_cmd$
             CASE "run"
                 vw_pauseMode = _FALSE
@@ -256,7 +257,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
             CASE "free"
                 unlockvWatchHandle: CLOSE #vw_ideHost
                 vw_ideHost = 0
-                vw_bypass = _TRUE
+                vwatch_bypass = _TRUE
                 _KEYCLEAR: vwatch_starttimers
                 EXIT SUB
             CASE "set breakpoint"
@@ -684,7 +685,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     Connect:
     DIM vw_ideport$
     vw_ideport$ = ENVIRON$("QB64DEBUGPORT")
-    IF vw_ideport$ = "" THEN vw_bypass = _TRUE: EXIT SUB
+    IF vw_ideport$ = "" THEN vwatch_bypass = _TRUE: EXIT SUB
 
     vw_start! = TIMER
     DO
@@ -692,7 +693,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_ideHost = _OPENCLIENT("QB64IDE:" + vw_ideport$ + ":localhost")
         _LIMIT 30
     LOOP UNTIL vw_k& = 27 OR vw_ideHost <> 0 OR TIMER - vw_start! > vw_timeout
-    IF vw_ideHost = 0 THEN vw_bypass = _TRUE: EXIT SUB
+    IF vw_ideHost = 0 THEN vwatch_bypass = _TRUE: EXIT SUB
     RETURN
 
     GetCommand:
@@ -700,7 +701,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     vw_buffer$ = vw_buffer$ + vw_temp$
 
     IF LEN(vw_buffer$) >= 4 THEN vw_cmdSize = CVL(LEFT$(vw_buffer$, 4)) ELSE vw_cmdSize = 0
-    IF vw_cmdSize > 0 AND LEN(vw_buffer$) >= vw_cmdSize THEN
+    IF vw_cmdSize > 0 AND LEN(vw_buffer$) >= vw_cmdSize + 4 THEN
         vw_cmd$ = MID$(vw_buffer$, 5, vw_cmdSize)
         vw_buffer$ = MID$(vw_buffer$, 5 + vw_cmdSize)
 
@@ -789,15 +790,15 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 IF vw_op$ = "=" THEN
                     IF vw_v1$ = vw_v2$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<=" THEN
-                    IF vw_v1$ <= vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ <= vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = ">=" THEN
-                    IF vw_v1$ >= vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ >= vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<>" THEN
                     IF vw_v1$ <> vw_v2$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = "<" THEN
-                    IF vw_v1$ < vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ < vw_v1$ THEN GOTO WatchPointBreak
                 ELSEIF vw_op$ = ">" THEN
-                    IF vw_v1$ > vw_v2$ THEN GOTO WatchPointBreak
+                    IF vw_v2$ > vw_v1$ THEN GOTO WatchPointBreak
                 END IF
             ELSE
                 IF LEFT$(vw_wpExpression$, 1) = "=" THEN

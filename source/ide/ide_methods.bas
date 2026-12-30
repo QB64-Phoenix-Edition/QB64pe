@@ -8392,7 +8392,7 @@ SUB DebugMode
     buffer$ = buffer$ + temp$
 
     IF LEN(buffer$) >= 4 THEN cmdsize = CVL(LEFT$(buffer$, 4)) ELSE cmdsize = 0
-    IF cmdsize > 0 AND LEN(buffer$) >= cmdsize THEN
+    IF cmdsize > 0 AND LEN(buffer$) >= cmdsize + 4 THEN
         cmd$ = MID$(buffer$, 5, cmdsize)
         buffer$ = MID$(buffer$, 5 + cmdsize)
 
@@ -11424,7 +11424,7 @@ SUB idedelline (i)
         REDIM _PRESERVE IdeBreakpoints(iden - 1) AS _BYTE
 
         FOR b = i TO iden - 1
-            SWAP IdeSkipLines(b), IdeSkipLines(b - 1)
+            SWAP IdeSkipLines(b), IdeSkipLines(b + 1)
         NEXT
         REDIM _PRESERVE IdeSkipLines(iden - 1) AS _BYTE
     END IF
