@@ -45,9 +45,8 @@ DEFLNG A-Z
 DIM SHARED NoExeSaved AS _BYTE
 
 DIM SHARED vWatchStatement AS LONG 'separators after the start of the current statement, see SeparatorsFrom&
-DIM SHARED vWatchErrorCall$, vWatchNewVariable$, vWatchVariableExclusions$
-vWatchErrorCall$ = "if (stop_program) {*__LONG_VWATCH_LINENUMBER=0; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);};if(is_error_unhandled()){bkp_new_error=new_error;new_error=0;*__LONG_VWATCH_LINENUMBER=-1; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);new_error=bkp_new_error;};"
-vWatchVariableExclusions$ = "@__LONG_VWATCH_LINENUMBER@__LONG_VWATCH_SUBLEVEL@__LONG_VWATCH_GOTO@__LONG_VWATCH_STATEMENT@__BYTE_VWATCH_BYPASS@" + _
+DIM SHARED vWatchNewVariable$, vWatchVariableExclusions$
+vWatchVariableExclusions$ = "@__LONG_VWATCH_LINENUMBER@__LONG_VWATCH_SUBLEVEL@__LONG_VWATCH_GOTO@__LONG_VWATCH_STATEMENT@__LONG_VWATCH_ERRORLINE@__LONG_VWATCH_ERRORCODE@__BYTE_VWATCH_BYPASS@" + _
               "__STRING_VWATCH_SUBNAME@__STRING_VWATCH_CALLSTACK@__ARRAY_BYTE_VWATCH_BREAKPOINTS" + _
               "@__ARRAY_BYTE_VWATCH_SKIPLINES@__STRING_VWATCH_INTERNALSUBNAME@__ARRAY_STRING_VWATCH_STACK@"
 
@@ -4109,7 +4108,7 @@ DO
                 inclinenump$ = inclinenump$ + "," + CHR$(34) + thisincname$ + CHR$(34)
             END IF
             IF CheckingOn THEN
-                IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$ ELSE temp$ = ""
+                IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$(linenumber) ELSE temp$ = ""
                 WriteBufLineCpp MainTxtBuf, "if(qbevent){" + temp$ + "evnt(" + _TOSTR$(linenumber) + inclinenump$ + ");r=0;}"
             END IF
             IF n = 1 THEN GOTO finishednonexec
@@ -4168,7 +4167,7 @@ DO
                     inclinenump$ = inclinenump$ + "," + CHR$(34) + thisincname$ + CHR$(34)
                 END IF
                 IF CheckingOn THEN
-                    IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$ ELSE temp$ = ""
+                    IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$(linenumber) ELSE temp$ = ""
                     WriteBufLineCpp MainTxtBuf, "if(qbevent){" + temp$ + "evnt(" + _TOSTR$(linenumber) + inclinenump$ + ");r=0;}"
                 END IF
                 entireline$ = RIGHT$(entireline$, LEN(entireline$) - x3): u$ = UCASE$(entireline$)
@@ -10156,7 +10155,7 @@ DO
                 thisincname$ = MID$(incname$(inclevel), LEN(thisincname$) + 1)
                 inclinenump$ = inclinenump$ + "," + CHR$(34) + thisincname$ + CHR$(34)
             END IF
-            IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$ ELSE temp$ = ""
+            IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$(linenumber) ELSE temp$ = ""
             WriteBufLineCpp MainTxtBuf, "if(qbevent){" + temp$ + "evnt(" + _TOSTR$(linenumber) + inclinenump$ + ");}" 'non-resumable error check (cannot exit without handling errors)
             WriteBufLineCpp MainTxtBuf, "exit_code=" + e$ + ";"
             l$ = l$ + sp + l2$
@@ -10180,7 +10179,7 @@ DO
                 thisincname$ = MID$(incname$(inclevel), LEN(thisincname$) + 1)
                 inclinenump$ = inclinenump$ + "," + CHR$(34) + thisincname$ + CHR$(34)
             END IF
-            IF GetRCStateVar(vWatchOn) = 1 AND CheckingOn = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$ ELSE temp$ = ""
+            IF GetRCStateVar(vWatchOn) = 1 AND CheckingOn = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$(linenumber) ELSE temp$ = ""
             WriteBufLineCpp MainTxtBuf, "if(qbevent){" + temp$ + "evnt(" + _TOSTR$(linenumber) + inclinenump$ + ");}" 'non-resumable error check (cannot exit without handling errors)
             WriteBufLineCpp MainTxtBuf, "exit_code=" + e$ + ";"
             l$ = l$ + sp + l2$
@@ -12832,7 +12831,7 @@ DO
         inclinenump$ = inclinenump$ + "," + CHR$(34) + thisincname$ + CHR$(34)
     END IF
     IF CheckingOn THEN
-        IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$ ELSE temp$ = ""
+        IF GetRCStateVar(vWatchOn) = 1 AND inclinenumber(inclevel) = 0 THEN temp$ = vWatchErrorCall$(linenumber) ELSE temp$ = ""
         IF dynscope THEN
             dynscope = 0
             WriteBufLineCpp MainTxtBuf, "if(qbevent){" + temp$ + "evnt(" + _TOSTR$(linenumber) + inclinenump$ + ");if(r)goto " + statementlabel$ + ";}"
@@ -18119,6 +18118,11 @@ END SUB
 SUB clearid
     id = cleariddata
 END SUB
+
+' The C++ that reports an unhandled error on errorLine& to the debugger
+FUNCTION vWatchErrorCall$ (errorLine&)
+    vWatchErrorCall$ = "if (stop_program) {*__LONG_VWATCH_LINENUMBER=0; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);};if(is_error_unhandled()){bkp_new_error=new_error;new_error=0;*__LONG_VWATCH_ERRORCODE=bkp_new_error;*__LONG_VWATCH_ERRORLINE=" + _TOSTR$(errorLine&) + ";*__LONG_VWATCH_LINENUMBER=-1; if (!*__BYTE_VWATCH_BYPASS) SUB_VWATCH((ptrszint*)vwatch_global_vars,(ptrszint*)vwatch_local_vars);new_error=bkp_new_error;};"
+END FUNCTION
 
 SUB vWatchVariable (this$, action AS _BYTE)
     STATIC totalLocalVariables AS LONG, localVariablesList$

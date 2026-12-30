@@ -7045,6 +7045,8 @@ SUB DebugMode
             debuggeepid = 0
             nextStatement& = -1
             debugstatementy1 = 0
+            pausedByError = _FALSE
+            errorText$ = ""
 
             panelActive = _TRUE
             showvWatchPanel vWatchPanel, "", 1
@@ -8147,7 +8149,10 @@ SUB DebugMode
                         PCOPY 3, 0: SCREEN , , 3, 0
                         WHILE _MOUSEINPUT: WEND
                         requestSetNextLine:
-                        IF result > 0 AND result <= iden THEN
+                        IF pausedByError THEN
+                            clearStatusWindow 1
+                            setStatusMessage 1, "Can't set the next line after an error.", 4
+                        ELSEIF result > 0 AND result <= iden THEN
                             cmd$ = "set next line:" + MKL$(result)
                             GOSUB SendCommand
                         END IF
@@ -8175,6 +8180,7 @@ SUB DebugMode
         SELECT CASE cmd$
             CASE "breakpoint", "line number", "watchpoint"
                 BypassRequestCallStack = _FALSE
+                pausedByError = _FALSE
                 IF cmd$ = "watchpoint" THEN
                     temp$ = GetBytes$("", 0) 'reset buffer
                     tempIndex& = CVL(GetBytes$(value$, 4))
@@ -8339,9 +8345,16 @@ SUB DebugMode
                 GOSUB UpdateDisplay
                 clearStatusWindow 1
                 COLOR , 4
-                setStatusMessage 1, "Error occurred on line" + STR$(l), 15
+                setStatusMessage 1, "Error occurred on line" + STR$(l) + _IIF(LEN(errorText$), ": " + errorText$, ""), 15
+                errorText$ = ""
                 BypassRequestCallStack = _TRUE
+                pausedByError = _TRUE
                 PauseMode = _TRUE
+                'the program waits for commands, so variables can be read
+                IF LEN(variableWatchList$) > 0 AND panelActive THEN GOTO requestVariableValues
+            CASE "error text"
+                'comes right before the error
+                errorText$ = value$
             CASE "enter input"
                 EnteredInput = _TRUE
                 l = CVL(value$)
@@ -8394,14 +8407,6 @@ SUB DebugMode
 
     GetCommand:
     GET #debugClient&, , temp$
-    IF os$ = "WIN" AND _CONNECTED(debugClient&) = 0 THEN
-        clearStatusWindow 0
-        setStatusMessage 1, "Debug session aborted.", 7
-        setStatusMessage 2, "Disconnected.", 2
-        WHILE _MOUSEINPUT: WEND
-        _KEYCLEAR
-        EXIT SUB
-    END IF
     buffer$ = buffer$ + temp$
 
     IF LEN(buffer$) >= 4 THEN cmdsize = CVL(LEFT$(buffer$, 4)) ELSE cmdsize = 0
@@ -8417,6 +8422,17 @@ SUB DebugMode
         END IF
     ELSE
         cmd$ = "": value$ = ""
+        'only once everything it sent has been read, as the last message may be "quit"
+        IF _CONNECTED(debugClient&) = 0 THEN
+            CLOSE #debugClient&
+            dummy = DarkenFGBG(0)
+            clearStatusWindow 0
+            setStatusMessage 1, "Debug session aborted.", 7
+            setStatusMessage 2, "Disconnected.", 2
+            WHILE _MOUSEINPUT: WEND
+            _KEYCLEAR
+            EXIT SUB
+        END IF
     END IF
     RETURN
 

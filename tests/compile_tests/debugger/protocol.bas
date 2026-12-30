@@ -7,7 +7,7 @@ $CONSOLE:ONLY
 $DEBUG
 
 DIM SHARED AS LONG host, client, port, n, lastStop, statement
-DIM SHARED AS STRING buffer, text, value
+DIM SHARED AS STRING buffer, text, value, errorText
 DIM start AS DOUBLE, doneFile AS STRING
 
 IF COMMAND$(1) = "debuggee" THEN
@@ -28,7 +28,9 @@ IF COMMAND$(1) = "debuggee" THEN
             ERROR 5
             n = 2 '@afterhandled
         CASE "unhandled"
-            ERROR 5 '@unhandled
+            host = 1234 'the first global variable, see ReadHost$
+            n = Same&(1) + ASC("") '@unhandled
+            n = 1 '@afterunhandled
         CASE "runto"
             n = 1
             n = 2 '@ontheway
@@ -85,6 +87,7 @@ DO UNTIL _FILEEXISTS(doneFile) OR ABS(TIMER(.001) - start) > 5
 LOOP
 IF _FILEEXISTS(doneFile) THEN PRINT ", ran to the end" ELSE PRINT ", did not finish"
 CLOSE #client
+IF _FILEEXISTS(doneFile) THEN KILL doneFile
 
 PRINT "Error caught by ON ERROR: ";
 Launch "handled", "", "afterhandled", "run"
@@ -95,8 +98,25 @@ CLOSE #client
 
 PRINT "Error that is not caught: ";
 Launch "unhandled", "", "", "run"
-PRINT NextStop$(5, "unhandled")
+PRINT NextStop$(5, "unhandled"); ", "; errorText
+PRINT "Read a variable after the error: "; ReadHost$
+PRINT "Set next line is ignored after an error: ";
+Send "set next line:" + MKL$(LineOf&("afterunhandled"))
+PRINT NextStop$(.5, "")
+PRINT "Go on after the error: ";
+Send "run"
+PRINT NextStop$(5, "")
 CLOSE #client
+
+PRINT "The IDE is gone while the program is paused: ";
+Launch "detach", doneFile, "", "break"
+text = NextStop$(5, "")
+CLOSE #client
+start = TIMER(.001)
+DO UNTIL _FILEEXISTS(doneFile) OR ABS(TIMER(.001) - start) > 5
+    _LIMIT 50
+LOOP
+IF _FILEEXISTS(doneFile) THEN PRINT "ran to the end" ELSE PRINT "did not finish"
 
 PRINT "Run to line with a breakpoint on the way: ";
 Launch "runto", "", "ontheway", "break"
@@ -198,6 +218,29 @@ SUB Launch (test$, argument$, breakAt$, mode$)
     Send mode$
 END SUB
 
+' Being in a function makes its last line the most recent one
+FUNCTION Same& (number AS LONG)
+    Same& = number
+END FUNCTION
+
+' Reads the debuggee's variable "host", number 0 in the list of global variables
+FUNCTION ReadHost$
+    DIM message AS STRING, started AS DOUBLE
+    ' index, is array, line, index in the list, size of array indexes, size of
+    ' array elements, element, offset, size, storage slot, scope and type
+    Send "get global var:" + MKL$(1) + CHR$(0) + MKL$(0) + MKL$(0) + MKL$(0) + MKL$(0) + MKL$(0) + MKL$(0) + _
+        MKL$(4) + MKL$(1) + MKI$(0) + MKI$(4) + "LONG"
+    started = TIMER(.001)
+    DO
+        IF Receive%%(message) THEN
+            IF LEFT$(message, 13) = "address read:" THEN ReadHost$ = _TOSTR$(CVL(RIGHT$(message, 4))): EXIT FUNCTION
+        ELSE
+            _LIMIT 200
+        END IF
+    LOOP UNTIL ABS(TIMER(.001) - started) > 5
+    ReadHost$ = "nothing received"
+END FUNCTION
+
 SUB Send (message$)
     DIM packet AS STRING
     packet = MKL$(LEN(message$)) + message$
@@ -238,6 +281,8 @@ FUNCTION NextStop$ (timeout!, expected$)
                         NextStop$ = kind + " at the wrong line," + STR$(stoppedAt)
                     END IF
                     EXIT FUNCTION
+                CASE "error text"
+                    errorText = MID$(message, INSTR(message, ":") + 1)
                 CASE "statement"
                     statement = CVL(RIGHT$(message, 4))
                 CASE "quit"

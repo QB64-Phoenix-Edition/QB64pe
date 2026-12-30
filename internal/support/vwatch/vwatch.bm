@@ -13,7 +13,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     DIM AS _INTEGER64 vw_tempBitValue
     DIM AS _OFFSET vw_address, vw_lBound, vw_uBound
     DIM AS _MEM vw_m, vw_m2
-    DIM AS _BYTE vw_isArray, vw_isUDT, vw_checkingWatchpoints, vw_pauseNow, vw_sameLine
+    DIM AS _BYTE vw_isArray, vw_isUDT, vw_checkingWatchpoints, vw_pauseNow, vw_sameLine, vw_inError
     DIM vw_start!, vw_temp$, vw_cmd$, vw_value$, vw_k&, vw_buf$, vw_scope$, vw_varType$
     DIM vw_getBytes&, vw_getBytesPosition&, vw_valueBytes$, vw_dummy%&, vw_dummy##
     DIM vw_arrayIndexes$, vw_wpExpression$, vw_wpTemp$, vw_v1$, vw_v2$, vw_op$
@@ -121,12 +121,20 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
         vw_ideHost = 0
         EXIT SUB
     ELSEIF vwatch_linenumber = -1 THEN
-        'report an error in the most recent line
+        'report an error, then wait for commands so that variables can be inspected.
+        'The program shows its own error message once it's told to go on.
+        vwatch_linenumber = vwatch_errorline
+        vw_stepStatement = _FALSE
+        vw_stepOver = _FALSE
+        vw_runToLine = 0
+        vwatch_stoptimers
         GOSUB SendCallStack
-        vw_cmd$ = "error:" + MKL$(vw_lastLine)
+        vw_cmd$ = "error text:" + _ERRORMESSAGE$(vwatch_errorcode)
         GOSUB SendCommand
-        set_fg vw_ideHwnd
-        EXIT SUB
+        vw_cmd$ = "error:" + MKL$(vwatch_errorline)
+        GOSUB SendCommand
+        vw_inError = _TRUE
+        GOTO waitForCommands
     ELSEIF vwatch_linenumber = -2 THEN
         'report a new sub/function has been "entered"
         IF vwatch_sublevel > UBOUND(vwatch_stack) THEN
@@ -238,6 +246,7 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
     vw_cmd$ = vw_temp$
     vw_cmd$ = vw_cmd$ + MKL$(vwatch_linenumber)
     GOSUB SendCommand
+    waitForCommands:
     vw_cmd$ = "current sub:" + LEFT$(vwatch_stack(vwatch_sublevel), INSTR(vwatch_stack(vwatch_sublevel), ",") - 1)
     GOSUB SendCommand
 
@@ -681,6 +690,8 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
                 vw_cmd$ = "current sub:" + LEFT$(vwatch_stack(vwatch_sublevel), INSTR(vwatch_stack(vwatch_sublevel), ",") - 1)
                 GOSUB SendCommand
             CASE "set next line"
+                'there is no jumping away from an error, it has to be dealt with first
+                IF vw_inError THEN GOTO cmdProcessingDone
                 vw_pauseMode = _TRUE
                 vw_stepOver = _FALSE
                 vw_setNextLine = _TRUE
@@ -695,6 +706,10 @@ SUB vwatch (globalVariables AS _OFFSET, localVariables AS _OFFSET)
 
         cmdProcessingDone:
         GOSUB GetCommand
+        IF vw_cmd$ = "" THEN
+            'without an IDE there is nobody left to resume the program
+            IF _CONNECTED(vw_ideHost) = 0 THEN vw_cmd$ = "free"
+        END IF
         _LIMIT 100
     LOOP
 
