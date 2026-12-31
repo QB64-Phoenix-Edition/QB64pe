@@ -21222,7 +21222,25 @@ FUNCTION isnumber (__a$)
     a$ = UCASE$(__a$)
     IF LEN(a$) = 0 THEN EXIT FUNCTION
 
-    IF INSTR("@&H@&O@&B@", "@" + LEFT$(a$, 2) + "@") THEN isnumber = 1: EXIT FUNCTION
+    t$ = LEFT$(a$, 2) 'bin/hex/oct type
+    IF INSTR("@&B@&H@&O@", "@" + t$ + "@") THEN
+        SELECT CASE t$
+            CASE "&B": lo = 48: hi = 49: lim = 64
+            CASE "&H": lo = 48: hi = 63: lim = 16
+            CASE "&O": lo = 48: hi = 55: lim = 22
+        END SELECT
+        l = LEN(a$)
+        IF l > lim + 2 THEN EXIT FUNCTION 'general overflow (too many digits)
+        IF l = lim + 2 _ANDALSO t$ = "&O" _ANDALSO ASC(a$, 3) > 49 THEN EXIT FUNCTION 'oct overflow (MSD > 1)
+        FOR i = 3 TO l
+            a = ASC(a$, i)
+            IF a < lo THEN EXIT FUNCTION 'invalid digit
+            IF a > 57 THEN a = a - 7 'hex a-f correction
+            IF a > hi THEN EXIT FUNCTION 'invalid digit
+        NEXT
+        isnumber = 1
+        EXIT FUNCTION
+    END IF
 
     i = INSTR(a$, "~"): IF i THEN GOTO foundsymbol
     i = INSTR(a$, "`"): IF i THEN GOTO foundsymbol
@@ -21245,6 +21263,10 @@ FUNCTION isnumber (__a$)
     neg = 0
     FOR i = 1 TO LEN(a$)
         a = ASC(a$, i)
+        IF a = 43 THEN
+            IF (i = 1 AND LEN(a$) > 1) OR (i > 1 AND ((dd > 0 AND dd = i - 1) OR (ee > 0 AND ee = i - 1) OR (ff > 0 AND ff = i - 1))) THEN _CONTINUE
+            EXIT FUNCTION
+        END IF
         IF a = 45 THEN
             IF (i = 1 AND LEN(a$) > 1) OR (i > 1 AND ((dd > 0 AND dd = i - 1) OR (ee > 0 AND ee = i - 1) OR (ff > 0 AND ff = i - 1))) THEN neg = (i = 1): _CONTINUE
             EXIT FUNCTION
@@ -21271,10 +21293,6 @@ FUNCTION isnumber (__a$)
             ff = i
             IF neg <> 0 AND ff = 2 THEN EXIT FUNCTION
             _CONTINUE
-        END IF
-        IF a = 43 THEN '+
-            IF (dd > 0 AND dd = i - 1) OR (ee > 0 AND ee = i - 1) OR (ff > 0 AND ff = i - 1) THEN _CONTINUE
-            EXIT FUNCTION
         END IF
 
         IF a >= 48 AND a <= 57 THEN _CONTINUE

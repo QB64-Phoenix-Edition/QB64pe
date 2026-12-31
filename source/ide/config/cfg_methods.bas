@@ -509,7 +509,7 @@ SUB ReadInitialConfig
 
     '--- Custom keywords
     IF ReadConfigSetting(customDictionarySection$, "CustomKeywords$", value$) THEN
-        tempList$ = ""
+        tempList$ = "@_GL@" 'for SUB _GL
         listOfCustomKeywords$ = "@" + UCASE$(value$) + "@"
         FOR I = 1 TO LEN(listOfCustomKeywords$)
             checkChar = ASC(listOfCustomKeywords$, I)

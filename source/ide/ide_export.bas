@@ -410,7 +410,7 @@ SUB ExportCodeAs (docFormat$)
     '----------
     FindWikiPage:
     IF me% THEN page$ = UCASE$(me$): ELSE page$ = UCASE$(kw$) 'Wiki pages are all caps
-    IF LEFT$(page$, 3) = "_GL" THEN
+    IF LEFT$(page$, 3) = "_GL" _ANDALSO page$ <> "_GLRENDER" THEN
         page$ = MID$(gl$, INSTR(ugl$, "@" + page$ + "@") + 1, LEN(page$)) 'except _GL pages
         RETURN 'but in turn we can skip the remaining checks
     END IF
