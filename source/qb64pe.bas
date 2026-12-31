@@ -60,22 +60,22 @@ REDIM SHARED UserDefine(1, 100) AS STRING '0 element is the name, 1 element is t
 REDIM SHARED InvalidLine(10000) AS _BYTE 'True for lines to be excluded due to preprocessor commands
 DIM DefineElse(255) AS _BYTE
 DIM SHARED UserDefineCount AS INTEGER, UserDefineCountPresets AS INTEGER, UserDefineList$, UserDefineListPresets$
-UserDefineListPresets$ = "@DEFINED@UNDEFINED@WINDOWS@WIN@LINUX@MAC@MACOSX@32BIT@64BIT@VERSION@_QB64PE_@_ARM_@"
+UserDefineListPresets$ = "@DEFINED@UNDEFINED@WINDOWS@WIN@LINUX@MAC@MACOSX@32BIT@64BIT@VERSION@_QB64PE_@_ARM_@FALSE@TRUE@"
 UserDefine(0, 0) = "WINDOWS": UserDefine(0, 1) = "WIN"
 UserDefine(0, 2) = "LINUX"
 UserDefine(0, 3) = "MAC": UserDefine(0, 4) = "MACOSX"
 UserDefine(0, 5) = "32BIT": UserDefine(0, 6) = "64BIT"
 UserDefine(0, 7) = "VERSION": UserDefine(0, 8) = "_QB64PE_"
 UserDefine(0, 9) = "_ARM_"
+UserDefine(0, 10) = "FALSE": UserDefine(0, 11) = "TRUE"
 IF INSTR(_OS$, "WIN") THEN UserDefine(1, 0) = "-1": UserDefine(1, 1) = "-1" ELSE UserDefine(1, 0) = "0": UserDefine(1, 1) = "0"
 IF INSTR(_OS$, "LINUX") THEN UserDefine(1, 2) = "-1" ELSE UserDefine(1, 2) = "0"
 IF INSTR(_OS$, "MAC") THEN UserDefine(1, 3) = "-1": UserDefine(1, 4) = "-1" ELSE UserDefine(1, 3) = "0": UserDefine(1, 4) = "0"
 IF INSTR(_OS$, "32BIT") THEN UserDefine(1, 5) = "-1": UserDefine(1, 6) = "0" ELSE UserDefine(1, 5) = "0": UserDefine(1, 6) = "-1"
 UserDefine(1, 7) = Version$: UserDefine(1, 8) = "-1"
 IF INSTR(_OS$, "ARM") THEN UserDefine(1, 9) = "-1" ELSE UserDefine(1, 9) = "0"
-'Whatever values get added/changed in the future, make sure to keep
-'the VERSION on index #7 to avoid problems.
-UserDefineCountPresets = 9 'the last index of the defines above
+UserDefine(1, 10) = "0": UserDefine(1, 11) = "-1"
+UserDefineCountPresets = 11 'the last index of the defines above
 
 DIM SHARED QB64_uptime#
 
@@ -1866,7 +1866,6 @@ DO
             IF RIGHT$(temp$, 5) <> " THEN" THEN a$ = "$IF without THEN": GOTO errmes
             temp$ = LTRIM$(MID$(temp$, 4)) 'strip off the $IF and extra spaces
             temp$ = RTRIM$(LEFT$(temp$, LEN(temp$) - 4)) 'and strip off the THEN and extra spaces
-            temp = INSTR(temp$, "=")
             ExecCounter = ExecCounter + 1
             ExecLevel(ExecCounter) = -1 'default to a skip value
             DefineElse(ExecCounter) = 1 '1 says we have an $IF statement at this level
@@ -2070,29 +2069,20 @@ DO
             IF temp = 0 THEN a$ = "Invalid Syntax.  $LET <flag> = <value>": GOTO errmes
             l$ = RTRIM$(LEFT$(temp$, temp - 1)): r$ = LTRIM$(MID$(temp$, temp + 1))
             'then validate to make certain the left side looks proper
-            IF validname(l$) = 0 THEN a$ = "Invalid flag name": GOTO errmes
-            IF LEFT$(r$, 1) = CHR$(34) THEN r$ = LTRIM$(MID$(r$, 2))
-            IF RIGHT$(r$, 1) = CHR$(34) THEN r$ = RTRIM$(LEFT$(r$, LEN(r$) - 1))
-            IF LEFT$(r$, 1) = "-" THEN
-                r1$ = "-"
-                r$ = LTRIM$(MID$(r$, 2))
-            ELSE
-                r1$ = ""
+            IF validname(l$) = 0 THEN a$ = "Invalid flag name '" + l$ + "'": GOTO errmes
+            IF INSTR(UserDefineListPresets$, "@" + l$ + "@") > 0 THEN
+                a$ = "Built-in preset '" + l$ + "' cannot be changed": GOTO errmes
             END IF
-            'then validate to make certain the left side looks proper
+            'then validate to make certain the right side looks proper
             FOR i = 1 TO LEN(r$)
                 a = ASC(r$, i)
                 SELECT CASE a
-                    CASE 32
-                    CASE 46 'periods are fine.
-                        r1$ = r1$ + "."
-                    CASE IS < 48, IS > 90
-                        a$ = "Invalid value": GOTO errmes
+                    CASE 38, 43, 45, 46, 48 TO 57, 65 TO 90
+                        '&, +, -, ., 0-9, A-Z (a-z implied by UCASE)
                     CASE ELSE
-                        r1$ = r1$ + CHR$(a)
+                        a$ = "Invalid char '" + CHR$(a) + "' in value '" + r$ + "'": GOTO errmes
                 END SELECT
             NEXT
-            r$ = r1$
             SetPreLET l$, r$
             GOTO finishedlinepp
         END IF
@@ -3646,8 +3636,7 @@ DO
         END IF
 
         IF LEFT$(a3u$, 5) = "$LET " THEN
-            temp$ = a3u$
-            temp$ = LTRIM$(MID$(temp$, 5)) 'simply shorten our string to parse
+            temp$ = LTRIM$(MID$(a3u$, 5)) 'simply shorten our string to parse
             'For starters, let's make certain that we have 3 elements to deal with
             temp = INSTR(temp$, "=") 'without an = in there, we can't get a value from the left and right side
             l$ = RTRIM$(LEFT$(temp$, temp - 1)): r$ = LTRIM$(MID$(temp$, temp + 1))
@@ -30096,60 +30085,107 @@ FUNCTION EvalPreIF (text$, err$)
             NEXT
             rightside$ = LTRIM$(MID$(r$, i + 1))
             r$ = LTRIM$(RTRIM$(LEFT$(r$, i - 1)))
-            IF symbol$ = "=<" THEN symbol$ = "<="
-            IF symbol$ = "=>" THEN symbol$ = ">="
-            IF symbol$ = "><" THEN symbol$ = "<>"
-            result$ = " 0 "
-            IF symbol$ = "<>" THEN 'check to see if we're NOT equal in any case with <>
+
+            'state flags for variable name/state resolution
+            isLVar = 0 'is left side a variable?
+            isRVar = 0 'is right side a variable?
+            isLNum = 0 'is left side a number?
+            isRNum = 0 'is right side a number?
+            isVers = 0 'do we check against VERSION number?
+            isDef$ = "" 'do we check for (UN)DEFINED state?
+            'check if l$ is a known variable name, if so replace by its value
+            IF l$ = "UNDEFINED" OR l$ = "DEFINED" THEN
+                isDef$ = l$
+            ELSE
                 FOR i = 0 TO UserDefineCount
-                    IF UserDefine(0, i) = l$ AND UserDefine(1, i) <> r$ THEN result$ = " -1 ": GOTO finishedcheck
-                NEXT
-            END IF
-            IF INSTR(symbol$, "=") THEN 'check to see if we're equal in any case with =
-                UserFound = 0
-                IF l$ = UserDefine(0, 7) THEN 'we're comparing VERSION numbers
-                    result = CompareVersions(Version$, r$) '-1 is less than, 0 is equal, +1 is greater than
-                    IF result = 0 THEN result$ = " -1 ": GOTO finishedcheck
-                END IF
-                FOR i = 0 TO UserDefineCount
-                    IF i = 7 THEN _CONTINUE
                     IF UserDefine(0, i) = l$ THEN
-                        UserFound = -1
-                        IF UserDefine(1, i) = r$ THEN result$ = " -1 ": GOTO finishedcheck
+                        IF l$ = "VERSION" THEN isVers = -1
+                        isLVar = -1: l$ = UserDefine(1, i): EXIT FOR
                     END IF
                 NEXT
-                IF UserFound = 0 AND LTRIM$(RTRIM$(r$)) = "UNDEFINED" THEN result$ = " -1 ": GOTO finishedcheck
-                IF UserFound = -1 AND LTRIM$(RTRIM$(r$)) = "DEFINED" THEN result$ = " -1 ": GOTO finishedcheck
+                IF NOT isVers THEN isLNum = -isnumber(l$)
             END IF
-
-            IF INSTR(symbol$, ">") THEN 'check to see if we're greater than in any case with >
-                IF l$ = UserDefine(0, 7) THEN 'we're comparing VERSION numbers
-                    result = CompareVersions(Version$, r$) '-1 is less than, 0 is equal, +1 is greater than
-                    IF result = 1 THEN result$ = " -1 ": GOTO finishedcheck
-                END IF
+            'check if r$ is a known variable name, if so replace by its value
+            IF r$ = "UNDEFINED" OR r$ = "DEFINED" THEN
+                IF LEN(isDef$) THEN err$ = "(UN)DEFINED can be on one side of '" + symbol$ + "' only": EXIT FUNCTION
+                isDef$ = r$
+            ELSE
                 FOR i = 0 TO UserDefineCount
-                    IF i = 7 THEN _CONTINUE
-                    IF VerifyNumber(r$) AND VerifyNumber(UserDefine(1, i)) THEN 'we're comparing numeric values
-                        IF UserDefine(0, i) = l$ AND VAL(UserDefine(1, i)) > VAL(r$) THEN result$ = " -1 ": GOTO finishedcheck
-                    ELSE
-                        IF UserDefine(0, i) = l$ AND UserDefine(1, i) > r$ THEN result$ = " -1 ": GOTO finishedcheck
+                    IF UserDefine(0, i) = r$ THEN
+                        IF r$ = "VERSION" THEN isVers = -1
+                        isRVar = -1: r$ = UserDefine(1, i): EXIT FOR
                     END IF
                 NEXT
+                IF NOT isVers THEN isRNum = -isnumber(r$)
             END IF
 
+            result$ = " 0 "
+            IF symbol$ = "<>" _ORELSE symbol$ = "><" THEN 'check to see if we're NOT equal in any case with <>
+                IF LEN(isDef$) THEN
+                    IF NOT (isLVar OR isRVar) THEN 'is undefined, hence VAR <> DEFINED
+                        IF isDef$ = "DEFINED" THEN result$ = " -1 "
+                    ELSE 'is defined, hence VAR <> UNDEFINED
+                        IF isDef$ = "UNDEFINED" THEN result$ = " -1 "
+                    END IF
+                ELSEIF isVers THEN 'is version check
+                    result = CompareVersions(l$, r$) '-1:L<R, 0:L=R, +1:L>R
+                    IF result <> 0 THEN result$ = " -1 "
+                ELSE 'check resolved/literal values
+                    IF NOT (isLNum AND isRNum) THEN
+                        IF l$ <> r$ THEN result$ = " -1 "
+                    ELSE
+                        IF VAL(l$) <> VAL(r$) THEN result$ = " -1 "
+                    END IF
+                END IF
+                GOTO finishedcheck
+            END IF
+            '-----
+            IF INSTR(symbol$, "=") THEN 'check to see if we're equal in any case with =
+                IF LEN(isDef$) THEN
+                    IF NOT (isLVar OR isRVar) THEN 'is undefined, hence VAR = UNDEFINED
+                        IF isDef$ = "UNDEFINED" THEN result$ = " -1 "
+                    ELSE 'is defined, hence VAR = DEFINED
+                        IF isDef$ = "DEFINED" THEN result$ = " -1 "
+                    END IF
+                ELSEIF isVers THEN 'is version check
+                    result = CompareVersions(l$, r$) '-1:L<R, 0:L=R, +1:L>R
+                    IF result = 0 THEN result$ = " -1 "
+                ELSE 'check resolved/literal values
+                    IF NOT (isLNum AND isRNum) THEN
+                        IF l$ = r$ THEN result$ = " -1 "
+                    ELSE
+                        IF VAL(l$) = VAL(r$) THEN result$ = " -1 "
+                    END IF
+                END IF
+                IF symbol$ = "=" _ORELSE result$ = " -1 " GOTO finishedcheck
+            END IF
+            '-----
             IF INSTR(symbol$, "<") THEN 'check to see if we're less than in any case with <
-                IF l$ = UserDefine(0, 7) THEN 'we're comparing VERSION numbers
-                    result = CompareVersions(Version$, r$) '-1 is less than, 0 is equal, +1 is greater than
-                    IF result = -1 THEN result$ = " -1 ": GOTO finishedcheck
-                END IF
-                FOR i = 0 TO UserDefineCount
-                    IF i = 7 THEN _CONTINUE
-                    IF VerifyNumber(r$) AND VerifyNumber(UserDefine(1, i)) THEN 'we're comparing numeric values
-                        IF UserDefine(0, i) = l$ AND VAL(UserDefine(1, i)) < VAL(r$) THEN result$ = " -1 ": GOTO finishedcheck
+                IF isVers THEN 'is version check
+                    result = CompareVersions(l$, r$) '-1:L<R, 0:L=R, +1:L>R
+                    IF result = -1 THEN result$ = " -1 "
+                ELSE 'check resolved/literal values
+                    IF NOT (isLNum AND isRNum) THEN
+                        IF l$ < r$ THEN result$ = " -1 "
                     ELSE
-                        IF UserDefine(0, i) = l$ AND UserDefine(1, i) < r$ THEN result$ = " -1 ": GOTO finishedcheck
+                        IF VAL(l$) < VAL(r$) THEN result$ = " -1 "
                     END IF
-                NEXT
+                END IF
+                IF symbol$ = "<" _ORELSE result$ = " -1 " GOTO finishedcheck
+            END IF
+            '-----
+            IF INSTR(symbol$, ">") THEN 'check to see if we're greater than in any case with >
+                IF isVers THEN 'is version check
+                    result = CompareVersions(l$, r$) '-1:L<R, 0:L=R, +1:L>R
+                    IF result = 1 THEN result$ = " -1 "
+                ELSE 'check resolved/literal values
+                    IF NOT (isLNum AND isRNum) THEN
+                        IF l$ > r$ THEN result$ = " -1 "
+                    ELSE
+                        IF VAL(l$) > VAL(r$) THEN result$ = " -1 "
+                    END IF
+                END IF
+                IF symbol$ = ">" _ORELSE result$ = " -1 " GOTO finishedcheck
             END IF
 
             finishedcheck:
@@ -30176,7 +30212,7 @@ FUNCTION EvalPreIF (text$, err$)
             END IF
         NEXT
         IF first = 0 THEN EXIT DO
-        leftside$ = RTRIM$(LEFT$(temp$, first - 1))
+        leftside$ = _TRIM$(LEFT$(temp$, first - 1))
         symbol$ = MID$(temp$, first, LEN(PC_Op(firstsymbol)))
         t$ = MID$(temp$, first + LEN(PC_Op(firstsymbol)))
         t = INSTR(t$, " ") 'the first space we come to
@@ -30184,11 +30220,11 @@ FUNCTION EvalPreIF (text$, err$)
             m$ = LTRIM$(RTRIM$(LEFT$(t$, t - 1)))
             rightside$ = LTRIM$(MID$(t$, t))
         ELSE
-            m$ = LTRIM$(MID$(t$, t))
+            m$ = _TRIM$(MID$(t$, t))
             rightside$ = ""
         END IF
         leftresult = 0
-        IF VerifyNumber(leftside$) THEN
+        IF isnumber(leftside$) THEN
             IF VAL(leftside$) <> 0 THEN leftresult = -1
         ELSE
             FOR i = 0 TO UserDefineCount
@@ -30199,7 +30235,7 @@ FUNCTION EvalPreIF (text$, err$)
             NEXT
         END IF
         rightresult = 0
-        IF VerifyNumber(m$) THEN
+        IF isnumber(m$) THEN
             IF VAL(m$) <> 0 THEN rightresult = -1
         ELSE
             FOR i = 0 TO UserDefineCount
@@ -30220,10 +30256,10 @@ FUNCTION EvalPreIF (text$, err$)
         temp$ = result$ + rightside$
     LOOP
 
-    IF VerifyNumber(temp$) THEN
+    IF isnumber(_TRIM$(temp$)) THEN
         EvalPreIF = VAL(temp$)
     ELSE
-        IF INSTR(temp$, " ") THEN err$ = "Invalid Resolution of $IF; check statements" 'If we've got more than 1 statement, it's invalid
+        IF INSTR(temp$, " ") THEN err$ = "Invalid Resolution of $IF, check statements" 'If we've got more than 1 statement, it's invalid
         FOR i = 0 TO UserDefineCount
             IF UserDefine(0, i) = temp$ THEN
                 t$ = LTRIM$(RTRIM$(UserDefine(1, i)))
@@ -30232,13 +30268,6 @@ FUNCTION EvalPreIF (text$, err$)
         NEXT
     END IF
 
-END FUNCTION
-
-FUNCTION VerifyNumber (text$)
-    t$ = LTRIM$(RTRIM$(text$))
-    v = VAL(t$)
-    t1$ = _TOSTR$(v)
-    IF t$ = t1$ THEN VerifyNumber = -1
 END FUNCTION
 
 ' This is the hash function for usedVariableList, a typical djb string hash.
@@ -30475,31 +30504,29 @@ FUNCTION SCase2$ (t$)
 END FUNCTION
 
 FUNCTION CompareVersions (v$, v1$)
-    t$ = v$: t1$ = v1$ 'temp strings so we don't change the passed values
-    IF RIGHT$(t$, 8) = "-UNKNOWN" THEN t$ = LEFT$(t$, LEN(t$) - 8)
-    IF RIGHT$(t1$, 8) = "-UNKNOWN" THEN t1$ = LEFT$(t1$, LEN(t1$) - 8)
-    DO
-        l = INSTR(t$, "."): l1 = INSTR(t1$, ".")
-        IF l THEN '                       the first value has a period still
-            v& = VAL(LEFT$(t$, l - 1)) '  take what's to the left of that period for our value
-            t$ = MID$(t$, l + 1) '        strip that period and everything to the left off for the next pass
-        ELSE
-            v& = VAL(t$) '                no period?  Then this is our final pass
-            t$ = ""
-        END IF
-        IF l1 THEN
-            v1& = VAL(LEFT$(t1$, l1 - 1))
-            t1$ = MID$(t1$, l1 + 1)
-        ELSE
-            v1& = VAL(t1$)
-            t1$ = ""
-        END IF
-        IF v& < v1& THEN CompareVersions = -1: EXIT FUNCTION
-        IF v& > v1& THEN CompareVersions = 1: EXIT FUNCTION
-        IF t$ = "" AND t1$ = "" THEN EXIT FUNCTION 'return value 0 -- they're equal
-        IF t$ = "" AND t1$ <> "" THEN CompareVersions = -1: EXIT FUNCTION
-        IF t1$ = "" AND t$ <> "" THEN CompareVersions = 1: EXIT FUNCTION
-    LOOP
+    'avoid side effects on the passed values
+    t$ = v$: t1$ = v1$
+    'strip CI or -UNKNOWN label
+    p = INSTR(t$, "-"): IF p > 0 THEN t$ = LEFT$(t$, p - 1)
+    p1 = INSTR(t1$, "-"): IF p1 > 0 THEN t1$ = LEFT$(t1$, p1 - 1)
+    'replace . with |
+    FOR i = 1 TO LEN(t$)
+        IF ASC(t$, i) = 46 THEN ASC(t$, i) = 124
+    NEXT
+    FOR i = 1 TO LEN(t1$)
+        IF ASC(t1$, i) = 46 THEN ASC(t1$, i) = 124
+    NEXT
+    'init combined numbers, add safety bounds
+    n~&& = 0: n1~&& = 0: t$ = t$ + "|": t1$ = t1$ + "|"
+    'build combined numbers
+    FOR i = 1 TO 4
+        n~&& = n~&& * 65536 + VAL(t$): t$ = MID$(t$, INSTR(t$, "|") + 1)
+        n1~&& = n1~&& * 65536 + VAL(t1$): t1$ = MID$(t1$, INSTR(t1$, "|") + 1)
+    NEXT
+    'evaluate numbers and set result
+    CompareVersions = 0
+    IF n~&& < n1~&& THEN CompareVersions = -1
+    IF n~&& > n1~&& THEN CompareVersions = 1
 END FUNCTION
 
 '$INCLUDE:'utilities\arrcpy.bm'
