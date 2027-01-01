@@ -48,6 +48,8 @@ SUB generateMacOSLogScript (exe AS STRING, cmdstr AS STRING, script AS STRING)
         PRINT #ff, "export QB64PE_LOG_HANDLERS="; _CHR_LF;
         PRINT #ff, "export QB64PE_LOG_FILE_PATH="; _CHR_LF;
     END IF
+    'Terminal doesn't inherit our environment, and $DEBUG programs need the port to connect to the IDE
+    IF LEN(hostport$) THEN PRINT #ff, "export QB64DEBUGPORT="; hostport$; _CHR_LF;
     PRINT #ff, _CHR_QUOTE; exe; _CHR_QUOTE; " "; cmdstr; _CHR_LF;
 
     CLOSE #ff
